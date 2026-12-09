@@ -1,9 +1,10 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import numpy as np
 
 from sorbetto.core import AbstractHomogeneousBinaryRelationOnPerformances
+from sorbetto.performance._abstract_score import AbstractScore
 
 from ._two_class_classification_performance import (
     TwoClassClassificationPerformance,
@@ -14,8 +15,10 @@ class PerformanceOrderingInducedByOneScore(
     AbstractHomogeneousBinaryRelationOnPerformances
 ):  # It is a preorder
     def __init__(self, score, name=None):
+        assert isinstance(score, AbstractScore)
         self._score = score
-
+        if name is None:
+            name = "performance ordering induced by {}".format(score.name)
         super().__init__(name)
 
     # TODO warning if score is not a RankingScore. But ranking score is at a higher level in the modules :-(
