@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
@@ -9,6 +9,7 @@ from typing import Self
 # TODO: We will need the particular case of one variable for the change of parameterization
 # TODO: We will need the particular case of one variable for functions in ROC (e.g., ranking scores)
 # TODO: So, do we code several classes, or only one?
+# TODO: Why not to call this a "homography" instead of a "linear fractional transformation"? (see https://en.wikipedia.org/wiki/Homography)
 class LinearFractionalTransformation:
     r"""
     This class is used to represent linear fractional transformations.
