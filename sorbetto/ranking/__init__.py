@@ -20,6 +20,7 @@ from ._importance import Importance
 from ._performance_orderings_induced_by_ranking_scores import (
     PerformanceOrderingsInducedByRankingScores,
 )
+from ._performance_orderings_interpolator import PerformanceOrderingsInterpolator
 from ._ranking_induced_by_score import RankingInducedByScore
 from ._ranking_score import RankingScore
 
@@ -32,6 +33,7 @@ __all__ = [
     "ConstraintRelativeImportanceSatisfyingUnsatisfying",
     "Entity",
     "Importance",
+    "PerformanceOrderingsInterpolator",
     "PerformanceOrderingsInducedByRankingScores",
     "RankingInducedByScore",
     "RankingScore",
