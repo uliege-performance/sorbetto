@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
@@ -76,6 +76,7 @@ class Line(AbstractGeometricObject2D):
         return self._c
 
     def getX(self, y) -> float:
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         a = self._a
         b = self._b
         c = self._c
@@ -84,6 +85,7 @@ class Line(AbstractGeometricObject2D):
         return x
 
     def getY(self, x) -> float:
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         a = self._a
         b = self._b
         c = self._c
@@ -168,6 +170,10 @@ class Line(AbstractGeometricObject2D):
         """
 
         x_min, x_max, y_min, y_max = extent
+        assert isinstance(x_min, float)
+        assert isinstance(x_max, float)
+        assert isinstance(y_min, float)
+        assert isinstance(y_max, float)
         assert x_max > x_min
         assert y_max > y_min
 

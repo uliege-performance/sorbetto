@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
@@ -294,6 +294,7 @@ class Conic(AbstractGeometricObject2D):
             return (-b + np.sqrt(d)) / (2.0 * a)
 
     def getSmallestY(self, x):
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         """
         Computes the smallest value of :math:`y`, for any given :math:`x`.
 
@@ -320,6 +321,7 @@ class Conic(AbstractGeometricObject2D):
         return self._solve_quadratic_equation_min(A, B, C)
 
     def getLargestY(self, x):
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         """
         Computes the largest value of :math:`y`, for any given :math:`x`.
 
@@ -346,6 +348,7 @@ class Conic(AbstractGeometricObject2D):
         return self._solve_quadratic_equation_max(A, B, C)
 
     def getSmallestX(self, y):
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         """
         Computes the smallest value of :math:`x`, for any given :math:`y`.
 
@@ -372,6 +375,7 @@ class Conic(AbstractGeometricObject2D):
         return Conic._solve_quadratic_equation_min(A, B, C)
 
     def getLargestX(self, y):
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         """
         Computes the largest value of :math:`x`, for any given :math:`y`.
 

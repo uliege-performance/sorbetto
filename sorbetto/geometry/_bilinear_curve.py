@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import numpy as np
@@ -29,6 +29,7 @@ class BilinearCurve(Conic):
         Conic.__init__(self, a, b, c, d, e, f, name, *assumptions)
 
     def getY(self, x):
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         """
         Computes the value of :math:`y`, for any given :math:`x`.
 
@@ -54,6 +55,7 @@ class BilinearCurve(Conic):
         #       It could be useful to have a method returning it.
 
     def getX(self, y):
+        # TODO: what do we want? Is it to have floats in input and output or do we want to allow numpy arrays as well?
         """
         Computes the value of :math:`x`, for any given :math:`y`.
 
