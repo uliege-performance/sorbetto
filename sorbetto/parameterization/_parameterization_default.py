@@ -22,6 +22,34 @@ from ._abstract_parameterization import (
     AbstractParameterization,
 )
 
+# TODO: Seb would like to have a parent class for the parameterizations that behave
+# .     like a magnifier around any performance ordering. The parameterizations
+# .     adapted to the class priors and adapted to the prediction rates are particular
+# .     cases as both parameters are monotonic transformations of "a" and "b", changing
+# .     which performance ordering is placed at the center.
+
+# TODO: Seb would like a grandparent class for the parameterizations for which
+# .     both parameters are ratios of linear functions of itn, ifp, ifn, and itp.
+# .     The motivation is that a line segment segment in the importance space
+# .      results in a bilinear curve. So, the two parameters are LinearFractionalTransformation
+# .      of the interpolation weight. By taking the inverses, we can express this
+# .      weight in terms of each parameters. And, as the inverse of a
+# .      LinearFractionalTransformation is also a LinearFractionalTransformation,
+# .      this means that we have the equality between a LinearFractionalTransformation of
+# .      the first parameter and a LinearFractionalTransformation of the second parameter.
+# .      This leads to a BilinearCurve. Seb thinks that it is likely that the methods
+# .      - locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedClassPriors;
+# .      - locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedPredictionRates;
+# .      - locateOrderingsInvertedWithOpChangePredictedClass;
+# .      - locateOrderingsInvertedWithOpChangeGroundtruthClass;
+# .      - locateRelativeImportanceSatisfying;
+# .      - locateRelativeImportanceUnsatisfying
+# .      can be implemented by specifying a line segment in the importance space.
+# .      Seb is unsure if it is also the case for these methods:
+# .      - _locateEqualFooting;
+# .      - _locateNoSkillForNegativeClassFixedClassPriors;
+# .      - and _locateNoSkillForPositiveClassFixedClassPriors.
+
 
 class ParameterizationDefault(AbstractParameterization):
     r"""
