@@ -6,6 +6,7 @@ import math
 import numpy as np
 import scipy as sp
 
+from sorbetto.importance._importance import Importance
 from sorbetto.performance._constraint_fixed_class_priors import (
     ConstraintFixedClassPriors,
 )
@@ -24,7 +25,6 @@ from sorbetto.performance_distribution._uniform_distribution_of_two_class_classi
 from sorbetto.performance_distribution._uniform_distribution_of_two_class_classification_performances_for_fixed_prediction_rates import (
     UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates,
 )
-from sorbetto.ranking._importance import Importance
 from sorbetto.ranking._performance_orderings_induced_by_ranking_scores import (
     PerformanceOrderingsInducedByRankingScores,
 )

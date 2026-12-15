@@ -8,6 +8,17 @@ import numpy as np
 from sorbetto.geometry._linear_fractional_transformation import (
     LinearFractionalTransformation,
 )
+from sorbetto.importance._constraint_canonical import ConstraintCanonical
+from sorbetto.importance._constraint_importance_adapted_to_class_priors import (
+    ConstraintImportanceAdaptedToClassPriors,
+)
+from sorbetto.importance._constraint_importance_adapted_to_prediction_rates import (
+    ConstraintImportanceAdaptedToPredictionRates,
+)
+from sorbetto.importance._constraint_linear_homogeneous_on_importance import (
+    ConstraintLinearHomogeneousOnImportance,
+)
+from sorbetto.importance._importance import Importance
 from sorbetto.performance._constraint_fixed_class_priors import (
     ConstraintFixedClassPriors,
 )
@@ -23,17 +34,6 @@ from sorbetto.performance._performance_ordering_induced_by_one_score import (
 from sorbetto.performance._two_class_classification_performance import (
     TwoClassClassificationPerformance,
 )
-from sorbetto.ranking._constraint_canonical import ConstraintCanonical
-from sorbetto.ranking._constraint_importance_adapted_to_class_priors import (
-    ConstraintImportanceAdaptedToClassPriors,
-)
-from sorbetto.ranking._constraint_importance_adapted_to_prediction_rates import (
-    ConstraintImportanceAdaptedToPredictionRates,
-)
-from sorbetto.ranking._constraint_linear_homogeneous_on_importance import (
-    ConstraintLinearHomogeneousOnImportance,
-)
-from sorbetto.ranking._importance import Importance
 from sorbetto.ranking._ranking_score import RankingScore
 
 # TODO: add a method to retrieve the weight from a score on the shortest path.

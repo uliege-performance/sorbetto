@@ -15,6 +15,9 @@ from sorbetto.flavor._entity_flavor import EntityFlavor
 from sorbetto.flavor._ranking_flavor import RankingFlavor
 from sorbetto.flavor._value_flavor import ValueFlavor
 from sorbetto.flavor._worst_value_flavor import WorstValueFlavor
+from sorbetto.importance._constraint_relative_importance_satisfying_unsatisfying import (
+    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+)
 from sorbetto.parameterization._parameterization_default import ParameterizationDefault
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
@@ -25,9 +28,6 @@ from sorbetto.performance._finite_set_of_two_class_classification_performances i
 )
 from sorbetto.performance._two_class_classification_performance import (
     TwoClassClassificationPerformance,
-)
-from sorbetto.ranking._constraint_relative_importance_satisfying_unsatisfying import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
 )
 
 from ._abstract_annotation import AbstractAnnotation

@@ -9,13 +9,13 @@ from matplotlib.figure import Figure
 
 from sorbetto.flavor._ranking_flavor import RankingFlavor
 from sorbetto.flavor._value_flavor import ValueFlavor
+from sorbetto.importance._constraint_relative_importance_satisfying_unsatisfying import (
+    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+)
 from sorbetto.parameterization._parameterization_default import ParameterizationDefault
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-)
-from sorbetto.ranking._constraint_relative_importance_satisfying_unsatisfying import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
 )
 
 from ._abstract_annotation import AbstractAnnotation

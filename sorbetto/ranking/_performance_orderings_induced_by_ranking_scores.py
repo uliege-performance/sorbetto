@@ -3,13 +3,13 @@
 
 from typing import Any
 
+from sorbetto.importance import Importance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     PerformanceOrderingInducedByOneScore,
 )
 
-from ._importance import Importance
 from ._ranking_score import RankingScore
 
 # FIXME: for many of the scores listed here, the behavior is different from ranking scores !!!!

@@ -1,7 +1,7 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
-from sorbetto.ranking._constraint_linear_homogeneous_on_importance import (
+from sorbetto.importance._constraint_linear_homogeneous_on_importance import (
     ConstraintLinearHomogeneousOnImportance,
 )
 

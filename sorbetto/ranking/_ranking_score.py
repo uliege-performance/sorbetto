@@ -20,6 +20,7 @@ from sorbetto.geometry import (
     LinearFractionalTransformationTwoVariables,
     PencilOfLines,
 )
+from sorbetto.importance import Importance, _parse_importance
 from sorbetto.performance import (
     AbstractScore,
     ConstraintFixedClassPriors,
@@ -32,8 +33,6 @@ from sorbetto.performance import (
 from sorbetto.performance._finite_set_of_two_class_classification_performances import (
     _parse_performance,
 )
-
-from ._importance import Importance, _parse_importance
 
 
 class RankingScore(AbstractScore):
