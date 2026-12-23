@@ -47,7 +47,7 @@ readme = { file = ["README.md"] }
 
 # TODO remove when pip supports dependency groups
 [project.optional-dependencies]
-dev = ["ruff>=0.12", "pre-commit>=4.3", "pytest>=8"]
+dev = ["ruff~=0.17.0", "pre-commit>=4.3", "pytest>=8"]
 dist = ["build", "twine"]
 doc = [
     # TODO remove condition when furo and nbsphinx support Sphinx >= 9
@@ -63,7 +63,7 @@ doc = [
 ]
 
 [dependency-groups]
-dev = ["ruff>=0.12", "pre-commit>=4.3", "pytest>=8"]
+dev = ["ruff~=0.17.0", "pre-commit>=4.3", "pytest>=8"]
 dist = ["build", "twine"]
 doc = [
     # TODO remove condition when furo and nbsphinx support Sphinx >= 9
@@ -77,6 +77,10 @@ doc = [
     # TODO remove when using Sphinx >= 8.2
     "sphinxcontrib-apidoc",
 ]
+
+[tool.ruff.lint]
+# These are the default rules of ruff 0.12. More recent versions enable many more.
+select = ["E4", "E7", "E9", "F"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["sorbetto"]
