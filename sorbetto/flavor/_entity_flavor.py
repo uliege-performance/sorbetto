@@ -94,7 +94,7 @@ class EntityFlavor(AbstractSymbolicFlavor[Entity]):
 
     def getCodomain(self):
         """Returns the co-domain of the flavor.
-        In Entity flavor, the co-domain is the set of all possible ranks.
+        In Entity flavor, the co-domain is the set of entities.
         """
         return self._entity_set
 

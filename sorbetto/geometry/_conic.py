@@ -99,7 +99,7 @@ class Conic(AbstractGeometricObject2D):
     @property
     def f(self) -> float:
         """
-        The coefficient :math:`a` that multiplies :math:`x^0 y^0` in the equation of the conic section.
+        The coefficient :math:`f` that multiplies :math:`x^0 y^0` in the equation of the conic section.
 
         Returns:
             float: The parameter :math:`f` of the conic section.

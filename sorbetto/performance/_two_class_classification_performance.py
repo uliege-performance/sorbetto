@@ -168,7 +168,7 @@ class TwoClassClassificationPerformance(AbstractPerformance):
             priorNeg (float | None, optional): The prior of the negative class, :math:`\pi_- = P( Y=c_- )`. If set to None, it is computed as :math:`1-\pi_+`. Defaults to None.
             priorPos (float | None, optional): The prior of the positive class, :math:`\pi_+ = P( Y=c_+ )`. If set to None, it is computed as :math:`1-\pi_-`. Defaults to None.
             rateNeg (float | None, optional): The rate of negative predictions, :math:`\tau_- = P( \hat{Y}=c_- )`. If set to None, it is computed as :math:`1-\tau_+`. Defaults to None.
-            ratePos (float | None, optional): The rate of negative predictions, :math:`\tau_+ = P( \hat{Y}=c_+ )`. If set to None, it is computed as :math:`1-\tau_-`. Defaults to None.
+            ratePos (float | None, optional): The rate of positive predictions, :math:`\tau_+ = P( \hat{Y}=c_+ )`. If set to None, it is computed as :math:`1-\tau_-`. Defaults to None.
             name (str | None, optional): _description_. The name of the no-skill performance. Defaults to None.
 
         Returns:

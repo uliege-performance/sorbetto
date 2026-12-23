@@ -26,7 +26,7 @@ from sorbetto.performance import (
 
 class Tile(Named):
     """
-    This is the base class for all Tiles. A Tile is a graphical representation (of what ????) with:
+    This is the base class for all Tiles. A Tile is a graphical representation of the performance orderings induced by ranking scores, with:
     - a parameterization;
     - a flavor;
     - and some annotations.

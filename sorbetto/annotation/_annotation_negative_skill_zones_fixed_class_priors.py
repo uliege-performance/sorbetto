@@ -510,7 +510,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
         There is no known compatibility issues.
 
         Args:
-            constraint (ConstraintFixedClassPriors): a constraint on importances.
+            constraint (ConstraintFixedClassPriors): a constraint on performances.
 
         Returns:
             bool: True
@@ -525,7 +525,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
         There is no known compatibility issues.
 
         Args:
-            constraint (ConstraintFixedPredictionRates): a constraint on importances.
+            constraint (ConstraintFixedPredictionRates): a constraint on performances.
 
         Returns:
             bool: True

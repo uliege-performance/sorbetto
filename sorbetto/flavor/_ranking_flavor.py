@@ -22,10 +22,11 @@ from ._abstract_numeric_flavor import AbstractNumericFlavor
 
 class RankingFlavor(AbstractNumericFlavor):
     """
-    For a given rank :math:`r`, the *Entity Flavor* is the mathematical function that
+    For a given entity, the *Ranking Flavor* is the mathematical function that
     gives, to any Importance :math:`I`  (that is, some application-specific preferences), the
-    entity ranked :math:`r`-th according to the ordering of performances induced by the
-    Ranking Score :math:`R_I` corresponding to the importance :math:`I`.
+    rank of this entity, among a given list of entities, according to the ordering of
+    performances induced by the Ranking Score :math:`R_I` corresponding to the importance
+    :math:`I`. The best entity has the rank 1.
     """
 
     def __init__(

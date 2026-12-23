@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import random
@@ -55,7 +55,7 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
         The prior of the negative class.
 
         Returns:
-            priorNeg: :math:`\pi_- = P( \{ tn, tp \} )`
+            priorNeg: :math:`\pi_- = P( \{ tn, fp \} )`
         """
         return 1.0 - self._priorPos
 

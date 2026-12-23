@@ -32,7 +32,7 @@ class AbstractParameterization(ABC):
     (3) the ranking scores giving no importance at all to the false positives are
     mapped to points on the lower border (minimal value for the second parameter);
     and (4) the ranking scores giving no importance at all to the false negatives
-    are mapped to points on the upper border (minimal value for the second parameter).
+    are mapped to points on the upper border (maximal value for the second parameter).
 
     An example of parameterization is the "default" parameterization
     :math:`(x, y)=(a(I), b(I))` that has been defined in :cite:t:`Pierard2024TheTile-arxiv`.
@@ -319,8 +319,8 @@ class AbstractParameterization(ABC):
         coordinate, :math:`y`, in Tiles).
 
         Args:
-            ifp (float): The (relative) importance given to the true negatives, :math:`I(fp) \ge 0`
-            ifn (float): The (relative) importance given to the true positives, :math:`I(fn) \ge 0`
+            ifp (float): The (relative) importance given to the false positives, :math:`I(fp) \ge 0`
+            ifn (float): The (relative) importance given to the false negatives, :math:`I(fn) \ge 0`
 
         Returns:
             AbstractGeometricObject2D: The locus on the Tile.

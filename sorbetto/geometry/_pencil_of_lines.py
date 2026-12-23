@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
@@ -76,7 +76,7 @@ class PencilOfLines(AbstractGeometricObject2D):
             lambda_2 (float): the value of :math:`\lambda_2`
 
         Returns:
-            Line: the chosen line of the pixel
+            Line: the chosen line of the pencil
         """
         assert isinstance(lambda_1, float)
         assert isinstance(lambda_2, float)
