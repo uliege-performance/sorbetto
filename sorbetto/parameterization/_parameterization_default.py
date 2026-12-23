@@ -32,9 +32,9 @@ from ._abstract_parameterization import (
 # TODO: Seb would like a grandparent class for the parameterizations for which
 # .     both parameters are ratios of linear functions of itn, ifp, ifn, and itp.
 # .     Note that some research remains to be done in order to determine the
-# .     conditions on the 20 coefficients in order to be sur that all importances
+# .     conditions on the 20 coefficients in order to be sure that all importances
 # .     leading to the same performance ordering are projected on the same point.
-# .     The motivation to introduce this grandparent is that a line segment segment
+# .     The motivation to introduce this grandparent is that a line segment
 # .      in the importance space (I = (1-lambda) I1 + lambda I2) gives a bilinear curve.
 # .      This is because the two parameters are LinearFractionalTransformation
 # .      of the interpolation weight (lambda). By taking the inverses, we can express this

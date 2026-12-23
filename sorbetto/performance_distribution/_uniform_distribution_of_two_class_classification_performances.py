@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import itertools
@@ -33,8 +33,8 @@ class UniformDistributionOfTwoClassClassificationPerformances(
 
     def drawOneAtRandom(self) -> TwoClassClassificationPerformance:
         """
-        Draw a two-class classification performances at random,
-        uniformy, in the set of all performances.
+        Draw a two-class classification performance at random,
+        uniformly, in the set of all performances.
 
         Returns:
             TwoClassClassificationPerformance: the performance.
@@ -54,7 +54,7 @@ class UniformDistributionOfTwoClassClassificationPerformances(
         return p
 
     def drawAtRandom(
-        self, numPerformances
+        self, numPerformances: int
     ) -> FiniteSetOfTwoClassClassificationPerformances:
         concentration_parameters = [1, 1, 1, 1]  # for uniform
         mat = np.random.dirichlet(concentration_parameters, size=numPerformances)

@@ -41,7 +41,7 @@ class ConstraintLinearHomogeneousOnImportance:
     def isValid(self) -> bool:
         """
         A linear constraint is valid if and only if it corresponds to a
-        quadrilateral in the tetrahedron (simples) of importances that does not
+        quadrilateral in the tetrahedron (simplex) of importances that does not
         have any intersection with the tn-tp and fp-fn edges. It is a plane that
         cuts the tetrahedron in two parts, one in which the edge tn-tp is, and
         the other one in which the edge fp-fn is. This plane cuts each of the

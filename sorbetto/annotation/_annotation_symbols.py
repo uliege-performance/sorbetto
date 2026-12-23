@@ -100,7 +100,7 @@ class AnnotationSymbols(AbstractAnnotation):
                         k = np.where(d2 == np.min(d2))
                         j = all_j[k][0]
                         i = all_i[k][0]
-                        # TODO: now, (i, j) is on the border of the the zone. We can still improve it
+                        # TODO: now, (i, j) is on the border of the zone. We can still improve it
                         # by "pushing" the point inside the zone.
                     x = np.interp(mean_j, vec_j, vec_x)
                     y = np.interp(mean_i, vec_i, vec_y)
@@ -114,7 +114,7 @@ class AnnotationSymbols(AbstractAnnotation):
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
@@ -131,7 +131,7 @@ class AnnotationSymbols(AbstractAnnotation):
         self, constraint: ConstraintFixedClassPriors
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedClassPriors): a constraint on performances.
@@ -146,7 +146,7 @@ class AnnotationSymbols(AbstractAnnotation):
         self, constraint: ConstraintFixedPredictionRates
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedPredictionRates): a constraint on performances.

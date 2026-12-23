@@ -215,7 +215,7 @@ class AnnotationText(AbstractAnnotation):
         self, constraint: ConstraintFixedClassPriors
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedClassPriors): a constraint on performances.
@@ -230,7 +230,7 @@ class AnnotationText(AbstractAnnotation):
         self, constraint: ConstraintFixedPredictionRates
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedPredictionRates): a constraint on performances.

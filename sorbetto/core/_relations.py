@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from abc import ABC, abstractmethod
@@ -71,7 +71,7 @@ class _Intersection(AbstractHomogeneousBinaryRelationOnPerformances):
         rel1: AbstractHomogeneousBinaryRelationOnPerformances,
         rel2: AbstractHomogeneousBinaryRelationOnPerformances,
     ):
-        super().__init__(name=f"Conjonction({rel1.name}, {rel2.name})")
+        super().__init__(name=f"Conjunction({rel1.name}, {rel2.name})")
         self._rel1 = rel1
         self._rel2 = rel2
 

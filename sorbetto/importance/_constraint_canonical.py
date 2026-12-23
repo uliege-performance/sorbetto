@@ -19,7 +19,7 @@ class ConstraintCanonical(ConstraintRelativeImportanceSatisfyingUnsatisfying):
     .. math::
         I(tn)+I(tp) = I(fp)+I(fn) \\Leftrightarrow I(tn)-I(fp)-I(fn)+I(tp)=0
 
-    Ranking scores are said "canonical" when the importance satisfy this
+    Ranking scores are said "canonical" when the importances satisfy this
     constraint. This is motivated by the fact that all ranking scores with
     the same values for
 

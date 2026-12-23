@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from abc import ABC, abstractmethod
@@ -36,7 +36,7 @@ class AbstractScore(ABC):
         self._default_symbol = default_symbol
 
         # Initialize instance attributes.
-        # The value put here are necessary for the property setter to work propertly.
+        # The values put here are necessary for the property setter to work properly.
         # Do not change them, unless you change the logic coded in the setters.
         self._name: str | None = name
         self._abbreviation: str | None = abbreviation

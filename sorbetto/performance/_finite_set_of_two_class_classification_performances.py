@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
@@ -119,7 +119,7 @@ class FiniteSetOfTwoClassClassificationPerformances(Named):
 
     def getMean(self) -> TwoClassClassificationPerformance:
         """
-        The mean is know as the summarized performance :cite:t:`Pierard2020Summarizing`
+        The mean is known as the summarized performance :cite:t:`Pierard2020Summarizing`
         as well as Fawcett's interpolated performance :cite:t:`Fawcett2006AnIntroduction`.
         """
         if len(self._performance_list) == 0:
@@ -237,7 +237,7 @@ class FiniteSetOfTwoClassClassificationPerformances(Named):
         return worst_entities_idx
 
     # TODO: A very nice idea would be to depict differently all the performances
-    # that are at a given rank for some ranking score. The rank woulld be an
+    # that are at a given rank for some ranking score. The rank would be an
     # argument of the method.
     def drawInROC(
         self, fig: Figure | None = None, ax: Axes | None = None

@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import numpy as np
@@ -55,12 +55,12 @@ class EntityTile(SymbolicTile):
 
     @property
     def colormap(self) -> np.ndarray:
-        # TODO: Why is it in this class? Should'nt it be is class Tile?
+        # TODO: Why is it in this class? Shouldn't it be in class Tile?
         return self._colormap
 
     @colormap.setter
     def colormap(self, value: np.ndarray):
-        # TODO: Why is it in this class? Should'nt it be is class Tile?
+        # TODO: Why is it in this class? Shouldn't it be in class Tile?
         self._colormap = value
 
     @property

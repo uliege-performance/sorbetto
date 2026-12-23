@@ -77,7 +77,7 @@ class AnnotationCurveFixedClassPriors(AbstractAnnotation):
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
@@ -100,7 +100,7 @@ class AnnotationCurveFixedClassPriors(AbstractAnnotation):
         self, constraint: ConstraintFixedPredictionRates
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedPredictionRates): a constraint on performances.

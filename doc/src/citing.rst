@@ -1,7 +1,7 @@
 How to cite us
 ==============
 
-This repository is curently based on the following papers.
+This repository is currently based on the following papers.
 
 Sébastien Piérard, Anaïs Halin, Anthony Cioppa, Adrien Deliège, and Marc Van Droogenbroeck, "*Foundations of the theory of performance-based ranking*," in IEEE/CVF Conf. Comput. Vis. Pattern Recognit.
 (CVPR), Nashville, TN, USA, Jun. 2025. (https://arxiv.org/pdf/2412.04227)

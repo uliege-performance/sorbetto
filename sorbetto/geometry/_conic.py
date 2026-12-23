@@ -112,7 +112,7 @@ class Conic(AbstractGeometricObject2D):
         See https://en.wikipedia.org/wiki/Matrix_representation_of_conic_sections
 
         Returns:
-            np.nparray: the matrix representation
+            np.ndarray: the matrix representation
         """
         a = self._a
         b = self._b
@@ -234,7 +234,7 @@ class Conic(AbstractGeometricObject2D):
             tol (float, optional): the numerical tolerance, positive. Defaults to 1e-8.
 
         Returns:
-            str: a name, in english, for the conic section type
+            str: a name, in English, for the conic section type
         """
         # TODO: should we have some numerical tolerance in this test?
         if self.isParabola(tol):

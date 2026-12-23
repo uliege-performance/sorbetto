@@ -86,7 +86,7 @@ Using git
 ^^^^^^^^^
 
 We use git for version control. Pushing directly to the main repository is not
-allowed.  Instead, we you must create a branch for any new feature or bug
+allowed.  Instead, you must create a branch for any new feature or bug
 fix, and then submit a `pull request
 <https://github.com/uliege-performance/sorbetto/pulls>`__ when the work is
 complete.
@@ -293,7 +293,7 @@ first (you can skip the cloning step if you already did it):
     pip install -e ".[doc]"
 
 Apart from the automatically installed dependencies, you also need to install
-Pancod. Follow the instructions on the `Pandoc documentation
+Pandoc. Follow the instructions on the `Pandoc documentation
 <https://pandoc.org/installing.html>`__
 
 Once your environment is set up and you have all the figures (see `Generating

@@ -22,7 +22,7 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
     """
     The instances of this class represent a uniform distribution of two-class classification
     performances over the part of the performance space that corresponds to some given
-    class priors. Geometricaly, this part is the intersection of the tetrahedron with a plane,
+    class priors. Geometrically, this part is the intersection of the tetrahedron with a plane,
     and is a rectangle.
 
     It can be shown that the True Negative Rate (TNR), the False Positive Rate (FPR),
@@ -61,8 +61,8 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
 
     def drawOneAtRandom(self) -> TwoClassClassificationPerformance:
         """
-        Draw a two-class classification performances at random,
-        uniformy, in the performances corresponding to fixed class prios.
+        Draw a two-class classification performance at random,
+        uniformly, in the performances corresponding to fixed class priors.
 
         Returns:
             TwoClassClassificationPerformance: the performance.
@@ -90,7 +90,7 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
     ) -> FiniteSetOfTwoClassClassificationPerformances:
         """
         Draw `numPerformances` two-class classification performances at random,
-        uniformy, in the performances corresponding to fixed class prios.
+        uniformly, in the performances corresponding to fixed class priors.
 
         Args:
             numPerformances (int): the amount of performances to draw.

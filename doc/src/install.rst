@@ -14,7 +14,7 @@ The recommended way to install Sorbetto is by using the following command:
 
     pip install sorbetto
 
-We recommend installing Sorbetto in a vitrual environment to better manage its
+We recommend installing Sorbetto in a virtual environment to better manage its
 dependencies.
 
 

@@ -18,7 +18,7 @@ from ._abstract_performance import AbstractPerformance
 class TwoClassClassificationPerformance(AbstractPerformance):
     r"""
     A two-class (crisp) classification performance :math:`P` is a probability
-    measure over the measurable space :math:`(\Omega,\Sigma)` where the sample
+    measure over the measurable space :math:`(\Omega,\Sigma)` where the sample space
     (a.k.a. universe) is :math:`\Omega=\{tn,fp,fn,tp\}` and the event space is
     :math:`\Sigma=2^\Omega`.  By convention, :math:`tn`, :math:`fp`, :math:`fn`,
     and :math:`tp` represent the four cases that can arise: a true negative, a
@@ -160,7 +160,7 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         name: str | None = None,
     ) -> Self:
         r"""
-        Computes the performance of the no-skill classifier fo the given class
+        Computes the performance of the no-skill classifier for the given class
         priors and the prediction rates. A performance :math:`P` is said "no-skill"
         if and only if :math:`P(Y,\hat{Y}) = P(Y) P(\hat{Y})`.
 

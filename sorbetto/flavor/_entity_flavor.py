@@ -117,7 +117,7 @@ class EntityFlavor(AbstractSymbolicFlavor[Entity]):
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.

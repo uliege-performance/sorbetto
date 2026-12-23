@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
@@ -54,7 +54,7 @@ class Point(AbstractGeometricObject2D):
 
     def draw(self, fig: Figure, ax: Axes, extent, **plt_kwargs):
         """
-        If the point is withing some axis-aligned box, then plots it in some given Pyplot axes.
+        If the point is within some axis-aligned box, then plots it in some given Pyplot axes.
 
         Args:
             fig (_type_): a Pyplot Figure object

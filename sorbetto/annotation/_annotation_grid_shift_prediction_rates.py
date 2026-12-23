@@ -152,7 +152,7 @@ class AnnotationGridShiftPredictionRates(AbstractAnnotation):
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
@@ -169,7 +169,7 @@ class AnnotationGridShiftPredictionRates(AbstractAnnotation):
         self, constraint: ConstraintFixedClassPriors
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedClassPriors): a constraint on performances.
@@ -184,7 +184,7 @@ class AnnotationGridShiftPredictionRates(AbstractAnnotation):
         self, constraint: ConstraintFixedPredictionRates
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedPredictionRates): a constraint on performances.

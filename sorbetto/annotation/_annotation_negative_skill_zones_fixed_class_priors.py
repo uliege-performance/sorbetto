@@ -94,7 +94,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
         """
         For any point (old_a,old_b) in the Tile (these coordinates can be numpy matrices
         if we want to handle multiple ones), this function computes the coordinates (new_a, new_b)
-        such that, if one applies the target/prior shift operation to all compared perfomances,
+        such that, if one applies the target/prior shift operation to all compared performances,
         the performance ordering that was in (old_a,old_b) is moved in (new_a, new_b).
         """
         # TODO: it is not logical to have this in an annotation class.
@@ -490,7 +490,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
@@ -507,7 +507,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
         self, constraint: ConstraintFixedClassPriors
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedClassPriors): a constraint on performances.
@@ -522,7 +522,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
         self, constraint: ConstraintFixedPredictionRates
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedPredictionRates): a constraint on performances.

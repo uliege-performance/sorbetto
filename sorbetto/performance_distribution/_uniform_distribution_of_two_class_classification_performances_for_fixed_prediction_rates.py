@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import random
@@ -22,11 +22,11 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionR
     """
     The instances of this class represent a uniform distribution of two-class classification
     performances over the part of the performance space that corresponds to some given
-    prediction rates. Geometricaly, this part is the intersection of the tetrahedron with a plane,
+    prediction rates. Geometrically, this part is the intersection of the tetrahedron with a plane,
     and is a rectangle.
 
     It can be shown that the Negative Predictive Value (NPV), the False Discovery Rate (FDR),
-    the False Omission Rate (FOR), and Posiitive Predictive Value (PPV) are all uniformly distributed
+    the False Omission Rate (FOR), and Positive Predictive Value (PPV) are all uniformly distributed
     random variables over [0, 1]. Moreover, the NPV (or FOR) and PPV (or FDR) are
     independent. In fact, NPV (or FOR) and PPV (or FDR) are the two Cartesian
     coordinates of a performance within the rectangle of interest.
@@ -61,8 +61,8 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionR
 
     def drawOneAtRandom(self) -> TwoClassClassificationPerformance:
         """
-        Draw a two-class classification performances at random,
-        uniformy, in the performances corresponding to fixed prediction rates.
+        Draw a two-class classification performance at random,
+        uniformly, in the performances corresponding to fixed prediction rates.
 
         Returns:
             TwoClassClassificationPerformance: the performance.
@@ -90,7 +90,7 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionR
     ) -> FiniteSetOfTwoClassClassificationPerformances:
         """
         Draw `numPerformances` two-class classification performances at random,
-        uniformy, in the performances corresponding to fixed prediction rates.
+        uniformly, in the performances corresponding to fixed prediction rates.
 
         Args:
             numPerformances (int): the amount of performances to draw.

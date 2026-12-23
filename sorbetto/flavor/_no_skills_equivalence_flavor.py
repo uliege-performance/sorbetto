@@ -20,7 +20,7 @@ from ._abstract_numeric_flavor import AbstractNumericFlavor
 class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
     r"""
     The "No-Skill Equivalence Flavor" is a Numeric Flavor that, for any given
-    importance values, gives the value of a parameter controling a parametric
+    importance values, gives the value of a parameter controlling a parametric
     set of performances such that all no-skill performances in this set are put
     on an equal footing (ie, are considered equivalent because the ranking score
     gives the same value to all of them), for any given importance values.
@@ -30,7 +30,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
         P(Y, \hat{Y}) = P(Y) P(\hat{Y})
 
     This Flavor can be used with the set of performances that corresponds to
-    some fixed prediction rates (the parameter controling the parametric set).
+    some fixed prediction rates (the parameter controlling the parametric set).
     The set of performance orderings induced by ranking scores that put all
     no-skill performances, for given prediction rates
     :math:`(P(\hat{Y}=c_-), P(\hat{Y}=c_+))=(\tau_-, \tau_+)`,
@@ -43,11 +43,11 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
     See :cite:t:`Pierard2024TheTile-arxiv`, Fig. 6, right.
 
     This Flavor can also be used with the set of performances that corresponds to
-    some fixed class priors (the parameter controling the parametric set).
+    some fixed class priors (the parameter controlling the parametric set).
     The set of performance orderings induced by ranking scores that put all
     no-skill performances, for given class priors
     :math:`(P(Y=c_-), P(Y=c_+)) = (\pi_-, \pi_+)`,
-    on an equal footing is given
+    on an equal footing is given by
 
     .. math::
         \pi_+^2 I(tp) I(fn) = \pi_-^2 I(tn) I(fp)
@@ -96,7 +96,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
         are put on an equal footing by the ranking scores.
 
         Args:
-            parameter_name (str): The parameter controling the parametric set.
+            parameter_name (str): The parameter controlling the parametric set.
             name (str, optional): The Flavor name. Defaults to "No-Skill Equivalence Flavor".
             colormap (Any, optional): The colormap. Defaults to None.
         """
@@ -209,7 +209,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
@@ -226,7 +226,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
         self, constraint: ConstraintFixedClassPriors
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedClassPriors): a constraint on performances.
@@ -241,7 +241,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
         self, constraint: ConstraintFixedPredictionRates
     ) -> bool:
         """
-        There is no known compatibility issues.
+        There are no known compatibility issues.
 
         Args:
             constraint (ConstraintFixedPredictionRates): a constraint on performances.
