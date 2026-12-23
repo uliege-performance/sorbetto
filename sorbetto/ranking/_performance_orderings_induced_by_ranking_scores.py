@@ -440,7 +440,7 @@ class PerformanceOrderingsInducedByRankingScores:
         """
         Returns the performance ordering induced by the score *Skew-Insensitive Version of F1*.
         The skew-insensitive version of :math:`F_1`.
-        Defined in cite:t:`Flach2003TheGeometry`.
+        Defined in :cite:t:`Flach2003TheGeometry`.
         """
         score = RankingScore.getSkewInsensitiveVersionOfF1(priorPos)
         return PerformanceOrderingInducedByOneScore(score)
@@ -823,7 +823,7 @@ class PerformanceOrderingsInducedByRankingScores:
         It is defined as
 
         .. math::
-            (1-PFP)(P) = P(\{tn,fn,tp\}
+            (1-PFP)(P) = P(\{tn,fn,tp\})
 
         When the class priors are fixed, and given by :math:`P(Y=c_-)=\pi_- \ne 0`
         and :math:`P(Y=c_+)=\pi_+ \ne 0`, we have :math:`(1-PFP) = \pi_+ + TNR \pi_-`, so the
@@ -888,7 +888,7 @@ class PerformanceOrderingsInducedByRankingScores:
         It is defined as
 
         .. math::
-            (1-PFN)(P) = P(\{tn,fp,tp\}
+            (1-PFN)(P) = P(\{tn,fp,tp\})
 
         When the class priors are fixed, and given by :math:`P(Y=c_-)=\pi_- \ne 0`
         and :math:`P(Y=c_+)=\pi_+ \ne 0`, we have :math:`(1-PFN) = \pi_- + TPR \pi_+`, so the

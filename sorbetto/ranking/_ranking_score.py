@@ -412,7 +412,7 @@ class RankingScore(AbstractScore):
         locus of performances for which the ranking score takes the value :math:`v`.
 
         Args:
-            priorPos (float): the prior of the positive class, :math:`pi_+\in[0.0,1.0]`
+            priorPos (float): the prior of the positive class, :math:`\pi_+\in[0.0,1.0]`
 
         Returns:
             PencilOfLines: The pencil of lines.
@@ -1207,7 +1207,7 @@ class RankingScore(AbstractScore):
     def getSkewInsensitiveVersionOfF1(priorPos: float) -> "RankingScore":
         r"""
         The skew-insensitive version of :math:`F_1`,
-        defined in cite:t:`Flach2003TheGeometry`.
+        defined in :cite:t:`Flach2003TheGeometry`.
 
         .. math::
             SIVF = \frac{ 2 TPR }{ TPR + FPR + 1 }

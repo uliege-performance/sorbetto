@@ -290,7 +290,7 @@ first (you can skip the cloning step if you already did it):
 
     git clone https://github.com/uliege-performance/sorbetto.git
     cd sorbetto
-    pip install -e ".[docs]"
+    pip install -e ".[doc]"
 
 Apart from the automatically installed dependencies, you also need to install
 Pancod. Follow the instructions on the `Pandoc documentation
