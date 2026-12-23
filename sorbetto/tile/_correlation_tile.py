@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import functools
@@ -7,10 +7,10 @@ import math
 import numpy as np
 
 from sorbetto.flavor import CorrelationFlavor
+from sorbetto.importance import ConstraintCanonical
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
-from sorbetto.ranking import ConstraintCanonical
 
 from ._numeric_tile import NumericTile
 

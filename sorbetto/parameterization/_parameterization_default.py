@@ -9,6 +9,7 @@ from sorbetto.geometry import (
     LinearFractionalTransformationTwoVariables,
     PencilOfLines,
 )
+from sorbetto.importance import Importance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -16,7 +17,7 @@ from sorbetto.performance import (
 from sorbetto.performance._two_class_classification_performance import (
     TwoClassClassificationPerformance,
 )
-from sorbetto.ranking import Importance, RankingScore
+from sorbetto.ranking import RankingScore
 
 from ._abstract_parameterization import (
     AbstractParameterization,
@@ -30,9 +31,13 @@ from ._abstract_parameterization import (
 
 # TODO: Seb would like a grandparent class for the parameterizations for which
 # .     both parameters are ratios of linear functions of itn, ifp, ifn, and itp.
-# .     The motivation is that a line segment segment in the importance space
-# .      results in a bilinear curve. So, the two parameters are LinearFractionalTransformation
-# .      of the interpolation weight. By taking the inverses, we can express this
+# .     Note that some research remains to be done in order to determine the
+# .     conditions on the 20 coefficients in order to be sur that all importances
+# .     leading to the same performance ordering are projected on the same point.
+# .     The motivation to introduce this grandparent is that a line segment segment
+# .      in the importance space (I = (1-lambda) I1 + lambda I2) gives a bilinear curve.
+# .      This is because the two parameters are LinearFractionalTransformation
+# .      of the interpolation weight (lambda). By taking the inverses, we can express this
 # .      weight in terms of each parameters. And, as the inverse of a
 # .      LinearFractionalTransformation is also a LinearFractionalTransformation,
 # .      this means that we have the equality between a LinearFractionalTransformation of
@@ -49,6 +54,9 @@ from ._abstract_parameterization import (
 # .      - _locateEqualFooting;
 # .      - _locateNoSkillForNegativeClassFixedClassPriors;
 # .      - and _locateNoSkillForPositiveClassFixedClassPriors.
+# .      There is also (most probably) a link to establish with the class
+# .      PerformanceOrderingsInterpolator as the shortest paths are linear
+# .      interpolations of some importances.
 
 
 class ParameterizationDefault(AbstractParameterization):

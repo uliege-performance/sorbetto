@@ -9,12 +9,10 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-)
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
 )
 
 from ._abstract_annotation import AbstractAnnotation

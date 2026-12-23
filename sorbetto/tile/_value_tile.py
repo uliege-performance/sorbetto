@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
@@ -8,6 +8,7 @@ import numpy as np
 
 from sorbetto.flavor import ValueFlavor
 from sorbetto.geometry import Line, PencilOfLines
+from sorbetto.importance import ConstraintCanonical
 from sorbetto.parameterization import (
     AbstractParameterization,
     ParameterizationDefault,
@@ -15,7 +16,7 @@ from sorbetto.parameterization import (
 from sorbetto.performance import (
     TwoClassClassificationPerformance,
 )
-from sorbetto.ranking import ConstraintCanonical, RankingScore
+from sorbetto.ranking import RankingScore
 
 from ._numeric_tile import NumericTile
 

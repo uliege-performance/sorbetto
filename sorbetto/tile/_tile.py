@@ -14,15 +14,13 @@ from matplotlib.figure import Figure
 from sorbetto.annotation import AbstractAnnotation, AnnotationText
 from sorbetto.core import Extent, Named
 from sorbetto.flavor import AbstractFlavor
+from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-)
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
 )
 
 

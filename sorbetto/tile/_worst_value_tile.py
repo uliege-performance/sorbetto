@@ -1,17 +1,18 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
 from typing import override
 
 from sorbetto.flavor import WorstValueFlavor
+from sorbetto.importance import ConstraintCanonical
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
 from sorbetto.performance import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from sorbetto.ranking import ConstraintCanonical, RankingScore
+from sorbetto.ranking import RankingScore
 
 from ._numeric_tile import NumericTile
 

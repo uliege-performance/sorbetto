@@ -1,9 +1,9 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
 
-from sorbetto.ranking import Importance
+from sorbetto.importance import Importance
 
 
 def test_properties():

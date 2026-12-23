@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from abc import ABC, abstractmethod
@@ -6,10 +6,11 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from sorbetto.geometry import AbstractGeometricObject2D, Conic, Line, Point
+from sorbetto.importance import Importance
 from sorbetto.performance import (
     PerformanceOrderingInducedByOneScore,
 )
-from sorbetto.ranking import Importance, RankingScore
+from sorbetto.ranking import RankingScore
 
 
 class AbstractParameterization(ABC):

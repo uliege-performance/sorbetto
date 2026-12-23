@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from typing import TYPE_CHECKING
@@ -7,14 +7,12 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
 )
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
-    RankingScore,
-)
+from sorbetto.ranking import RankingScore
 
 from ._abstract_annotation import AbstractAnnotation
 

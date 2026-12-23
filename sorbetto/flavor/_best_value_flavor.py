@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
@@ -6,16 +6,16 @@ from typing import Any
 
 import numpy as np
 
+from sorbetto.importance import (
+    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    Importance,
+)
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
-    Importance,
-    RankingScore,
-)
+from sorbetto.ranking import RankingScore
 
 from ._abstract_numeric_flavor import AbstractNumericFlavor
 

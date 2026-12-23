@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from typing import Any
@@ -12,10 +12,10 @@ from skimage.measure import find_contours
 
 from sorbetto.core import Named
 from sorbetto.flavor import AbstractSymbolicFlavor
+from sorbetto.importance import Importance
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
-from sorbetto.ranking import Importance
 
 from ._tile import Tile
 

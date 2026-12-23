@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from typing import TYPE_CHECKING
@@ -10,12 +10,10 @@ from sorbetto.core.matplotlib_utils import (
     filter_properties_for_arrow,
     filter_properties_for_text,
 )
+from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-)
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
 )
 
 from ._abstract_annotation import AbstractAnnotation

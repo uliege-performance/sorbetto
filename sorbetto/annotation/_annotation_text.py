@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from typing import TYPE_CHECKING
@@ -11,16 +11,16 @@ from sorbetto.core.matplotlib_utils import (
     filter_properties_for_text,
 )
 from sorbetto.geometry import Point
+from sorbetto.importance import (
+    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    Importance,
+)
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     PerformanceOrderingInducedByOneScore,
 )
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
-    Importance,
-    RankingScore,
-)
+from sorbetto.ranking import RankingScore
 
 from ._abstract_annotation import AbstractAnnotation
 

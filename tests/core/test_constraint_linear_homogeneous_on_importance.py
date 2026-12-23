@@ -3,13 +3,13 @@
 
 import random
 
-from sorbetto.ranking import (
+from sorbetto.importance import (
     ConstraintCanonical,
     ConstraintImportanceAdaptedToClassPriors,
     ConstraintImportanceAdaptedToPredictionRates,
     Importance,
-    RankingScore,
 )
+from sorbetto.ranking import RankingScore
 
 
 def test_method_samePerformanceOrdering():

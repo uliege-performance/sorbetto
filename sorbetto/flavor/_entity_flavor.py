@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from typing import Any
@@ -6,17 +6,16 @@ from typing import Any
 import matplotlib.colors
 import numpy as np
 
+from sorbetto.importance import (
+    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    Importance,
+)
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
-    Entity,
-    Importance,
-    RankingScore,
-)
+from sorbetto.ranking import Entity, RankingScore
 
 from ._abstract_symbolic_flavor import AbstractSymbolicFlavor
 

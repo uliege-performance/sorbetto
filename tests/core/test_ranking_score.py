@@ -1,13 +1,14 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
 
+from sorbetto.importance import Importance
 from sorbetto.performance import TwoClassClassificationPerformance
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
 )
-from sorbetto.ranking import Importance, RankingScore
+from sorbetto.ranking import RankingScore
 
 
 def test_equality():

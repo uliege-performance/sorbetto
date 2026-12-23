@@ -13,17 +13,17 @@ from matplotlib.colors import (
 from scipy import stats
 from tqdm import tqdm
 
+from sorbetto.importance import (
+    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    Importance,
+)
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     FiniteSetOfTwoClassClassificationPerformances,
     TwoClassClassificationPerformance,
 )
-from sorbetto.ranking import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
-    Importance,
-    RankingScore,
-)
+from sorbetto.ranking import RankingScore
 
 from ._abstract_numeric_flavor import AbstractNumericFlavor
 
