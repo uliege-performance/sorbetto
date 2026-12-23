@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
@@ -120,7 +120,7 @@ class TwoClassClassificationPerformance(AbstractPerformance):
 
     # TODO: should we add @property?
     def _fnr(self) -> float:
-        return self.pfn / (self.pfn + self.pfp)
+        return self.pfn / (self.pfn + self.ptp)
 
     # TODO: should we add @property?
     def _tpr(self) -> float:
