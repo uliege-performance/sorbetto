@@ -210,7 +210,7 @@ class AbstractParameterization(ABC):
 
 
         See :cite:t:`Pierard2024TheTile-arxiv`, Figure 6, left.
-        # See Theorem 3 of :cite:t:`Pierard2025TheManifold`.
+        # See Theorem 3 of :cite:t:`Pierard2025TheManifold-unpublished`.
         # See :cite:t:`Pierard2024TheTile-arxiv`, Figure 8.
 
         Args:
@@ -233,7 +233,7 @@ class AbstractParameterization(ABC):
             \left\{ \tau_+^2 I(tp) I(fp) = \tau_-^2 I(tn) I(fn) \right\}
 
         See :cite:t:`Pierard2024TheTile-arxiv`, Figure 6, right.
-        # See Theorem 4 of :cite:t:`Pierard2025TheManifold`.
+        # See Theorem 4 of :cite:t:`Pierard2025TheManifold-unpublished`.
 
         Args:
             ratePos (float): the prediction rate for the positive class, :math:`\tau_+`
@@ -257,7 +257,7 @@ class AbstractParameterization(ABC):
         - :math:`P'(\{fn\}) = P(\{tp\})`
         - :math:`P'(\{tp\}) = P(\{fn\})`
 
-        As demonstrated in Theorem 1 of :cite:t:`Pierard2025TheManifold`,
+        As demonstrated in Theorem 1 of :cite:t:`Pierard2025TheManifold-unpublished`,
         the set is
 
         .. math::
@@ -279,7 +279,7 @@ class AbstractParameterization(ABC):
         - :math:`P'(\{fn\}) = P(\{tn\})`
         - :math:`P'(\{tp\}) = P(\{fp\})`
 
-        As demonstrated in Theorem 2 of :cite:t:`Pierard2025TheManifold`,
+        As demonstrated in Theorem 2 of :cite:t:`Pierard2025TheManifold-unpublished`,
         the set is
 
         .. math::

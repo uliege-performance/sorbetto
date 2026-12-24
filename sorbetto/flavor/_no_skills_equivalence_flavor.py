@@ -39,7 +39,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
     .. math::
         \tau_+^2 I(tp) I(fp) = \tau_-^2 I(tn) I(fn)
 
-    See Theorem 4 of :cite:t:`Pierard2025TheManifold`.
+    See Theorem 4 of :cite:t:`Pierard2025TheManifold-unpublished`.
     See :cite:t:`Pierard2024TheTile-arxiv`, Fig. 6, right.
 
     This Flavor can also be used with the set of performances that corresponds to
@@ -52,7 +52,7 @@ class NoSkillsEquivalenceFlavor(AbstractNumericFlavor):
     .. math::
         \pi_+^2 I(tp) I(fn) = \pi_-^2 I(tn) I(fp)
 
-    See Theorem 3 of :cite:t:`Pierard2025TheManifold`.
+    See Theorem 3 of :cite:t:`Pierard2025TheManifold-unpublished`.
     See :cite:t:`Pierard2024TheTile-arxiv`, Fig. 6, left.
     """
 
