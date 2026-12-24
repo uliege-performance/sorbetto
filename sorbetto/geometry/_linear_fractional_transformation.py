@@ -99,7 +99,8 @@ class LinearFractionalTransformation:
         b = self._b
         c = self._c
         d = self._d
-        if math.isclose(a * d, b * c):
+        scale = max(abs(a), abs(b), abs(c), abs(d))
+        if math.isclose(a * d, b * c, abs_tol=1e-8 * scale * scale):
             raise RuntimeError("The invertibility condition is not satisfied.")
         return LinearFractionalTransformation(d, -b, -c, a)
 

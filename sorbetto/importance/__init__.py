@@ -15,6 +15,7 @@ from ._constraint_relative_importance_satisfying_unsatisfying import (
     ConstraintRelativeImportanceSatisfyingUnsatisfying,
 )
 from ._importance import Importance
+from ._linear_interpolation_of_importances import LinearInterpolationOfImportances
 
 __all__ = [
     "ConstraintCanonical",
@@ -23,4 +24,5 @@ __all__ = [
     "ConstraintLinearHomogeneousOnImportance",
     "ConstraintRelativeImportanceSatisfyingUnsatisfying",
     "Importance",
+    "LinearInterpolationOfImportances",
 ]

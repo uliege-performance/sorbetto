@@ -5,10 +5,16 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
-from sorbetto.geometry import AbstractGeometricObject2D, Conic, Line, Point
-from sorbetto.importance import Importance
+from sorbetto.geometry import AbstractGeometricObject2D, Point
+from sorbetto.importance import Importance, LinearInterpolationOfImportances
 from sorbetto.performance import (
     PerformanceOrderingInducedByOneScore,
+)
+from sorbetto.performance._constraint_fixed_class_priors import (
+    ConstraintFixedClassPriors,
+)
+from sorbetto.performance._constraint_fixed_prediction_rates import (
+    ConstraintFixedPredictionRates,
 )
 from sorbetto.ranking import RankingScore
 
@@ -159,7 +165,7 @@ class AbstractParameterization(ABC):
         ...
 
     @abstractmethod
-    def getValueParameter2(self, rankingScore) -> float:
+    def getValueParameter2(self, rankingScore: RankingScore) -> float:
         """
         Returns the value of the second parameter (the vertical coordinate, :math:`y`, in Tiles)
         corresponding to the given ranking score.
@@ -198,6 +204,24 @@ class AbstractParameterization(ABC):
             return Point(param1, param2)
 
     @abstractmethod
+    def locateLinearInterpolationOfImportances(
+        self, importances: LinearInterpolationOfImportances, name=None, assumption=None
+    ) -> AbstractGeometricObject2D:
+        """
+        Determines the curve that corresponds to the given line segment in the
+        space of importances.
+
+        Args:
+                importances (LinearInterpolationOfImportances): the line segment in the
+            space of importances.
+            name (_type_, optional): _description_. Defaults to None.
+            assumption (_type_, optional): _description_. Defaults to None.
+
+        Returns:
+                AbstractGeometricObject2D: the corresponding curve with this parameterization.
+        """
+        ...
+
     def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedClassPriors(
         self, priorPos: float
     ) -> AbstractGeometricObject2D:
@@ -219,9 +243,26 @@ class AbstractParameterization(ABC):
         Returns:
             AbstractGeometricObject2D: The locus (a curve).
         """
-        ...
+        assert isinstance(priorPos, float)
+        assert 0.0 <= priorPos and priorPos <= 1.0
+        priorNeg = 1.0 - priorPos
+        i1 = Importance(priorPos, 0.0, priorNeg, 0.0)
+        i2 = Importance(0.0, priorPos, 0.0, priorNeg)
+        # Let I = k I1 + (1-k) I2. We have:
+        # I(tn) = k priorPos
+        # I(fp) = (1-k) priorPos
+        # I(fn) = k priorNeg
+        # I(tp) = (1-k) priorNeg
+        # It is easy to see that this importance satisfies
+        # priorPos^2 I(tp) I(fn) = priorNeg^2 I(tn) I(fp).
+        # This is why we can implement this method as follows.
+        i = LinearInterpolationOfImportances(i1, i2)
+        name = "locus of performance orderings putting all no-skill performances with the class priors ({:g}, {:g}) on an equal footing".format(
+            priorNeg, priorPos
+        )
+        assumption = ConstraintFixedClassPriors(priorPos=priorPos)
+        return self.locateLinearInterpolationOfImportances(i, name, assumption)
 
-    @abstractmethod
     def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedPredictionRates(
         self, ratePos: float
     ) -> AbstractGeometricObject2D:
@@ -241,10 +282,29 @@ class AbstractParameterization(ABC):
         Returns:
             AbstractGeometricObject2D: The locus (a curve).
         """
-        ...
+        assert isinstance(ratePos, float)
+        assert 0.0 <= ratePos and ratePos <= 1.0
+        rateNeg = 1.0 - ratePos
+        i1 = Importance(ratePos, rateNeg, 0.0, 0.0)
+        i2 = Importance(0.0, 0.0, ratePos, rateNeg)
+        # Let I = k I1 + (1-k) I2. We have:
+        # I(tn) = k ratePos
+        # I(fp) = k rateNeg
+        # I(fn) = (1-k) ratePos
+        # I(tp) = (1-k) rateNeg
+        # It is easy to see that this importance satisfies
+        # ratePos^2 I(tp) I(fp) = rateNeg^2 I(tn) I(fn).
+        # This is why we can implement this method as follows.
+        i = LinearInterpolationOfImportances(i1, i2)
+        name = "locus of performance orderings putting all no-skill performances with the prediction rates ({:g}, {:g}) on an equal footing".format(
+            rateNeg, ratePos
+        )
+        assumption = ConstraintFixedPredictionRates(ratePos=ratePos)
+        return self.locateLinearInterpolationOfImportances(i, name, assumption)
 
-    @abstractmethod
-    def locateOrderingsInvertedWithOpChangePredictedClass(self) -> Conic:
+    def locateOrderingsInvertedWithOpChangePredictedClass(
+        self,
+    ) -> AbstractGeometricObject2D:
         r"""
         Locates the set of performance orderings induced by ranking scores
         that are inverted when the operation that consists in changing the
@@ -263,10 +323,23 @@ class AbstractParameterization(ABC):
         .. math::
             \left\{ I: I(tp) I(fp) = I(tn) I(fn) \right\}
         """
-        ...
+        i1 = Importance(0.5, 0.5, 0.0, 0.0)
+        i2 = Importance(0.0, 0.0, 0.5, 0.5)
+        # Let I = k I1 + (1-k) I2. We have:
+        # I(tn) = k/2
+        # I(fp) = k/2
+        # I(fn) = (1-k)/2
+        # I(tp) = (1-k)/2
+        # It is easy to see that this importance satisfies
+        # I(tp) I(fp) = I(tn) I(fn).
+        # This is why we can implement this method as follows.
+        i = LinearInterpolationOfImportances(i1, i2)
+        name = "orderings that are inverted when the predicted class changes"
+        return self.locateLinearInterpolationOfImportances(i, name)
 
-    @abstractmethod
-    def locateOrderingsInvertedWithOpChangeGroundtruthClass(self) -> Conic:
+    def locateOrderingsInvertedWithOpChangeGroundtruthClass(
+        self,
+    ) -> AbstractGeometricObject2D:
         r"""
         Locates the set of performance orderings induced by ranking scores
         that are inverted when the operation that consists in changing the
@@ -285,10 +358,23 @@ class AbstractParameterization(ABC):
         .. math::
             \left\{ I: I(tp) I(fn) = I(tn) I(fp) \right\}
         """
-        ...
+        i1 = Importance(0.5, 0.0, 0.5, 0.0)
+        i2 = Importance(0.0, 0.5, 0.0, 0.5)
+        # Let I = k I1 + (1-k) I2. We have:
+        # I(tn) = k/2
+        # I(fp) = (1-k)/2
+        # I(fn) = k/2
+        # I(tp) = (1-k)/2
+        # It is easy to see that this importance satisfies
+        # I(tp) I(fn) = I(tn) I(fp).
+        # This is why we can implement this method as follows.
+        i = LinearInterpolationOfImportances(i1, i2)
+        name = "orderings that are inverted when the groundtruth class changes"
+        return self.locateLinearInterpolationOfImportances(i, name)
 
-    @abstractmethod
-    def locateRelativeImportanceSatisfying(self, itn: float, itp: float) -> Line:
+    def locateRelativeImportanceSatisfying(
+        self, itn: float, itp: float
+    ) -> AbstractGeometricObject2D:
         r"""
         Locates the set of performance orderings induced by the ranking scores
         corresponding to some given values of importance for the satisfying samples
@@ -305,10 +391,15 @@ class AbstractParameterization(ABC):
         Returns:
             AbstractGeometricObject2D: The locus on the Tile.
         """
-        ...
+        i1 = Importance(itn, 0.0, 1.0, itp)
+        i2 = Importance(itn, 1.0, 0.0, itp)
+        i = LinearInterpolationOfImportances(i1, i2)
+        name = "relative importance of satisfying"
+        return self.locateLinearInterpolationOfImportances(i, name)
 
-    @abstractmethod
-    def locateRelativeImportanceUnsatisfying(self, ifp: float, ifn: float) -> Line:
+    def locateRelativeImportanceUnsatisfying(
+        self, ifp: float, ifn: float
+    ) -> AbstractGeometricObject2D:
         r"""
         Locates the set of performance orderings induced by the ranking scores
         corresponding to some given values of importance for the unsatisfying samples
@@ -325,7 +416,11 @@ class AbstractParameterization(ABC):
         Returns:
             AbstractGeometricObject2D: The locus on the Tile.
         """
-        ...
+        i1 = Importance(0.0, ifp, ifn, 1.0)
+        i2 = Importance(1.0, ifp, ifn, 0.0)
+        i = LinearInterpolationOfImportances(i1, i2)
+        name = "relative importance of unsatisfying"
+        return self.locateLinearInterpolationOfImportances(i, name)
 
     @abstractmethod
     def getName(self):
