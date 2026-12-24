@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
@@ -10,7 +10,7 @@ matplotlib.use("svg")
 
 import matplotlib.pyplot as plt
 
-FIG_PATH = pathlib.Path(__file__).parent.parent / "src" / "figures"
+FIG_PATH = pathlib.Path(__file__).parent.parent / "figures"
 logging.basicConfig(level=logging.INFO)
 
 
@@ -39,7 +39,7 @@ def run_and_save(func, name: str, *args, skip_existing: bool = True, **kwargs):
     Args:
         func (callable): Function that generates a figure.
         name (str): Figure name without extension.
-        skip_existing (bool, optinal): If True, skip the function call if the
+        skip_existing (bool, optional): If True, skip the function call if the
             figure already exists.
         *args: Optional arguments to pass to the function.
         **kwargs: Keyword arguments to pass to the function.

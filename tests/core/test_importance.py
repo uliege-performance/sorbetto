@@ -1,9 +1,9 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import pytest
 
-from sorbetto.ranking.importance import Importance
+from sorbetto.importance import Importance
 
 
 def test_properties():
@@ -28,6 +28,14 @@ def test_inequality():
 
     assert importance1 != importance3
     assert importance1 != "not an Importance object"
+
+
+def test_canonical():
+    importance_canonical = Importance(1.0, 0.7, 0.8, 0.5)
+    assert importance_canonical.isCanonical()
+
+    importance_non_canonical = Importance(1.0, 0.5, 0.2, 0.8)
+    assert not importance_non_canonical.isCanonical()
 
 
 def test_invalid_values():
