@@ -79,7 +79,7 @@ class LinearFractionalTransformation:
         """
         return self._d
 
-    def __call__(self, x: float):
+    def __call__(self, x: float) -> float:
         assert isinstance(x, float)
 
         a = self._a
@@ -111,3 +111,25 @@ class LinearFractionalTransformation:
         return "linear fractional transformation ( ({}) x + ({}) ) / ( ({}) x + ({}) )".format(
             a, b, c, d
         )
+
+    def __eq__(self, other) -> bool:
+        # TDOO: in this implementation, we ignore the assumptions. We should check that
+        # this is really what we want to do.
+
+        if not isinstance(other, LinearFractionalTransformation):
+            return NotImplemented
+
+        # We test if the vectors of parameters (a,b,c,d) of the two transformations are proportional.
+        # This is the case if and only if the angle between the two vectors is pi or -pi.
+
+        def dot(tr1, tr2):
+            return tr1._a * tr2._a + tr1._b * tr2._b + tr1._c * tr2._c + tr1._d * tr2._d
+
+        norm_self = math.sqrt(dot(self, self))
+        norm_other = math.sqrt(dot(other, other))
+        cos_theta = dot(self, other) / norm_self / norm_other
+        if math.isclose(cos_theta, -1.0):
+            return True
+        if math.isclose(cos_theta, 1.0):
+            return True
+        return False
