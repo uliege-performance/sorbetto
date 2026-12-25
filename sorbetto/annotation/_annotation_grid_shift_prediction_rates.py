@@ -94,7 +94,7 @@ class AnnotationGridShiftPredictionRates(AbstractAnnotation):
 
         flavor = tile.flavor
         if isinstance(flavor, ValueFlavor):
-            flavor_rate_pos = flavor.performance._rate_pos
+            flavor_rate_pos = flavor.performance._rate_pos()
             if not math.isclose(flavor_rate_pos, self._rate_pos_new, abs_tol=1e-6):
                 message = "wrong prediction rates: the value flavor is for ({}, {}) while the curve is for ({}, {})"
                 message = message.format(

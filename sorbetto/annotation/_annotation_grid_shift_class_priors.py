@@ -94,7 +94,7 @@ class AnnotationGridShiftClassPriors(AbstractAnnotation):
 
         flavor = tile.flavor
         if isinstance(flavor, ValueFlavor):
-            flavor_prior_pos = flavor.performance._prior_pos
+            flavor_prior_pos = flavor.performance._prior_pos()
             if not math.isclose(flavor_prior_pos, self._prior_pos_new, abs_tol=1e-6):
                 message = "wrong class priors: the value flavor is for ({}, {}) while the curve is for ({}, {})"
                 message = message.format(
