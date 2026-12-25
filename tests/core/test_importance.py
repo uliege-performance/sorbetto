@@ -53,3 +53,19 @@ def test_invalid_values():
 
     with pytest.raises(ValueError):
         Importance(0, 0, 0, 0)
+
+    # I(tn) + I(tp) must be positive
+    with pytest.raises(ValueError):
+        Importance(0, 1, 1, 0)
+
+    # I(fp) + I(fn) must be positive
+    with pytest.raises(ValueError):
+        Importance(1, 0, 0, 1)
+
+
+@pytest.mark.parametrize(
+    "values", [(1, 1, 0, 0), (1, 0, 1, 0), (0, 1, 0, 1), (0, 0, 1, 1)]
+)
+def test_one_zero_in_each_pair_is_valid(values):
+    importance = Importance(*values)
+    assert (importance.itn, importance.ifp, importance.ifn, importance.itp) == values

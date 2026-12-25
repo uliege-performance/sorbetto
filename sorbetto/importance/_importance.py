@@ -29,15 +29,16 @@ class Importance(Named):
     ):
         """
         Args:
-            itn (float | int): importance of the true negatives
-            ifp (float | int): importance of the false positives
-            ifn (float | int): importance of the false negatives
-            itp (float | int): importance of the true positives
+            itn (float | int): importance of the true negatives, :math:`I(tn)`
+            ifp (float | int): importance of the false positives, :math:`I(fp)`
+            ifn (float | int): importance of the false negatives, :math:`I(fn)`
+            itp (float | int): importance of the true positives, :math:`I(tp)`
             name (str | None, optional): name of this Importance. Defaults to None.
 
         Raises:
-            ValueError: if one of the importance values is negative, or if all
-                importance values are zero.
+            ValueError: if one of the importance values is negative,
+                if :math:`I(tn)=0` and :math:`I(tp)=0`,
+                or if :math:`I(fp)=0` and :math:`I(fn)=0`.
         """
         assert isinstance(itn, (float, int))
         assert isinstance(ifp, (float, int))
@@ -49,11 +50,11 @@ class Importance(Named):
                 f"Importance values must be non-negative. Received [TN:{itn}, FP:{ifp}, FN:{ifn}, TP:{itp}]"
             )
 
-        # December 25th 2026: S.P. puts a stronger constraint here. Before, it was:
-        # if math.isclose(itn + ifp + ifn + itp, 0.0, abs_tol=self.TOL):
-        #     raise ValueError(
-        #         f"At least one importance value must be positive. Received [TN:{itn}, FP:{ifp}, FN:{ifn}, TP:{itp}]"
-        #     )
+        # On December 25th 2026, S.P. put a stronger constraint here. Before, it
+        # was: itn + ifp + ifn + itp > 0.0. However, we need to be sure that we
+        # can determine the relative importances among the unsatisfying samples
+        # as well as on satisfying samples. So, we need both itn + itp > 0.0
+        # and ifp + ifn > 0.
 
         if math.isclose(itn + itp, 0.0, abs_tol=self.TOL):
             raise ValueError(
