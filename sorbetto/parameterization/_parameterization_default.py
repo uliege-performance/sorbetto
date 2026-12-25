@@ -10,7 +10,11 @@ from sorbetto.geometry import (
     PencilOfLines,
 )
 from sorbetto.geometry._point import Point
-from sorbetto.importance import Importance, LinearInterpolationOfImportances
+from sorbetto.importance import (
+    BilinearImportanceSurface,
+    Importance,
+    LinearInterpolationOfImportances,
+)
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -146,6 +150,30 @@ class ParameterizationDefault(AbstractParameterization):
         # itp = importance.itp
         b = ifn / (ifp + ifn)
         return b
+
+    def locateBilinearImportanceSurface(
+        self,
+        surface: BilinearImportanceSurface,
+        should_be_a_line: bool,
+        assumption=None,
+    ) -> BilinearCurve | Line:
+        assert isinstance(surface, BilinearImportanceSurface)
+        assert isinstance(should_be_a_line, bool)
+        # substitute (1-a, 1-b, b, a) into the surface equation.
+        K = surface.coef_tn_fp
+        Ka = surface.coef_tp_fp - K
+        Kb = surface.coef_tn_fn - K
+        Kab = surface.coef_tp_fn - Ka - Kb - K
+        assumptions = list()
+        if assumption is not None:
+            assumptions.append(assumption)
+        if should_be_a_line:
+            assert abs(Kab) < 1e-8 * max(abs(K), abs(Ka), abs(Kb))
+            Kab = 0.0
+        if Kab == 0.0:
+            return Line(Ka, Kb, K, surface.name, *assumptions)
+        else:
+            return BilinearCurve(Kab, Ka, Kb, K, surface.name, *assumptions)
 
     def locateLinearInterpolationOfImportances(
         self, importances: LinearInterpolationOfImportances, name=None, assumption=None
@@ -285,7 +313,7 @@ class ParameterizationDefault(AbstractParameterization):
 
     def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedClassPriors(
         self, priorPos: float
-    ) -> BilinearCurve:
+    ) -> BilinearCurve | Line:
         r"""
         The set of performance orderings induced by ranking scores that put all no-skill
         performances, for given class priors :math:`(\pi_-, \pi_+)`, on an equal footing is given by
@@ -303,32 +331,18 @@ class ParameterizationDefault(AbstractParameterization):
         Returns:
             BilinearCurve: The locus (a curve).
         """
-        assert isinstance(priorPos, float)
-        assert priorPos > 0.0
-        assert priorPos < 1.0
-        priorNeg = 1.0 - priorPos
-
-        priorPosSq = priorPos * priorPos
-        priorNegSq = priorNeg * priorNeg
-
-        #     pi_pos^2 itp ifn = pi_neg^2 itn ifp
-        # <=> pi_pos^2 a b = pi_neg^2 (1-a) (1-b)
-        # <=> ( pi_pos^2 - pi_neg^2 ) a b + ( pi_neg^2 ) a + ( pi_neg^2 ) b + ( - pi_neg^2 ) = 0
-
-        Kab = priorPosSq - priorNegSq
-        Ka = priorNegSq
-        Kb = priorNegSq
-        K = -priorNegSq
-
-        name = "locus of performance orderings putting all no-skill performances with the class priors ({:g}, {:g}) on an equal footing".format(
-            priorNeg, priorPos
+        surface = BilinearImportanceSurface.whereNoSkillPerformancesArePutOnAnEqualFootingForFixedClassPriors(
+            priorPos
         )
         assumption = ConstraintFixedClassPriors(priorPos=priorPos)
-        return BilinearCurve(Kab, Ka, Kb, K, name, assumption)
+        should_be_a_line = bool(priorPos == 0.5)  # cast in case of np.bool_
+        return self.locateBilinearImportanceSurface(
+            surface, should_be_a_line, assumption
+        )
 
     def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedPredictionRates(
         self, ratePos: float
-    ) -> BilinearCurve:
+    ) -> BilinearCurve | Line:
         r"""
         The set of performance orderings induced by ranking scores that put all no-skill
         performances, for given prediction rates :math:`(\tau_-, \tau_+)`, on an equal footing is given by
@@ -345,80 +359,38 @@ class ParameterizationDefault(AbstractParameterization):
         Returns:
             AbstractGeometricObject2D: The locus (a curve).
         """
-        assert isinstance(ratePos, float)
-        assert ratePos > 0.0
-        assert ratePos < 1.0
-        rateNeg = 1.0 - ratePos
-
-        ratePosSq = ratePos * ratePos
-        rateNegSq = rateNeg * rateNeg
-
-        #     tau_pos^2 itp ifp = tau_neg^2 itn ifn
-        # <=> tau_pos^2 a (1-b) = tau_neg^2 (1-a) b
-        # <=> ( tau_neg^2 - tau_pos^2 ) a b + ( tau_pos^2 ) a + ( - tau_neg^2 ) b + ( 0 ) = 0
-
-        Kab = rateNegSq - ratePosSq
-        Ka = ratePosSq
-        Kb = -rateNegSq
-        K = 0.0
-
-        name = "locus of performance orderings putting all no-skill performances with the prediction rates ({:g}, {:g}) on an equal footing".format(
-            rateNeg, ratePos
+        surface = BilinearImportanceSurface.whereNoSkillPerformancesArePutOnAnEqualFootingForFixedPredictionRates(
+            ratePos
         )
         assumption = ConstraintFixedPredictionRates(ratePos=ratePos)
-        return BilinearCurve(Kab, Ka, Kb, K, name, assumption)
+        should_be_a_line = bool(ratePos == 0.5)  # cast in case of np.bool_
+        return self.locateBilinearImportanceSurface(
+            surface, should_be_a_line, assumption
+        )
 
     def locateOrderingsInvertedWithOpChangePredictedClass(self) -> Line:
-        # Solution:
-        #     I(tp) I(fp) = I(tn) I(fn)
-        #  => x (1-y) = (1-x) y
-        # <=> x = y
-        #
-        # Equation of geometric object:
-        # a x + b y + c = 0
-        a = 1.0
-        b = -1.0
-        c = 0.0
-        name = "orderings that are inverted when the predicted class changes"
-        return Line(a, b, c, name=name)
+        surface = (
+            BilinearImportanceSurface.whereOrderingsInvertedWithOpChangePredictedClass()
+        )
+        should_be_a_line = True
+        return self.locateBilinearImportanceSurface(surface, should_be_a_line)
 
     def locateOrderingsInvertedWithOpChangeGroundtruthClass(self) -> Line:
-        # Solution:
-        #     I(tp) I(fn) = I(tn) I(fp)
-        #  => x y = (1-x) (1-y)
-        # <=> x + y - 1 = 0
-        #
-        # Equation of geometric object:
-        # a x + b y + c = 0
-        a = 1.0
-        b = 1.0
-        c = -1.0
-        name = "orderings that are inverted when the groundtruth class changes"
-        return Line(a, b, c, name=name)
+        surface = BilinearImportanceSurface.whereOrderingsInvertedWithOpChangeGroundtruthClass()
+        should_be_a_line = True
+        return self.locateBilinearImportanceSurface(surface, should_be_a_line)
 
     def locateRelativeImportanceSatisfying(self, itn: float, itp: float) -> Line:
-        # Solution:
-        # x = itp / ( itn + itp )
-        #
-        # Equation of geometric object:
-        # a x + b y + c = 0
-        a = -1.0
-        b = 0.0
-        c = itp / (itn + itp)
-        name = "relative importance of satisfying"
-        return Line(a, b, c, name=name)
+        surface = BilinearImportanceSurface.whereRelativeImportanceSatisfying(itn, itp)
+        should_be_a_line = True
+        return self.locateBilinearImportanceSurface(surface, should_be_a_line)
 
     def locateRelativeImportanceUnsatisfying(self, ifp: float, ifn: float) -> Line:
-        # Solution:
-        # y = ifn / ( ifp + ifn )
-        #
-        # Equation of geometric object:
-        # a x + b y + c = 0
-        a = 0.0
-        b = -1.0
-        c = ifn / (ifp + ifn)
-        name = "relative importance of unsatisfying"
-        return Line(a, b, c, name=name)
+        surface = BilinearImportanceSurface.whereRelativeImportanceUnsatisfying(
+            ifp, ifn
+        )
+        should_be_a_line = True
+        return self.locateBilinearImportanceSurface(surface, should_be_a_line)
 
     def _locateEqualFooting(
         self,
