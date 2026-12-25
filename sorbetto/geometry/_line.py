@@ -270,7 +270,7 @@ class Line(AbstractGeometricObject2D):
             return NotImplemented
 
         # We test if the vectors of parameters (a,b,c) of the two lines are proportional.
-        # This is the case if and only if the angle between the two vectors is pi or -pi.
+        # This is the case if and only if the angle between the two vectors is 0 or pi.
 
         def dot(line1, line2):
             return line1._a * line2._a + line1._b * line2._b + line1._c * line2._c

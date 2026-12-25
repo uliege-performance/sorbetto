@@ -121,7 +121,7 @@ class LinearFractionalTransformation:
             return NotImplemented
 
         # We test if the vectors of parameters (a,b,c,d) of the two transformations are proportional.
-        # This is the case if and only if the angle between the two vectors is pi or -pi.
+        # This is the case if and only if the angle between the two vectors is 0 or pi.
 
         def dot(tr1, tr2):
             return tr1._a * tr2._a + tr1._b * tr2._b + tr1._c * tr2._c + tr1._d * tr2._d

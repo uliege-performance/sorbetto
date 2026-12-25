@@ -166,7 +166,7 @@ class PencilOfLines(AbstractGeometricObject2D):
             return NotImplemented
 
         # We test if the vectors of parameters (a1,b1,c1,a2,b2,c2) of the two pencils are proportional.
-        # This is the case if and only if the angle between the two vectors is pi or -pi.
+        # This is the case if and only if the angle between the two vectors is 0 or pi.
         #
         # WARNING: It would NOT be correct to check the equality of the two line objects between the two pencils!
 

@@ -473,7 +473,7 @@ class Conic(AbstractGeometricObject2D):
             return NotImplemented
 
         # We test if the vectors of parameters (a,b,c,d,e,f) of the two conics are proportional.
-        # This is the case if and only if the angle between the two vectors is pi or -pi.
+        # This is the case if and only if the angle between the two vectors is 0 or pi.
 
         def dot(conic1, conic2):
             return (
