@@ -49,9 +49,19 @@ class Importance(Named):
                 f"Importance values must be non-negative. Received [TN:{itn}, FP:{ifp}, FN:{ifn}, TP:{itp}]"
             )
 
-        if math.isclose(itn + ifp + ifn + itp, 0.0, abs_tol=self.TOL):
+        # December 25th 2026: S.P. puts a stronger constraint here. Before, it was:
+        # if math.isclose(itn + ifp + ifn + itp, 0.0, abs_tol=self.TOL):
+        #     raise ValueError(
+        #         f"At least one importance value must be positive. Received [TN:{itn}, FP:{ifp}, FN:{ifn}, TP:{itp}]"
+        #     )
+
+        if math.isclose(itn + itp, 0.0, abs_tol=self.TOL):
             raise ValueError(
-                f"At least one importance value must be positive. Received [TN:{itn}, FP:{ifp}, FN:{ifn}, TP:{itp}]"
+                f"At least one importance value among TN and TP must be positive. Received [TN:{itn}, TP:{itp}]"
+            )
+        if math.isclose(ifp + ifn, 0.0, abs_tol=self.TOL):
+            raise ValueError(
+                f"At least one importance value among FP and FN must be positive. Received [FP:{ifp}, FN:{ifn}]"
             )
 
         self._itn = float(itn)
