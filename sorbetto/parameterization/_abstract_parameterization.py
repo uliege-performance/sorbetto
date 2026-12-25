@@ -6,7 +6,11 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from sorbetto.geometry import AbstractGeometricObject2D, Point
-from sorbetto.importance import Importance, LinearInterpolationOfImportances
+from sorbetto.importance import (
+    BilinearImportanceSurface,
+    Importance,
+    LinearInterpolationOfImportances,
+)
 from sorbetto.performance import (
     PerformanceOrderingInducedByOneScore,
 )
@@ -202,6 +206,32 @@ class AbstractParameterization(ABC):
             return Point(param1, param2, assumption)
         else:
             return Point(param1, param2)
+
+    @abstractmethod
+    def locateBilinearImportanceSurface(
+        self,
+        surface: BilinearImportanceSurface,
+        should_be_a_line: bool,
+        assumption=None,
+    ) -> AbstractGeometricObject2D:
+        """
+        Determines the curve that corresponds to the given bilinear surface in the
+        space of importances. The curve has the same name as the surface.
+
+        Args:
+            surface (BilinearImportanceSurface): the surface in the space of importances.
+            should_be_a_line (bool): True if it is known in advance that the curve is a
+                line with this parameterization. This allows the implementation to ignore
+                the rounding errors that would prevent it from being recognized as such.
+                False if the curve is not a line, or if this is not known.
+            assumption (optional): the assumption under which the curve is valid (e.g.,
+                a constraint on the class priors or on the prediction rates). Defaults
+                to None.
+
+        Returns:
+            AbstractGeometricObject2D: the corresponding curve with this parameterization.
+        """
+        ...
 
     @abstractmethod
     def locateLinearInterpolationOfImportances(
