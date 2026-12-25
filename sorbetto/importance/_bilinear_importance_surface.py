@@ -17,6 +17,16 @@ class BilinearImportanceSurface(Named):
         + k_{tp,fp} \, I(tp) \, I(fp)
         + k_{tp,fn} \, I(tp) \, I(fn)
         = 0
+    
+    .. math::
+        \Leftrightarrow\left(\begin{array}{cc}
+        I(tn) & I(tp)\end{array}\right)\left(\begin{array}{cc}
+        k_{tn,fp} & k_{tn,fn}\\
+        k_{tp,fp} & k_{tp,fn}
+        \end{array}\right)\left(\begin{array}{c}
+        I(fp)\\
+        I(fn)
+        \end{array}\right)=0
 
     where :math:`k_{tn,fp}`, :math:`k_{tn,fn}`, :math:`k_{tp,fp}`, :math:`k_{tp,fn}`
     are constants.
@@ -31,7 +41,7 @@ class BilinearImportanceSurface(Named):
        satisfying samples (i.e., :math:`I(tn)` and :math:`I(tp)`).
 
     Note that it is required that :math:`k_{tn,fp} = k_{tn,fn} = k_{tp,fp} = k_{tp,fn}`
-    is not true because in that case either the equation is degenerated into :math: `0=0`
+    is not true because in that case either the equation is degenerated into :math:`0=0`
     or into :math:`(I(tn)+I(tp))(I(fp)+I(fn))=0` which is not possible as :math:`I(tn)+I(tp)>0`
     and :math:`I(fp)+I(fn)>0`.
 
