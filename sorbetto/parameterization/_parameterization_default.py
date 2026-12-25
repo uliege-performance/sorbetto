@@ -1,6 +1,8 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+import math
+
 import numpy as np
 
 from sorbetto.geometry import (
@@ -397,8 +399,8 @@ class ParameterizationDefault(AbstractParameterization):
         p1: TwoClassClassificationPerformance,
         p2: TwoClassClassificationPerformance,
         name: str,
-        *assumptions,
-    ) -> BilinearCurve:
+        assumption=None,
+    ) -> BilinearCurve | Line:
         """
         Locate the performance orderings induced by ranking scores that put the
         two given performances on an equal footing.
@@ -406,50 +408,48 @@ class ParameterizationDefault(AbstractParameterization):
         Args:
             p1 (TwoClassClassificationPerformance): the first performance
             p2 (TwoClassClassificationPerformance): the second performance
+            name (str): the name of the locus
+            assumption (optional): the assumption under which the locus is valid.
+                Defaults to None.
 
         Returns:
-            BilinearCurve: The locus (a curve)
+            BilinearCurve | Line: The locus (a curve)
+
+        Raises:
+            AssertionError: if the locus is not a curve, in particular when the two
+                performances are equal.
         """
+        surface = BilinearImportanceSurface.whereEqualFooting(p1, p2)
+        surface.name = name
 
-        ptn1 = p1.ptn
-        pfp1 = p1.pfp
-        pfn1 = p1.pfn
-        ptp1 = p1.ptp
+        # Let us pose, for k in {1,2}:
+        #     Xk = ptpk - ptnk
+        #     Yk = pfnk - pfpk
+        # The coefficient multiplying a b in the equation of the locus is
+        #     Kab = X1 Y2 - X2 Y1
+        # If both performances have class priors of 0.5, then
+        #     ptnk + pfpk = pfnk + ptpk  =>  Xk = -Yk  =>  Kab = 0
+        # If both performances have prediction rates of 0.5, then
+        #     ptnk + pfnk = pfpk + ptpk  =>  Xk = Yk  =>  Kab = 0
+        # In both cases, the locus is a line. These conditions are sufficient, but not
+        # necessary: posing uk = Xk + Yk = priorPosk - priorNegk and
+        # vk = Xk - Yk = ratePosk - rateNegk, we have Kab = ( v1 u2 - u1 v2 ) / 2.
+        def areAllHalves(*probabilities: float) -> bool:
+            # The tolerance is only there to absorb the rounding errors.
+            return all(math.isclose(p, 0.5, abs_tol=1e-14) for p in probabilities)
 
-        ptn2 = p2.ptn
-        pfp2 = p2.pfp
-        pfn2 = p2.pfn
-        ptp2 = p2.ptp
-
-        #     [ (1-a) ptn1 + a ptp1 ] / [ (1-b) pfp1 + b pfn1 ] = [ (1-a) ptn2 + a ptp2 ] / [ (1-b) pfp2 + b pfn2 ]
-        # <=> [ (1-a) ptn1 + a ptp1 ] [ (1-b) pfp2 + b pfn2 ] - [ (1-a) ptn2 + a ptp2 ] [ (1-b) pfp1 + b pfn1 ] = 0
-        # <=> [ a (ptp1-ptn1) + ptn1 ] [ b (pfn2-pfp2) + pfp2 ] - [ a (ptp2-ptn2) + ptn2 ] [ b (pfn1-pfp1) + pfp1 ] = 0
-        # <=> [ a Xa1 + Ya1 ] [ b Xb2 + Yb2 ] - [ a Xa2 + Ya2 ] [ b Xb1 + Yb1 ] = 0
-
-        Xa1 = ptp1 - ptn1
-        Ya1 = ptn1
-        Xb1 = pfn1 - pfp1
-        Yb1 = pfp1
-
-        Xa2 = ptp2 - ptn2
-        Ya2 = ptn2
-        Xb2 = pfn2 - pfp2
-        Yb2 = pfp2
-
-        # <=> [ a Xa1 + Ya1 ] [ b Xb2 + Yb2 ] - [ a Xa2 + Ya2 ] [ b Xb1 + Yb1 ] = 0
-        # <=> [ Xa1 Xb2 - Xa2 Xb1 ] a b + [ Xa1 Yb2 - Xa2 Yb1 ] a + [ Ya1 Xb2 - Ya2 Xb1 ] b + [ Ya1 Yb2 - Ya2 Yb1 ] = 0
-        # <=> Kab a b + Ka a + Kb b + K = 0
-
-        Kab = Xa1 * Xb2 - Xa2 * Xb1
-        Ka = Xa1 * Yb2 - Xa2 * Yb1
-        Kb = Ya1 * Xb2 - Ya2 * Xb1
-        K = Ya1 * Yb2 - Ya2 * Yb1
-
-        return BilinearCurve(Kab, Ka, Kb, K, name, *assumptions)
+        should_be_a_line = areAllHalves(
+            p1._prior_neg(), p1._prior_pos(), p2._prior_neg(), p2._prior_pos()
+        ) or areAllHalves(
+            p1._rate_neg(), p1._rate_pos(), p2._rate_neg(), p2._rate_pos()
+        )
+        return self.locateBilinearImportanceSurface(
+            surface, should_be_a_line, assumption
+        )
 
     def _locateNoSkillForNegativeClassFixedClassPriors(
         self, performance: TwoClassClassificationPerformance
-    ) -> BilinearCurve:
+    ) -> BilinearCurve | Line:
         """
         Locate the performance orderings induced by ranking scores that put the
         given performance on an equal footing with the one of the classifier
@@ -458,7 +458,7 @@ class ParameterizationDefault(AbstractParameterization):
             performance (TwoClassClassificationPerformance): the performance
 
         Returns:
-            BilinearCurve: The locus (a curve)
+            BilinearCurve | Line: The locus (a curve)
         """
         prior_neg = performance._prior_neg()
         prior_pos = performance._prior_pos()
@@ -473,7 +473,7 @@ class ParameterizationDefault(AbstractParameterization):
 
     def _locateNoSkillForPositiveClassFixedClassPriors(
         self, performance: TwoClassClassificationPerformance
-    ) -> BilinearCurve:
+    ) -> BilinearCurve | Line:
         """
         Locate the performance orderings induced by ranking scores that put the
         given performance on an equal footing with the one of the classifier
@@ -482,7 +482,7 @@ class ParameterizationDefault(AbstractParameterization):
             performance (TwoClassClassificationPerformance): the performance
 
         Returns:
-            BilinearCurve: The locus (a curve)
+            BilinearCurve | Line: The locus (a curve)
         """
         prior_neg = performance._prior_neg()
         prior_pos = performance._prior_pos()

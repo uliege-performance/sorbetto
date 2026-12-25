@@ -5,6 +5,9 @@
 import math
 
 from sorbetto.core._named import Named
+from sorbetto.performance._two_class_classification_performance import (
+    TwoClassClassificationPerformance,
+)
 
 
 class BilinearImportanceSurface(Named):
@@ -275,6 +278,58 @@ class BilinearImportanceSurface(Named):
         coef_tp_fn = ifp
 
         name = "relative importance of unsatisfying"
+        return BilinearImportanceSurface(
+            coef_tn_fp, coef_tn_fn, coef_tp_fp, coef_tp_fn, name
+        )
+
+    @staticmethod
+    def whereEqualFooting(
+        p1: TwoClassClassificationPerformance,
+        p2: TwoClassClassificationPerformance,
+    ) -> "BilinearImportanceSurface":
+        r"""
+        The set of importances :math:`I` for which the ranking score :math:`R_I` puts
+        the two given performances on an equal footing, that is
+
+        .. math::
+            \left\{ I : R_I(P_1) = R_I(P_2) \right\}
+
+        The surface also contains the importances for which :math:`R_I(P_1)` or
+        :math:`R_I(P_2)` is undefined (:math:`\frac{0}{0}`). It contains no importance
+        at all when one of the two performances is better than the other one for all
+        ranking scores.
+
+        Args:
+            p1 (TwoClassClassificationPerformance): the first performance, :math:`P_1`
+            p2 (TwoClassClassificationPerformance): the second performance, :math:`P_2`
+
+        Returns:
+            BilinearImportanceSurface: The locus (a surface).
+
+        Raises:
+            AssertionError: if the four coefficients are equal, so that the locus is not
+                a surface. This is the case, in particular, when the two performances
+                are equal.
+        """
+        assert isinstance(p1, TwoClassClassificationPerformance)
+        assert isinstance(p2, TwoClassClassificationPerformance)
+
+        # Let us pose, for k in {1,2}:
+        #     Sk = I(tn) ptnk + I(tp) ptpk     (satisfying)
+        #     Uk = I(fp) pfpk + I(fn) pfnk     (unsatisfying)
+        #     R_I(Pk) = Sk / ( Sk + Uk )
+        # We have:
+        #     R_I(P1) = R_I(P2)
+        # <=> S1 ( S2 + U2 ) = S2 ( S1 + U1 )
+        # <=> S1 U2 - S2 U1 = 0
+        # <=> [ I(tn) ptn1 + I(tp) ptp1 ] [ I(fp) pfp2 + I(fn) pfn2 ]
+        #     - [ I(tn) ptn2 + I(tp) ptp2 ] [ I(fp) pfp1 + I(fn) pfn1 ] = 0
+        coef_tn_fp = p1.ptn * p2.pfp - p2.ptn * p1.pfp
+        coef_tn_fn = p1.ptn * p2.pfn - p2.ptn * p1.pfn
+        coef_tp_fp = p1.ptp * p2.pfp - p2.ptp * p1.pfp
+        coef_tp_fn = p1.ptp * p2.pfn - p2.ptp * p1.pfn
+
+        name = "equal footing for {} and {}".format(p1.name, p2.name)
         return BilinearImportanceSurface(
             coef_tn_fp, coef_tn_fn, coef_tp_fp, coef_tp_fn, name
         )

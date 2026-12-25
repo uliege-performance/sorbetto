@@ -89,15 +89,23 @@ class AnnotationNoSkillFixedClassPriors(AbstractAnnotation):
         if "color" not in plt_kwargs.keys():
             plt_kwargs["color"] = color
 
-        curve = parameterization._locateNoSkillForNegativeClassFixedClassPriors(
-            performance
-        )
-        curve.draw(fig, ax, extent, **plt_kwargs)
+        # When the performance is the one of the classifier predicting always the
+        # negative (positive) class, it is on an equal footing with itself for all
+        # orderings. There is no curve to draw in that case.
+        tol = 1e-6
+        rate_pos = performance._rate_pos()
 
-        curve = parameterization._locateNoSkillForPositiveClassFixedClassPriors(
-            performance
-        )
-        curve.draw(fig, ax, extent, **plt_kwargs)
+        if rate_pos > tol:
+            curve = parameterization._locateNoSkillForNegativeClassFixedClassPriors(
+                performance
+            )
+            curve.draw(fig, ax, extent, **plt_kwargs)
+
+        if rate_pos < 1.0 - tol:
+            curve = parameterization._locateNoSkillForPositiveClassFixedClassPriors(
+                performance
+            )
+            curve.draw(fig, ax, extent, **plt_kwargs)
 
     def isCompatibleWithConstraintOnImportances(
         self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
