@@ -15,6 +15,7 @@ from sorbetto.importance import Importance
 from sorbetto.parameterization import (
     AbstractParameterization,
     ParameterizationAdaptedToClassPriors,
+    ParameterizationAdaptedToPredictionRates,
     ParameterizationDefault,
     ParameterizationFocused,
 )
@@ -24,6 +25,7 @@ PARAMETERIZATIONS = [
     ParameterizationDefault(),
     ParameterizationFocused(Importance(1.0, 2.0, 5.0, 3.0)),
     ParameterizationAdaptedToClassPriors(0.3),
+    ParameterizationAdaptedToPredictionRates(0.3),
 ]
 
 
