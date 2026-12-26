@@ -53,7 +53,7 @@ def _vut_default_param(ptn, pfp, pfn, ptp):
             + (ptp - pfp) * x_log_x(pfp + ptp)
             + (pfp - ptn) * x_log_x(ptn + pfp)
         )
-        den = (ptp - pfn) * (pfn - pfp)
+        den = (ptp - ptn) * (pfn - pfp)
         return 0.5 - 0.5 * num / den
 
 
@@ -95,7 +95,7 @@ class ValueTile(NumericTile):
 
     def getVUT(self) -> float:
         """
-        Computes the volume
+        Computes the Volume Under Tile for the canonical ranking scores.
 
         See :cite:t:`Pierard2024TheTile-arxiv`, Section 3.1. (with default parameterization)
         """
