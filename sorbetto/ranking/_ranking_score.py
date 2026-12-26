@@ -768,8 +768,10 @@ class RankingScore(AbstractScore):
         """
 
         assert isinstance(priorPos, float)
-        assert priorPos >= 0.0
-        assert priorPos <= 1.0
+        # The score is undefined when one of the class priors is zero, as in this case
+        # either TNR or FNR is undefined. Moreover, the importance would be invalid.
+        assert priorPos > 0.0  # not >=, because we would have I(tn)=I(tp)=0
+        assert priorPos < 1.0  # not <=, because we would have I(fp)=I(fn)=0
         priorNeg = 1.0 - priorPos
 
         importance = Importance(itn=priorPos, ifp=0, ifn=priorNeg, itp=0)
@@ -831,8 +833,10 @@ class RankingScore(AbstractScore):
         """
 
         assert isinstance(priorPos, float)
-        assert priorPos >= 0.0
-        assert priorPos <= 1.0
+        # The score is undefined when one of the class priors is zero, as in this case
+        # either FPR or TPR is undefined. Moreover, the importance would be invalid.
+        assert priorPos > 0.0  # not >=, because we would have I(fp)=I(fn)=0
+        assert priorPos < 1.0  # not <=, because we would have I(tn)=I(tp)=0
         priorNeg = 1.0 - priorPos
 
         importance = Importance(itn=0, ifp=priorPos, ifn=0, itp=priorNeg)
@@ -1120,7 +1124,7 @@ class RankingScore(AbstractScore):
     @staticmethod
     def getSimilarityCoefficientsS(theta: float) -> "RankingScore":
         r"""
-        Similarity coefficients of the family :math:`S_\theta`, with :math:`\theta \ge 0`
+        Similarity coefficients of the family :math:`S_\theta`, with :math:`\theta > 0`
         were defined in :cite:t:`Gower1986Metric` as
 
         .. math::
@@ -1137,13 +1141,15 @@ class RankingScore(AbstractScore):
         See :cite:t:`Gower1986Metric` and :cite:t:`Pierard2024TheTile-arxiv`, Section 4.2.
 
         Args:
-            theta (float): the parameter :math:`\theta \ge 0`
+            theta (float): the parameter :math:`\theta > 0`
 
         Returns:
             RankingScore: the score as a RankingScore object
         """
         assert isinstance(theta, float)
-        assert theta >= 0.0
+        # With theta=0, the score would be equal to 1 wherever it is defined, which is
+        # useless to establish a ranking. Moreover, the importance would be invalid.
+        assert theta > 0.0  # not >=, because we would have I(fp)=I(fn)=0
 
         itn = 1.0
         ifp = theta
@@ -1157,7 +1163,7 @@ class RankingScore(AbstractScore):
     @staticmethod
     def getSimilarityCoefficientsT(theta: float) -> "RankingScore":
         r"""
-        Similarity coefficients of the family :math:`T_\theta`, with :math:`\theta \ge 0`
+        Similarity coefficients of the family :math:`T_\theta`, with :math:`\theta > 0`
         were defined in :cite:t:`Gower1986Metric` as
 
         .. math::
@@ -1174,13 +1180,15 @@ class RankingScore(AbstractScore):
         See :cite:t:`Gower1986Metric` and :cite:t:`Pierard2024TheTile-arxiv`, Section 4.2.
 
         Args:
-            theta (float): the parameter :math:`\theta \ge 0`
+            theta (float): the parameter :math:`\theta > 0`
 
         Returns:
             RankingScore: the score as a RankingScore object
         """
         assert isinstance(theta, float)
-        assert theta >= 0.0
+        # With theta=0, the score would be equal to 1 wherever it is defined, which is
+        # useless to establish a ranking. Moreover, the importance would be invalid.
+        assert theta > 0.0  # not >=, because we would have I(fp)=I(fn)=0
 
         itn = 0.0
         ifp = theta
