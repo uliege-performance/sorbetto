@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 
+from sorbetto.core import Named
 from sorbetto.geometry import AbstractGeometricObject2D, Point
 from sorbetto.importance import (
     BilinearImportanceSurface,
@@ -23,7 +24,7 @@ from sorbetto.performance._constraint_fixed_prediction_rates import (
 from sorbetto.ranking import RankingScore
 
 
-class AbstractParameterization(ABC):
+class AbstractParameterization(ABC, Named):
     """
     This is the base class for all possible ways of mapping all (or a subset of)
     4D importances (that is some application-related preferences) onto 2D Tiles.
@@ -48,11 +49,15 @@ class AbstractParameterization(ABC):
     :math:`(x, y)=(a(I), b(I))` that has been defined in :cite:t:`Pierard2024TheTile-arxiv`.
     """
 
-    def __init__(self):
+    def __init__(self, name: str | None = None):
         """
         Constructor.
+
+        Args:
+            name (str | None, optional): the name of the parameterization.
         """
         ABC.__init__(self)
+        Named.__init__(self, "unnamed parameterization", name)
 
     @abstractmethod
     def getNameParameter1(self) -> str:
@@ -452,35 +457,5 @@ class AbstractParameterization(ABC):
         name = "relative importance of unsatisfying"
         return self.locateLinearInterpolationOfImportances(i, name)
 
-    @abstractmethod
-    def getName(self):
-        # TODO make it a property?
-        pass
-
     def __str__(self):
-        return 'parameterization "{}"'.format(self.getName())
-
-    def unitTest(self):
-        import math
-        import random
-
-        # TODO move this to a proper test suite
-
-        for trial in range(1000):
-            param1 = random.random()
-            param2 = random.random()
-            rankingScore = self.getCanonicalRankingScore(param1, param2)
-            assert isinstance(rankingScore, RankingScore)
-            importance = rankingScore.importance
-            itn = importance.itn
-            ifp = importance.ifp
-            ifn = importance.ifn
-            itp = importance.itp
-            assert itn >= 0
-            assert ifp >= 0
-            assert ifn >= 0
-            assert itp >= 0
-            assert math.isclose(itn + itp, 1)
-            assert math.isclose(ifp + ifn, 1)
-            assert math.isclose(param1, self.getValueParameter1(rankingScore))
-            assert math.isclose(param2, self.getValueParameter2(rankingScore))
+        return 'parameterization "{}"'.format(self.name)

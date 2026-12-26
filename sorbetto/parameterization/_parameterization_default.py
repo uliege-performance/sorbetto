@@ -11,11 +11,9 @@ from sorbetto.geometry import (
     LinearFractionalTransformationTwoVariables,
     PencilOfLines,
 )
-from sorbetto.geometry._point import Point
 from sorbetto.importance import (
     BilinearImportanceSurface,
     Importance,
-    LinearInterpolationOfImportances,
 )
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
@@ -26,9 +24,7 @@ from sorbetto.performance._two_class_classification_performance import (
 )
 from sorbetto.ranking import RankingScore
 
-from ._abstract_parameterization import (
-    AbstractParameterization,
-)
+from ._parameterization_focused import ParameterizationFocused
 
 # TODO: Seb would like to have a parent class for the parameterizations that behave
 # .     like a magnifier around any performance ordering. The parameterizations
@@ -67,7 +63,7 @@ from ._abstract_parameterization import (
 # .      interpolations of some importances.
 
 
-class ParameterizationDefault(AbstractParameterization):
+class ParameterizationDefault(ParameterizationFocused):
     r"""
     This is the parameterization described in :cite:t:`Pierard2024TheTile-arxiv`:
 
@@ -76,10 +72,16 @@ class ParameterizationDefault(AbstractParameterization):
 
     .. math::
         b = \frac{ I(fn) }{ I(fp) + I(fn) }
+
+    It is the particular case of :class:`ParameterizationFocused` in which the focus
+    gives the same importance to the four elements of the sample space.
     """
 
-    def __init__(self):
-        AbstractParameterization.__init__(self)
+    def __init__(self, name: str | None = None):
+        if name is None:
+            name = "default"
+        focus = Importance(1.0, 1.0, 1.0, 1.0, name="uniform importance")
+        ParameterizationFocused.__init__(self, focus, name)
 
     def getNameParameter1(self):
         return "a(I)"
@@ -176,142 +178,6 @@ class ParameterizationDefault(AbstractParameterization):
             return Line(Ka, Kb, K, surface.name, *assumptions)
         else:
             return BilinearCurve(Kab, Ka, Kb, K, surface.name, *assumptions)
-
-    def locateLinearInterpolationOfImportances(
-        self, importances: LinearInterpolationOfImportances, name=None, assumption=None
-    ) -> BilinearCurve | Line | Point:
-        assert isinstance(importances, LinearInterpolationOfImportances)
-
-        # first parameter: a = itp / (itn + itp)
-        coef_num_tn, coef_num_fp, coef_num_fn, coef_num_tp = 0.0, 0.0, 0.0, 1.0
-        coef_den_tn, coef_den_fp, coef_den_fn, coef_den_tp = 1.0, 0.0, 0.0, 1.0
-        a_as_fct_of_lambda = importances.getLinearRatio(
-            coef_num_tn,
-            coef_num_fp,
-            coef_num_fn,
-            coef_num_tp,
-            coef_den_tn,
-            coef_den_fp,
-            coef_den_fn,
-            coef_den_tp,
-        )
-
-        # second parameter: b = ifn / (ifp + ifn)
-        coef_num_tn, coef_num_fp, coef_num_fn, coef_num_tp = 0.0, 0.0, 1.0, 0.0
-        coef_den_tn, coef_den_fp, coef_den_fn, coef_den_tp = 0.0, 1.0, 1.0, 0.0
-        b_as_fct_of_lambda = importances.getLinearRatio(
-            coef_num_tn,
-            coef_num_fp,
-            coef_num_fn,
-            coef_num_tp,
-            coef_den_tn,
-            coef_den_fp,
-            coef_den_fn,
-            coef_den_tp,
-        )
-
-        # A naive solution would be to compute
-        #     lambda_as_fct_of_a = a_as_fct_of_lambda.getInverse()
-        #     lambda_as_fct_of_b = b_as_fct_of_lambda.getInverse()
-        # and then to rewrite the equation
-        #     lambda_as_fct_of_a = lambda_as_fct_of_b
-        # as
-        #     Kab a b + Ka a + Kb b + K = 0
-        # The coefficients would then be
-        #     Kab = (
-        #         lambda_as_fct_of_a.a * lambda_as_fct_of_b.c
-        #         - lambda_as_fct_of_a.c * lambda_as_fct_of_b.a
-        #     )
-        #     Ka = (
-        #         lambda_as_fct_of_a.a * lambda_as_fct_of_b.d
-        #         - lambda_as_fct_of_a.c * lambda_as_fct_of_b.b
-        #     )
-        #     Kb = (
-        #         lambda_as_fct_of_a.b * lambda_as_fct_of_b.c
-        #         - lambda_as_fct_of_a.d * lambda_as_fct_of_b.a
-        #     )
-        #     K = (
-        #         lambda_as_fct_of_a.b * lambda_as_fct_of_b.d
-        #         - lambda_as_fct_of_a.d * lambda_as_fct_of_b.b
-        #     )
-        # But a_as_fct_of_lambda and b_as_fct_of_lambda do not have
-        # an inverse when they are constant.
-        #
-        # The first fix one can think of is to directly work with the
-        # coefficient of a_as_fct_of_lambda and b_as_fct_of_lambda
-        # instead of lambda_as_fct_of_a and lambda_as_fct_of_b. This leads to
-        #     Kab = (
-        #         -a_as_fct_of_lambda.d * b_as_fct_of_lambda.c
-        #         + a_as_fct_of_lambda.c * b_as_fct_of_lambda.d
-        #     )
-        #     Ka = (
-        #         a_as_fct_of_lambda.d * b_as_fct_of_lambda.a
-        #         - a_as_fct_of_lambda.c * b_as_fct_of_lambda.b
-        #     )
-        #     Kb = (
-        #         a_as_fct_of_lambda.b * b_as_fct_of_lambda.c
-        #         - a_as_fct_of_lambda.a * b_as_fct_of_lambda.d
-        #     )
-        #     K = (
-        #         -a_as_fct_of_lambda.b * b_as_fct_of_lambda.a
-        #         + a_as_fct_of_lambda.a * b_as_fct_of_lambda.b
-        #     )
-        # But then another problem occurs: when a or b is constant, one can
-        # obtain a degenerated conic with two lines instead of a single Line,
-        # and when both are constant we still do not have a Point.
-        #
-        # So, here is a correct implementation.
-
-        try:
-            lambda_as_fct_of_a = a_as_fct_of_lambda.getInverse()
-        except RuntimeError:
-            # a_as_fct_of_lambda is constant
-            lambda_as_fct_of_a = None
-            i = importances(0.5)
-            itn = i.itn
-            itp = i.itp
-            cst_a = itp / (itn + itp)
-
-        try:
-            lambda_as_fct_of_b = b_as_fct_of_lambda.getInverse()
-        except RuntimeError:
-            # b_as_fct_of_lambda is constant
-            lambda_as_fct_of_b = None
-            i = importances(0.5)
-            ifp = i.ifp
-            ifn = i.ifn
-            cst_b = ifn / (ifp + ifn)
-
-        assumptions = list()
-        if assumption is not None:
-            assumptions.append(assumption)
-
-        if lambda_as_fct_of_a is None:
-            if lambda_as_fct_of_b is None:
-                return Point(cst_a, cst_b, name, *assumptions)
-            else:
-                return Line(1.0, 0.0, -cst_a, name, *assumptions)
-        else:
-            if lambda_as_fct_of_b is None:
-                return Line(0.0, 1.0, -cst_b, name, *assumptions)
-            else:
-                Kab = (
-                    lambda_as_fct_of_a.a * lambda_as_fct_of_b.c
-                    - lambda_as_fct_of_a.c * lambda_as_fct_of_b.a
-                )
-                Ka = (
-                    lambda_as_fct_of_a.a * lambda_as_fct_of_b.d
-                    - lambda_as_fct_of_a.c * lambda_as_fct_of_b.b
-                )
-                Kb = (
-                    lambda_as_fct_of_a.b * lambda_as_fct_of_b.c
-                    - lambda_as_fct_of_a.d * lambda_as_fct_of_b.a
-                )
-                K = (
-                    lambda_as_fct_of_a.b * lambda_as_fct_of_b.d
-                    - lambda_as_fct_of_a.d * lambda_as_fct_of_b.b
-                )
-                return BilinearCurve(Kab, Ka, Kb, K, name, *assumptions)
 
     def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedClassPriors(
         self, priorPos: float
@@ -728,9 +594,6 @@ class ParameterizationDefault(AbstractParameterization):
             )
         )
         return PencilOfLines(line_0, line_1, name)
-
-    def getName(self):
-        return "default"
 
     def __str__(self):
         return "default parameterization"

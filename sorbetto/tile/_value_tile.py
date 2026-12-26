@@ -286,7 +286,7 @@ class ValueTile(NumericTile):
 
         parameterization = self.parameterization
         min_x, max_x, min_y, max_y = parameterization.getExtent()
-        explanation = f"This Tile displays the flavor '{flavor_name}' for the performance '{performance_name}' (probabilities of a true negative, false positive, false negative, and true positive of, respectively, {ptn}, {pfp}, {pfn}, {ptp}), with the parameterization '{parameterization.getName()}'."
+        explanation = f"This Tile displays the flavor '{flavor_name}' for the performance '{performance_name}' (probabilities of a true negative, false positive, false negative, and true positive of, respectively, {ptn}, {pfp}, {pfn}, {ptp}), with the parameterization '{parameterization.name}'."
 
         no_horizontal_gradient = math.isclose(ptn, ptp, abs_tol=1e-6)
         no_vertical_gradient = math.isclose(pfp, pfn, abs_tol=1e-6)

@@ -189,7 +189,7 @@ class SymbolicTile(Tile):
     def getExplanation(self) -> str:
         flavor_name = self.flavor.name
         parameterization = self.parameterization
-        explanation = f"This Tile displays the flavor '{flavor_name}', with the parameterization '{parameterization.getName()}'."
+        explanation = f"This Tile displays the flavor '{flavor_name}', with the parameterization '{parameterization.name}'."
 
         listing = [(symbol, self.getCoverage(symbol)) for symbol in self.listSymbols()]
         for symbol, coverage in sorted(listing, key=lambda element: element[1]):
