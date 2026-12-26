@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from sorbetto.core import AbstractHomogeneousBinaryRelationOnPerformances
+from sorbetto.math import AbstractHomogeneousBinaryRelationOnPerformances
 from sorbetto.performance._abstract_score import AbstractScore
 
 from ._two_class_classification_performance import (

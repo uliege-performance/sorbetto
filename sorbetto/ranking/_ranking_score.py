@@ -17,11 +17,11 @@ from sorbetto.geometry import (
     BilinearCurve,
     Conic,
     Line,
-    LinearFractionalTransformationTwoVariables,
     PencilOfLines,
 )
 from sorbetto.importance import Importance
 from sorbetto.importance._importance import _parse_importance
+from sorbetto.math import LinearFractionalTransformationTwoVariables
 from sorbetto.performance import (
     AbstractScore,
     ConstraintFixedClassPriors,

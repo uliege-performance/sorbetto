@@ -3,7 +3,7 @@
 
 from abc import ABC, abstractmethod
 
-from ._named import Named
+from sorbetto.core import Named
 
 
 class AbstractHomogeneousBinaryRelationOnPerformances(ABC, Named):

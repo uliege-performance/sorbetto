@@ -6,7 +6,6 @@ import numpy as np
 from sorbetto.geometry import (
     BilinearCurve,
     Line,
-    LinearFractionalTransformation,
     Point,
 )
 from sorbetto.importance import (
@@ -14,6 +13,7 @@ from sorbetto.importance import (
     Importance,
     LinearInterpolationOfImportances,
 )
+from sorbetto.math import LinearFractionalTransformation
 from sorbetto.performance._constraint_fixed_class_priors import (
     ConstraintFixedClassPriors,
 )

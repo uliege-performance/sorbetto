@@ -7,6 +7,10 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
+from sorbetto.math._linear_fractional_transformation_two_variables import (
+    LinearFractionalTransformationTwoVariables,
+)
+
 from ._abstract_geometric_object_2d import AbstractGeometricObject2D
 from ._line import Line
 from ._point import Point
@@ -36,6 +40,72 @@ class PencilOfLines(AbstractGeometricObject2D):
         self._line_1 = line_1
         self._line_2 = line_2
         AbstractGeometricObject2D.__init__(self, name, *assumptions)
+
+    @staticmethod
+    def fromLinearFractionalTransformation(
+        transformation: LinearFractionalTransformationTwoVariables,
+        name: str | None = None,
+    ) -> "PencilOfLines":
+        r"""
+        Returns the pencil of lines corresponding to the various values taken by a
+        linear fractional transformation of two variables,
+
+        .. math::
+            f(x,y) = \frac{ a x + b y + c }{ d x + e y + f }
+
+        The locus of points where the function takes a given value is a line,
+        and all these lines form the pencil
+
+        .. math::
+            \lambda_1 ( a_1 x + b_1 y + c_1 ) + \lambda_2 ( a_2 x + b_2 y + c_2 ) = 0
+
+        The line :math:`a_1 x + b_1 y + c_1 = 0` is the locus of points for which the
+        function takes the value :math:`0`. The coefficients are given by
+
+        * :math:`a_1 = a`
+        * :math:`b_1 = b`
+        * :math:`c_1 = c`
+
+        The line :math:`a_2 x + b_2 y + c_2 = 0` is the locus of points for which the
+        function takes the value :math:`1`. The coefficients are given by
+
+        * :math:`a_2 = a - d`
+        * :math:`b_2 = b - e`
+        * :math:`c_2 = c - f`
+
+        By choosing :math:`(\lambda_1, \lambda_2) = (1-v, v)`, one obtains a line that is the
+        locus of points for which the function takes the value :math:`v`.
+
+        Args:
+            transformation (LinearFractionalTransformationTwoVariables): the function.
+            name (str | None, optional): the name of the pencil. Defaults to None.
+
+        Returns:
+            PencilOfLines: The pencil of lines.
+        """
+        assert isinstance(transformation, LinearFractionalTransformationTwoVariables)
+
+        #     f(x,y) = v
+        # <=> [ a x + b y + c ] / [ d x + e y + f ] = v
+        # <=> ( a - v d ) x + ( b - v e ) y + ( c - v f ) = 0
+        # <=> (1-v) [ a x + b y + c ] + v [ ( a - d ) x + ( b - e ) y + ( c - f ) ] = 0
+        # <=> (1-v) line_1 + v line_2 = 0
+
+        # When the function takes the value v=0, we have:
+        # line_1 :: a x + b y + c = 0.
+        a = transformation.a
+        b = transformation.b
+        c = transformation.c
+        line_1 = Line(a, b, c, "line for value 0")
+
+        # When the function takes the value v=1, we have:
+        # line_2 :: ( a - d ) x + ( b - e ) y + ( c - f ) = 0
+        a = transformation.a - transformation.d
+        b = transformation.b - transformation.e
+        c = transformation.c - transformation.f
+        line_2 = Line(a, b, c, "line for value 1")
+
+        return PencilOfLines(line_1, line_2, name)
 
     @property
     def line_1(self) -> Line:
@@ -172,12 +242,12 @@ class PencilOfLines(AbstractGeometricObject2D):
 
         def dot(pencil1, pencil2):
             return (
-                pencil1._line1.a * pencil2._line1.a
-                + pencil1._line1.b * pencil2._line1.b
-                + pencil1._line1.c * pencil2._line1.c
-                + pencil1._line2.a * pencil2._line2.a
-                + pencil1._line2.b * pencil2._line2.b
-                + pencil1._line2.c * pencil2._line2.c
+                pencil1._line_1.a * pencil2._line_1.a
+                + pencil1._line_1.b * pencil2._line_1.b
+                + pencil1._line_1.c * pencil2._line_1.c
+                + pencil1._line_2.a * pencil2._line_2.a
+                + pencil1._line_2.b * pencil2._line_2.b
+                + pencil1._line_2.c * pencil2._line_2.c
             )
 
         norm_self = math.sqrt(dot(self, self))

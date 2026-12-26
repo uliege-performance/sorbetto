@@ -5,9 +5,6 @@ import math
 
 import numpy as np
 
-from sorbetto.geometry._linear_fractional_transformation import (
-    LinearFractionalTransformation,
-)
 from sorbetto.importance._constraint_canonical import ConstraintCanonical
 from sorbetto.importance._constraint_importance_adapted_to_class_priors import (
     ConstraintImportanceAdaptedToClassPriors,
@@ -19,6 +16,9 @@ from sorbetto.importance._constraint_linear_homogeneous_on_importance import (
     ConstraintLinearHomogeneousOnImportance,
 )
 from sorbetto.importance._importance import Importance
+from sorbetto.math._linear_fractional_transformation import (
+    LinearFractionalTransformation,
+)
 from sorbetto.performance._constraint_fixed_class_priors import (
     ConstraintFixedClassPriors,
 )

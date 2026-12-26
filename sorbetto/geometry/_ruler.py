@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 import math
@@ -6,6 +6,10 @@ import math
 import matplotlib.ticker as ticker
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+
+from sorbetto.math._linear_fractional_transformation_two_variables import (
+    LinearFractionalTransformationTwoVariables,
+)
 
 from ._abstract_geometric_object_2d import AbstractGeometricObject2D
 from ._line import Line
@@ -72,6 +76,55 @@ class Ruler(AbstractGeometricObject2D):
         assert vmin < vmax
         self._ticks = ticks
         AbstractGeometricObject2D.__init__(self, name, *assumptions)
+
+    @staticmethod
+    def fromLinearFractionalTransformation(
+        transformation: LinearFractionalTransformationTwoVariables,
+        x: float,
+        y: float,
+        vmin: float,
+        vmax: float,
+        ticks=None,
+        name: str | None = None,
+    ) -> "Ruler":
+        r"""
+        Returns a ruler showing the values taken by a linear fractional transformation
+        of two variables,
+
+        .. math::
+            f(x,y) = \frac{ a x + b y + c }{ d x + e y + f }
+
+        On any line with a vector direction :math:`(e, -d)`, the values taken
+        by this function are linearly spread. This method returns a ruler placed
+        on the line with the vector direction :math:`(e, -d)` and passing through
+        the point :math:`(x, y)`.
+
+        Args:
+            transformation (LinearFractionalTransformationTwoVariables): the function.
+            x (float): The first coordinate of the point where to place the ruler, :math:`x`.
+            y (float): The second coordinate of the point where to place the ruler, :math:`y`.
+            vmin (float): The minimal value to show on the ruler.
+            vmax (float): The maximal value to show on the ruler.
+            ticks (optional): The ticks to show on the ruler, or None if they should be
+                determined automatically. Defaults to None.
+            name (str | None, optional): the name of the ruler. Defaults to None.
+
+        Returns:
+            Ruler: The ruler.
+        """
+        assert isinstance(transformation, LinearFractionalTransformationTwoVariables)
+
+        # We can read values linearly if we are on a line where the
+        # denominator of f(x,y) is constant (and not zero):
+        # d x + e y = cte
+
+        v = transformation(x, y)
+
+        dx = transformation.e
+        dy = -transformation.d
+        dv = transformation(x + dx, y + dy) - v
+
+        return Ruler(x, y, v, dx, dy, dv, vmin, vmax, ticks, name)
 
     def getLine(self) -> Line:
         a = self._dy

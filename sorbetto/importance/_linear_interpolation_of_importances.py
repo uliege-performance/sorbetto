@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from sorbetto.core._named import Named
-from sorbetto.geometry._linear_fractional_transformation import (
+from sorbetto.importance._importance import Importance
+from sorbetto.math._linear_fractional_transformation import (
     LinearFractionalTransformation,
 )
-from sorbetto.importance._importance import Importance
 
 
 class LinearInterpolationOfImportances(Named):

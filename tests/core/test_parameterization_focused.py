@@ -11,7 +11,6 @@ from sorbetto.core import Named
 from sorbetto.geometry import (
     BilinearCurve,
     Line,
-    LinearFractionalTransformation,
     Point,
 )
 from sorbetto.importance import (
@@ -19,6 +18,7 @@ from sorbetto.importance import (
     Importance,
     LinearInterpolationOfImportances,
 )
+from sorbetto.math import LinearFractionalTransformation
 from sorbetto.parameterization import (
     AbstractParameterization,
     ParameterizationDefault,
