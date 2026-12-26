@@ -33,6 +33,7 @@ class ParameterizationAdaptedToClassPriors(ParameterizationFocused):
         assert isinstance(priorPos, float)
         assert priorPos > 0.0
         assert priorPos < 1.0
+        self._priorPos = priorPos
         priorNeg = 1.0 - priorPos
 
         # When P(tn) + P(fp) = priorNeg and P(fn) + P(tp) = priorPos, we have:
@@ -55,3 +56,9 @@ class ParameterizationAdaptedToClassPriors(ParameterizationFocused):
         if name is None:
             name = "adapted to the {}".format(suffix)
         ParameterizationFocused.__init__(self, focus, name)
+
+    def getPriorNeg(self):
+        return 1.0 - self._priorPos
+
+    def getPriorPos(self):
+        return self._priorPos

@@ -34,6 +34,7 @@ class ParameterizationAdaptedToPredictionRates(ParameterizationFocused):
         assert isinstance(ratePos, float)
         assert ratePos > 0.0
         assert ratePos < 1.0
+        self._ratePos = ratePos
         rateNeg = 1.0 - ratePos
 
         # When P(tn) + P(fn) = rateNeg and P(fp) + P(tp) = ratePos, we have:
@@ -56,3 +57,9 @@ class ParameterizationAdaptedToPredictionRates(ParameterizationFocused):
         if name is None:
             name = "adapted to the {}".format(suffix)
         ParameterizationFocused.__init__(self, focus, name)
+
+    def getRateNeg(self):
+        return 1.0 - self._ratePos
+
+    def getRatePos(self):
+        return self._ratePos
