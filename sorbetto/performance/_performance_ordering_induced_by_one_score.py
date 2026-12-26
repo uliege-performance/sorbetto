@@ -126,12 +126,12 @@ class PerformanceOrderingInducedByOneScore(
     def getRelationWorseOrEquivalent(
         self,
     ) -> AbstractHomogeneousBinaryRelation:
-        return self.getRelationEquivalent() or self.getRelationWorse()
+        return self.getRelationEquivalent() | self.getRelationWorse()
 
     def getRelationBetterOrEquivalent(
         self,
     ) -> AbstractHomogeneousBinaryRelation:
-        return self.getRelationEquivalent() or self.getRelationBetter()
+        return self.getRelationEquivalent() | self.getRelationBetter()
 
     def getRelationComparable(self) -> AbstractHomogeneousBinaryRelation:
         return ~self.getRelationIncomparable()
