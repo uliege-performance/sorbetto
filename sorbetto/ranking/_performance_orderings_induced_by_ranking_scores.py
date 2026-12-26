@@ -374,6 +374,10 @@ class PerformanceOrderingsInducedByRankingScores:
         See :cite:t:`Pierard2025Foundations`, Section A.7.4, and :cite:t:`Pierard2024TheTile-arxiv`, Section A.3.5.
         """
         assert isinstance(priorPos, float)
+        # TODO: think about whether the priors 0 and 1 should be accepted here.
+        # .     In :cite:t:`Pierard2025Foundations`, Section A.7.4, both priors must be
+        # .     non-zero. When one of them is zero, either TNR and FPR or TPR and FNR are
+        # .     undefined, so this likelihood ratio is undefined for all performances.
         assert priorPos >= 0.0
         assert priorPos <= 1.0
 
@@ -403,6 +407,10 @@ class PerformanceOrderingsInducedByRankingScores:
         See :cite:t:`Pierard2025Foundations`, Section A.7.4, and :cite:t:`Pierard2024TheTile-arxiv`, Section A.3.5.
         """
         assert isinstance(priorPos, float)
+        # TODO: think about whether the priors 0 and 1 should be accepted here.
+        # .     In :cite:t:`Pierard2025Foundations`, Section A.7.4, both priors must be
+        # .     non-zero. When one of them is zero, either TNR and FPR or TPR and FNR are
+        # .     undefined, so this likelihood ratio is undefined for all performances.
         assert priorPos >= 0.0
         assert priorPos <= 1.0
 
@@ -577,6 +585,9 @@ class PerformanceOrderingsInducedByRankingScores:
         # TODO: Implement Cohen's correction also in the case of fixed prediction rates
         assert isinstance(rankingScore, RankingScore)
         assert isinstance(priorPos, float)
+        # TODO: think about whether the priors 0 and 1 should be accepted here.
+        # .     When one of the priors is zero, all performances are no-skill ones, so
+        # .     X is either zero or undefined.
         assert priorPos >= 0.0
         assert priorPos <= 1.0
         priorNeg = 1.0 - priorPos
@@ -631,6 +642,9 @@ class PerformanceOrderingsInducedByRankingScores:
                 raise RuntimeError("You should specify either ratePos or priorPos.")
             else:
                 assert isinstance(ratePos, float)
+                # TODO: think about whether the prediction rates 0 and 1 should be accepted here.
+                # .     When one of the prediction rates is zero, all performances are
+                # .     no-skill ones, so kappa is either zero or undefined.
                 assert ratePos >= 0.0
                 assert ratePos <= 1.0
                 rateNeg = 1.0 - ratePos
@@ -653,6 +667,11 @@ class PerformanceOrderingsInducedByRankingScores:
         else:
             if ratePos is None:
                 assert isinstance(priorPos, float)
+                # TODO: think about whether the priors 0 and 1 should be accepted here.
+                # .     In :cite:t:`Pierard2025Foundations`, Section A.7.4, both priors
+                # .     must be non-zero.
+                # .     When one of the priors is zero, all performances are
+                # .     no-skill ones, so kappa is either zero or undefined.
                 assert priorPos >= 0.0
                 assert priorPos <= 1.0
                 priorNeg = 1.0 - priorPos
