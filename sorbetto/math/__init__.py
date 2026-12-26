@@ -5,10 +5,10 @@ from ._linear_fractional_transformation import LinearFractionalTransformation
 from ._linear_fractional_transformation_two_variables import (
     LinearFractionalTransformationTwoVariables,
 )
-from ._relations import AbstractHomogeneousBinaryRelationOnPerformances
+from ._relations import AbstractHomogeneousBinaryRelation
 
 __all__ = [
-    "AbstractHomogeneousBinaryRelationOnPerformances",
+    "AbstractHomogeneousBinaryRelation",
     "LinearFractionalTransformation",
     "LinearFractionalTransformationTwoVariables",
 ]

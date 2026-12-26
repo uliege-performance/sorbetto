@@ -6,15 +6,15 @@ from abc import ABC, abstractmethod
 from sorbetto.core import Named
 
 
-class AbstractHomogeneousBinaryRelationOnPerformances(ABC, Named):
+class AbstractHomogeneousBinaryRelation(ABC, Named):
     def __init__(self, name: str | None = None):
         ABC.__init__(self)
-        default_name = "unnamed homogeneous binary relation on performances"
+        default_name = "unnamed homogeneous binary relation"
         Named.__init__(self, default_name, name)
 
     # TODO: should we have some tolerance in the following methods ? Instead of bool, one could have something like {yes, perhaps, no}.
     @abstractmethod
-    def __call__(self, p1, p2) -> bool: ...
+    def __call__(self, x, y) -> bool: ...
 
     @abstractmethod
     def isReflexive(self) -> bool: ...
@@ -49,27 +49,27 @@ class AbstractHomogeneousBinaryRelationOnPerformances(ABC, Named):
     @abstractmethod
     def isTotalOrder(self) -> bool: ...
 
-    def __invert__(self) -> "AbstractHomogeneousBinaryRelationOnPerformances":
+    def __invert__(self) -> "AbstractHomogeneousBinaryRelation":
         return _Complement(self)
 
-    def __and__(self, other) -> "AbstractHomogeneousBinaryRelationOnPerformances":
+    def __and__(self, other) -> "AbstractHomogeneousBinaryRelation":
         return _Intersection(self, other)
 
-    def __or__(self, other) -> "AbstractHomogeneousBinaryRelationOnPerformances":
+    def __or__(self, other) -> "AbstractHomogeneousBinaryRelation":
         return _Union(self, other)
 
     def getDual(self):
         return _Dual(self)
 
     def __str__(self):
-        return f"AbstractHomogeneousBinaryRelationOnPerformances(name={self.name})"
+        return f"AbstractHomogeneousBinaryRelation(name={self.name})"
 
 
-class _Intersection(AbstractHomogeneousBinaryRelationOnPerformances):
+class _Intersection(AbstractHomogeneousBinaryRelation):
     def __init__(
         self,
-        rel1: AbstractHomogeneousBinaryRelationOnPerformances,
-        rel2: AbstractHomogeneousBinaryRelationOnPerformances,
+        rel1: AbstractHomogeneousBinaryRelation,
+        rel2: AbstractHomogeneousBinaryRelation,
     ):
         super().__init__(name=f"Conjunction({rel1.name}, {rel2.name})")
         self._rel1 = rel1
@@ -108,15 +108,15 @@ class _Intersection(AbstractHomogeneousBinaryRelationOnPerformances):
     def isTotalOrder(self) -> bool:
         raise NotImplementedError()  # TODO: implement this!
 
-    def __call__(self, p1, p2):
-        return self._rel1(p1, p2) and self._rel2(p1, p2)
+    def __call__(self, x, y):
+        return self._rel1(x, y) and self._rel2(x, y)
 
 
-class _Union(AbstractHomogeneousBinaryRelationOnPerformances):
+class _Union(AbstractHomogeneousBinaryRelation):
     def __init__(
         self,
-        rel1: AbstractHomogeneousBinaryRelationOnPerformances,
-        rel2: AbstractHomogeneousBinaryRelationOnPerformances,
+        rel1: AbstractHomogeneousBinaryRelation,
+        rel2: AbstractHomogeneousBinaryRelation,
     ):
         super().__init__(name=f"Disjonction({rel1.name}, {rel2.name})")
         self._rel1 = rel1
@@ -155,12 +155,12 @@ class _Union(AbstractHomogeneousBinaryRelationOnPerformances):
     def isTotalOrder(self) -> bool:
         raise NotImplementedError()  # TODO: implement this!
 
-    def __call__(self, p1, p2):
-        return self._rel1(p1, p2) or self._rel2(p1, p2)
+    def __call__(self, x, y):
+        return self._rel1(x, y) or self._rel2(x, y)
 
 
-class _Complement(AbstractHomogeneousBinaryRelationOnPerformances):
-    def __init__(self, rel1: AbstractHomogeneousBinaryRelationOnPerformances):
+class _Complement(AbstractHomogeneousBinaryRelation):
+    def __init__(self, rel1: AbstractHomogeneousBinaryRelation):
         super().__init__(name=f"Negation({rel1.name})")
         self._rel1 = rel1
 
@@ -197,12 +197,12 @@ class _Complement(AbstractHomogeneousBinaryRelationOnPerformances):
     def isTotalOrder(self) -> bool:
         raise NotImplementedError()  # TODO: implement this!
 
-    def __call__(self, p1, p2):
-        return not (self._rel1(p1, p2))
+    def __call__(self, x, y):
+        return not (self._rel1(x, y))
 
 
-class _Dual(AbstractHomogeneousBinaryRelationOnPerformances):
-    def __init__(self, rel1: AbstractHomogeneousBinaryRelationOnPerformances):
+class _Dual(AbstractHomogeneousBinaryRelation):
+    def __init__(self, rel1: AbstractHomogeneousBinaryRelation):
         super().__init__(name=f"Dual({rel1.name})")
         self._rel1 = rel1
 
@@ -239,5 +239,5 @@ class _Dual(AbstractHomogeneousBinaryRelationOnPerformances):
     def isTotalOrder(self) -> bool:
         raise NotImplementedError()  # TODO: implement this!
 
-    def __call__(self, p1, p2):
-        return self._rel1(p2, p1)
+    def __call__(self, x, y):
+        return self._rel1(y, x)

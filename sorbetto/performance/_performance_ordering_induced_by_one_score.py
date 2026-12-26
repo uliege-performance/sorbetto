@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from sorbetto.math import AbstractHomogeneousBinaryRelationOnPerformances
+from sorbetto.math import AbstractHomogeneousBinaryRelation
 from sorbetto.performance._abstract_score import AbstractScore
 
 from ._two_class_classification_performance import (
@@ -12,7 +12,7 @@ from ._two_class_classification_performance import (
 
 
 class PerformanceOrderingInducedByOneScore(
-    AbstractHomogeneousBinaryRelationOnPerformances
+    AbstractHomogeneousBinaryRelation
 ):  # It is a preorder
     def __init__(self, score, name=None):
         assert isinstance(score, AbstractScore)
@@ -99,18 +99,18 @@ class PerformanceOrderingInducedByOneScore(
 
     # We have four cases depending on the results of self(p1, p2) and self(p2, p1).
     # A.3.2
-    def getRelationEquivalent(self) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    def getRelationEquivalent(self) -> AbstractHomogeneousBinaryRelation:
         return self & self.getDual()
 
-    def getRelationBetter(self) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    def getRelationBetter(self) -> AbstractHomogeneousBinaryRelation:
         return (~self) & self.getDual()
 
-    def getRelationWorse(self) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    def getRelationWorse(self) -> AbstractHomogeneousBinaryRelation:
         return self & (~self.getDual())
 
     def getRelationIncomparable(
         self,
-    ) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    ) -> AbstractHomogeneousBinaryRelation:
         return (~self) & (~self.getDual())
 
     # TODO: do we want the 10 relationships?
@@ -125,13 +125,13 @@ class PerformanceOrderingInducedByOneScore(
 
     def getRelationWorseOrEquivalent(
         self,
-    ) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    ) -> AbstractHomogeneousBinaryRelation:
         return self.getRelationEquivalent() or self.getRelationWorse()
 
     def getRelationBetterOrEquivalent(
         self,
-    ) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    ) -> AbstractHomogeneousBinaryRelation:
         return self.getRelationEquivalent() or self.getRelationBetter()
 
-    def getRelationComparable(self) -> AbstractHomogeneousBinaryRelationOnPerformances:
+    def getRelationComparable(self) -> AbstractHomogeneousBinaryRelation:
         return ~self.getRelationIncomparable()
