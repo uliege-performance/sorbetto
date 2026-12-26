@@ -8,7 +8,12 @@ import numpy as np
 import pytest
 
 from sorbetto.core import Named
-from sorbetto.geometry import BilinearCurve, Line, Point
+from sorbetto.geometry import (
+    BilinearCurve,
+    Line,
+    LinearFractionalTransformation,
+    Point,
+)
 from sorbetto.importance import (
     BilinearImportanceSurface,
     Importance,
@@ -265,3 +270,53 @@ def _toBilinearCurve(curve: BilinearCurve | Line) -> BilinearCurve:
     if isinstance(curve, Line):
         return BilinearCurve(0.0, curve.a, curve.b, curve.c)
     return curve
+
+
+def _getTransformations(src, dst):
+    return (
+        ParameterizationFocused.getTransformationOfParameter1(src, dst),
+        ParameterizationFocused.getTransformationOfParameter2(src, dst),
+    )
+
+
+def test_transformations_between_parameterizations():
+    rng = random.Random(4)
+    for _ in range(100):
+        src = ParameterizationFocused(_drawImportance(rng))
+        dst = ParameterizationFocused(_drawImportance(rng))
+        f1, f2 = _getTransformations(src, dst)
+        assert isinstance(f1, LinearFractionalTransformation)
+        assert isinstance(f2, LinearFractionalTransformation)
+        for _ in range(10):
+            i = _drawImportance(rng)
+            x, y = _getParameters(src, i)
+            assert np.allclose((f1(x), f2(y)), _getParameters(dst, i), atol=1e-12)
+        for f in (f1, f2):
+            assert f(0.0) == 0.0
+            assert math.isclose(f(1.0), 1.0)
+
+
+def test_transformations_can_be_inverted_and_composed():
+    rng = random.Random(5)
+    for _ in range(100):
+        p1, p2, p3 = [ParameterizationFocused(_drawImportance(rng)) for _ in range(3)]
+        x = rng.random()
+        for f12, f21, f23, f13, f11 in zip(
+            _getTransformations(p1, p2),
+            _getTransformations(p2, p1),
+            _getTransformations(p2, p3),
+            _getTransformations(p1, p3),
+            _getTransformations(p1, p1),
+        ):
+            assert f12.getInverse() == f21
+            assert math.isclose(f23(f12(x)), f13(x))
+            assert math.isclose(f11(x), x)
+
+
+def test_transformations_from_the_default_parameterization():
+    # The default parameterization is a focused parameterization.
+    focused = ParameterizationFocused(FOCUS)
+    f1, f2 = _getTransformations(ParameterizationDefault(), focused)
+    # The focus is at (a, b) = (3/4, 5/7) with the default parameterization.
+    assert math.isclose(f1(3.0 / 4.0), 0.5)
+    assert math.isclose(f2(5.0 / 7.0), 0.5)

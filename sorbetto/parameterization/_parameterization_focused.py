@@ -3,7 +3,12 @@
 
 import numpy as np
 
-from sorbetto.geometry import BilinearCurve, Line, Point
+from sorbetto.geometry import (
+    BilinearCurve,
+    Line,
+    LinearFractionalTransformation,
+    Point,
+)
 from sorbetto.importance import (
     BilinearImportanceSurface,
     Importance,
@@ -138,6 +143,100 @@ class ParameterizationFocused(AbstractParameterization):
     def getValueParameter2(self, rankingScore: RankingScore) -> float:
         assert isinstance(rankingScore, RankingScore)
         return self._computeParameter2(rankingScore.importance)
+
+    @staticmethod
+    def getTransformationOfParameter1(
+        src: "ParameterizationFocused", dst: "ParameterizationFocused"
+    ) -> LinearFractionalTransformation:
+        r"""
+        Computes the transformation from the first parameter of a focused
+        parameterization to the first parameter of another one. For all importances
+        :math:`I`, it maps :math:`a^*_{src}(I)` to :math:`a^*_{dst}(I)`:
+
+        .. math::
+            a^*_{dst} = \frac{ p \, a^*_{src} }{ p \, a^*_{src} + q \, (1-a^*_{src}) }
+
+        with
+
+        .. math::
+            p = I_{dst}(tn) \, I_{src}(tp)
+            \qquad \textrm{and} \qquad
+            q = I_{dst}(tp) \, I_{src}(tn)
+
+        where :math:`I_{src}` and :math:`I_{dst}` are the two focuses. This is an
+        increasing function on :math:`[0,1]`, with :math:`0 \mapsto 0` and
+        :math:`1 \mapsto 1`.
+
+        Args:
+            src (ParameterizationFocused): the parameterization to start from
+            dst (ParameterizationFocused): the parameterization to go to
+
+        Returns:
+            LinearFractionalTransformation: the transformation.
+        """
+        assert isinstance(src, ParameterizationFocused)
+        assert isinstance(dst, ParameterizationFocused)
+
+        # Let us denote here the first parameter by a, instead of a^*. We have:
+        #     a_src / (1-a_src) = ( I(tp) / I(tn) ) ( I_src(tn) / I_src(tp) )
+        #     a_dst / (1-a_dst) = ( I(tp) / I(tn) ) ( I_dst(tn) / I_dst(tp) )
+        # Eliminating I(tp) / I(tn) gives
+        #     a_dst / (1-a_dst) = ( p / q ) a_src / (1-a_src)
+        # with
+        #     p = I_dst(tn) I_src(tp)
+        #     q = I_dst(tp) I_src(tn)
+        # So,
+        #     a_dst = p a_src / ( p a_src + q (1-a_src) )
+        #           = ( p a_src + 0 ) / ( (p-q) a_src + q )
+        # The determinant is p q > 0, as the values of the focuses are positive.
+        p = dst._focus.itn * src._focus.itp
+        q = dst._focus.itp * src._focus.itn
+        return LinearFractionalTransformation(p, 0.0, p - q, q)
+
+    @staticmethod
+    def getTransformationOfParameter2(
+        src: "ParameterizationFocused", dst: "ParameterizationFocused"
+    ) -> LinearFractionalTransformation:
+        r"""
+        Computes the transformation from the second parameter of a focused
+        parameterization to the second parameter of another one. For all importances
+        :math:`I`, it maps :math:`b^*_{src}(I)` to :math:`b^*_{dst}(I)`:
+
+        .. math::
+            b^*_{dst} = \frac{ p \, b^*_{src} }{ p \, b^*_{src} + q \, (1-b^*_{src}) }
+
+        with
+
+        .. math::
+            p = I_{dst}(fp) \, I_{src}(fn)
+            \qquad \textrm{and} \qquad
+            q = I_{dst}(fn) \, I_{src}(fp)
+
+        where :math:`I_{src}` and :math:`I_{dst}` are the two focuses. This is an
+        increasing function on :math:`[0,1]`, with :math:`0 \mapsto 0` and
+        :math:`1 \mapsto 1`.
+
+        Args:
+            src (ParameterizationFocused): the parameterization to start from
+            dst (ParameterizationFocused): the parameterization to go to
+
+        Returns:
+            LinearFractionalTransformation: the transformation.
+        """
+        assert isinstance(src, ParameterizationFocused)
+        assert isinstance(dst, ParameterizationFocused)
+
+        # Let us denote here the second parameter by b, instead of b^*. We have:
+        #     b_src / (1-b_src) = ( I(fn) / I(fp) ) ( I_src(fp) / I_src(fn) )
+        #     b_dst / (1-b_dst) = ( I(fn) / I(fp) ) ( I_dst(fp) / I_dst(fn) )
+        # The same reasoning as in getTransformationOfParameter1 gives
+        #     b_dst = ( p b_src + 0 ) / ( (p-q) b_src + q )
+        # with
+        #     p = I_dst(fp) I_src(fn)
+        #     q = I_dst(fn) I_src(fp)
+        p = dst._focus.ifp * src._focus.ifn
+        q = dst._focus.ifn * src._focus.ifp
+        return LinearFractionalTransformation(p, 0.0, p - q, q)
 
     def locateBilinearImportanceSurface(
         self,
