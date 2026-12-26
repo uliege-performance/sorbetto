@@ -55,6 +55,16 @@ class Importance(Named):
         # can determine the relative importances among the unsatisfying samples
         # as well as on satisfying samples. So, we need both itn + itp > 0.0
         # and ifp + ifn > 0.
+        #
+        # This is deliberately stricter than in :cite:t:`Pierard2025Foundations`,
+        # where the only constraints are that I is non-negative and I != 0. In
+        # two-class classification, the importances that we reject here lead to
+        # ranking scores that are useless to establish a ranking, because they
+        # are constant wherever they are defined:
+        # - if itn = itp = 0, then R_I(P) = 0 when ifp pfp + ifn pfn > 0, and
+        #   R_I(P) is undefined otherwise;
+        # - if ifp = ifn = 0, then R_I(P) = 1 when itn ptn + itp ptp > 0, and
+        #   R_I(P) is undefined otherwise.
 
         if math.isclose(itn + itp, 0.0, abs_tol=self.TOL):
             raise ValueError(
