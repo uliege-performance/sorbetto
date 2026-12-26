@@ -2,15 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """
-ParameterizationDefault overrides some methods of AbstractParameterization for
-performance only. These tests check that the overriding methods return the same
-conic (up to equality) as the methods of the parent class.
+Some methods of AbstractParameterization are overridden, in the child classes, for
+performance only. These tests check that ParameterizationDefault returns the same
+conic (up to equality) as the methods of AbstractParameterization.
 """
 
 import pytest
 
 from sorbetto.geometry import BilinearCurve, Conic, Line
-from sorbetto.parameterization import ParameterizationDefault
+from sorbetto.parameterization import AbstractParameterization, ParameterizationDefault
 
 PROBABILITIES = [0.01, 0.1, 0.3, 0.5, 0.8, 0.99]
 
@@ -27,18 +27,16 @@ def _toConic(curve: Conic | Line) -> Conic:
     return curve
 
 
-def _checkSameConicAsParent(method_name: str, *args):
-    assert method_name in vars(ParameterizationDefault), "the method is not overridden"
+def _checkSameConicAsAbstract(method_name: str, *args):
     parameterization = ParameterizationDefault()
-    parent = super(ParameterizationDefault, parameterization)
     actual = getattr(parameterization, method_name)(*args)
-    expected = getattr(parent, method_name)(*args)
+    expected = getattr(AbstractParameterization, method_name)(parameterization, *args)
     assert _toConic(actual) == _toConic(expected), f"{actual} differs from {expected}"
 
 
 @pytest.mark.parametrize("priorPos", PROBABILITIES)
 def test_no_skill_on_equal_footing_for_fixed_class_priors(priorPos):
-    _checkSameConicAsParent(
+    _checkSameConicAsAbstract(
         "locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedClassPriors",
         priorPos,
     )
@@ -46,25 +44,25 @@ def test_no_skill_on_equal_footing_for_fixed_class_priors(priorPos):
 
 @pytest.mark.parametrize("ratePos", PROBABILITIES)
 def test_no_skill_on_equal_footing_for_fixed_prediction_rates(ratePos):
-    _checkSameConicAsParent(
+    _checkSameConicAsAbstract(
         "locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedPredictionRates",
         ratePos,
     )
 
 
 def test_inverted_with_op_change_predicted_class():
-    _checkSameConicAsParent("locateOrderingsInvertedWithOpChangePredictedClass")
+    _checkSameConicAsAbstract("locateOrderingsInvertedWithOpChangePredictedClass")
 
 
 def test_inverted_with_op_change_groundtruth_class():
-    _checkSameConicAsParent("locateOrderingsInvertedWithOpChangeGroundtruthClass")
+    _checkSameConicAsAbstract("locateOrderingsInvertedWithOpChangeGroundtruthClass")
 
 
 @pytest.mark.parametrize("itn, itp", IMPORTANCES)
 def test_relative_importance_satisfying(itn, itp):
-    _checkSameConicAsParent("locateRelativeImportanceSatisfying", itn, itp)
+    _checkSameConicAsAbstract("locateRelativeImportanceSatisfying", itn, itp)
 
 
 @pytest.mark.parametrize("ifp, ifn", IMPORTANCES)
 def test_relative_importance_unsatisfying(ifp, ifn):
-    _checkSameConicAsParent("locateRelativeImportanceUnsatisfying", ifp, ifn)
+    _checkSameConicAsAbstract("locateRelativeImportanceUnsatisfying", ifp, ifn)

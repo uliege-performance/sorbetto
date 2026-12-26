@@ -219,3 +219,49 @@ def _evaluateSign(parameterization, surface, curve) -> float:
         if abs(product) > 1e-9:
             return math.copysign(1.0, product)
     raise AssertionError("both curves should not contain the four corners")
+
+
+CLASS_PRIORS = f"locateOrderings{PREFIX}ClassPriors"
+PREDICTION_RATES = f"locateOrderings{PREFIX}PredictionRates"
+CHANGE_PREDICTED = "locateOrderingsInvertedWithOpChangePredictedClass"
+CHANGE_GROUNDTRUTH = "locateOrderingsInvertedWithOpChangeGroundtruthClass"
+
+
+@pytest.mark.parametrize(
+    "focus, locate, args, expected_type",
+    [
+        # The curve is a line if and only if the focus is on the surface.
+        ((1.0, 2.0, 5.0, 3.0), CLASS_PRIORS, (0.5,), BilinearCurve),
+        ((1.0, 2.0, 5.0, 3.0), PREDICTION_RATES, (0.5,), BilinearCurve),
+        ((1.0, 2.0, 5.0, 3.0), CHANGE_PREDICTED, (), BilinearCurve),
+        ((1.0, 2.0, 5.0, 3.0), CHANGE_GROUNDTRUTH, (), BilinearCurve),
+        ((0.3, 0.3, 0.7, 0.7), CLASS_PRIORS, (0.3,), Line),
+        ((0.3, 0.3, 0.7, 0.7), CLASS_PRIORS, (0.5,), BilinearCurve),
+        ((0.3, 0.7, 0.3, 0.7), PREDICTION_RATES, (0.3,), Line),
+        ((0.3, 0.7, 0.3, 0.7), PREDICTION_RATES, (0.5,), BilinearCurve),
+        ((0.3, 0.3, 0.7, 0.7), CHANGE_PREDICTED, (), Line),
+        ((0.3, 0.7, 0.3, 0.7), CHANGE_GROUNDTRUTH, (), Line),
+        # The curve is always a line.
+        ((1.0, 2.0, 5.0, 3.0), "locateRelativeImportanceSatisfying", (2.0, 5.0), Line),
+        (
+            (1.0, 2.0, 5.0, 3.0),
+            "locateRelativeImportanceUnsatisfying",
+            (2.0, 5.0),
+            Line,
+        ),
+    ],
+)
+def test_type_of_the_curves(focus, locate, args, expected_type):
+    parameterization = ParameterizationFocused(Importance(*focus))
+    curve = getattr(parameterization, locate)(*args)
+    assert isinstance(curve, expected_type)
+
+    # Compare with the implementation based on a segment in the importance space.
+    expected = getattr(AbstractParameterization, locate)(parameterization, *args)
+    assert _toBilinearCurve(curve) == _toBilinearCurve(expected)
+
+
+def _toBilinearCurve(curve: BilinearCurve | Line) -> BilinearCurve:
+    if isinstance(curve, Line):
+        return BilinearCurve(0.0, curve.a, curve.b, curve.c)
+    return curve

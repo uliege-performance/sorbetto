@@ -9,6 +9,12 @@ from sorbetto.importance import (
     Importance,
     LinearInterpolationOfImportances,
 )
+from sorbetto.performance._constraint_fixed_class_priors import (
+    ConstraintFixedClassPriors,
+)
+from sorbetto.performance._constraint_fixed_prediction_rates import (
+    ConstraintFixedPredictionRates,
+)
 from sorbetto.ranking import RankingScore
 
 from ._abstract_parameterization import AbstractParameterization
@@ -323,3 +329,110 @@ class ParameterizationFocused(AbstractParameterization):
                     - lambda_as_fct_of_a.d * lambda_as_fct_of_b.b
                 )
                 return BilinearCurve(Kab, Ka, Kb, K, name, *assumptions)
+
+    def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedClassPriors(
+        self, priorPos: float
+    ) -> BilinearCurve | Line:
+        r"""
+        The set of performance orderings induced by ranking scores that put all no-skill
+        performances, for given class priors :math:`(\pi_-, \pi_+)`, on an equal footing is given by
+
+        .. math::
+             \left\{ \pi_+^2 I(tp) I(fn) = \pi_-^2 I(tn) I(fp) \right\}
+
+        See :cite:t:`Pierard2024TheTile-arxiv`, Figure 6, left.
+        See Theorem 3 of :cite:t:`Pierard2025TheManifold-unpublished`.
+        See :cite:t:`Pierard2024TheTile-arxiv`, Figure 8.
+
+        Args:
+            priorPos (float): the prior of the positive class, :math:`\pi_+`
+
+        Returns:
+            BilinearCurve: The locus (a curve).
+        """
+        surface = BilinearImportanceSurface.whereNoSkillPerformancesArePutOnAnEqualFootingForFixedClassPriors(
+            priorPos
+        )
+        assumption = ConstraintFixedClassPriors(priorPos=priorPos)
+        # With the notations of the method locateBilinearImportanceSurface, the curve is
+        # a line if and only if
+        #     Kab = k_tn_fp - k_tn_fn - k_tp_fp + k_tp_fn = 0
+        # and the focus is on the surface if and only if
+        #     k_tn_fp + k_tn_fn + k_tp_fp + k_tp_fn = 0
+        # Here, k_tn_fn = k_tp_fp = 0. So, these two conditions are equivalent.
+        #
+        # Another way of seeing that:
+        # The curve connects two opposite corners of the Tile. It is a line if
+        # and only if it passes through the center of the Tile, where the focus
+        # is projected. In other words, it is a line if and only if the focus
+        # is on the surface in the importance space.
+        should_be_a_line = surface.contains(self._focus)
+        return self.locateBilinearImportanceSurface(
+            surface, should_be_a_line, assumption
+        )
+
+    def locateOrderingsPuttingNoSkillPerformancesOnAnEqualFootingForFixedPredictionRates(
+        self, ratePos: float
+    ) -> BilinearCurve | Line:
+        r"""
+        The set of performance orderings induced by ranking scores that put all no-skill
+        performances, for given prediction rates :math:`(\tau_-, \tau_+)`, on an equal footing is given by
+
+        .. math::
+            \left\{ \tau_+^2 I(tp) I(fp) = \tau_-^2 I(tn) I(fn) \right\}
+
+        See :cite:t:`Pierard2024TheTile-arxiv`, Figure 6, right.
+        See Theorem 4 of :cite:t:`Pierard2025TheManifold-unpublished`.
+
+        Args:
+            ratePos (float): the prediction rate for the positive class, :math:`\tau_+`
+
+        Returns:
+            AbstractGeometricObject2D: The locus (a curve).
+        """
+        surface = BilinearImportanceSurface.whereNoSkillPerformancesArePutOnAnEqualFootingForFixedPredictionRates(
+            ratePos
+        )
+        assumption = ConstraintFixedPredictionRates(ratePos=ratePos)
+        # Here, k_tn_fp = k_tp_fn = 0. So, the curve is a line if and only if the focus is
+        # on the surface (see the explanation for the fixed class priors).
+        #
+        # Another way of seeing that:
+        # The curve connects two opposite corners of the Tile. It is a line if
+        # and only if it passes through the center of the Tile, where the focus
+        # is projected. In other words, it is a line if and only if the focus
+        # is on the surface in the importance space.
+        should_be_a_line = surface.contains(self._focus)
+        return self.locateBilinearImportanceSurface(
+            surface, should_be_a_line, assumption
+        )
+
+    def locateOrderingsInvertedWithOpChangePredictedClass(
+        self,
+    ) -> BilinearCurve | Line:
+        surface = (
+            BilinearImportanceSurface.whereOrderingsInvertedWithOpChangePredictedClass()
+        )
+        # Same reasoning as for the fixed prediction rates.
+        #
+        # Another way of seeing that:
+        # The curve connects two opposite corners of the Tile. It is a line if
+        # and only if it passes through the center of the Tile, where the focus
+        # is projected. In other words, it is a line if and only if the focus
+        # is on the surface in the importance space.
+        should_be_a_line = surface.contains(self._focus)
+        return self.locateBilinearImportanceSurface(surface, should_be_a_line)
+
+    def locateOrderingsInvertedWithOpChangeGroundtruthClass(
+        self,
+    ) -> BilinearCurve | Line:
+        surface = BilinearImportanceSurface.whereOrderingsInvertedWithOpChangeGroundtruthClass()
+        # Same reasoning as for the fixed class priors.
+        #
+        # Another way of seeing that:
+        # The curve connects two opposite corners of the Tile. It is a line if
+        # and only if it passes through the center of the Tile, where the focus
+        # is projected. In other words, it is a line if and only if the focus
+        # is on the surface in the importance space.
+        should_be_a_line = surface.contains(self._focus)
+        return self.locateBilinearImportanceSurface(surface, should_be_a_line)
