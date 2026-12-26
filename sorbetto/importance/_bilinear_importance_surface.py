@@ -9,6 +9,8 @@ from sorbetto.performance._two_class_classification_performance import (
     TwoClassClassificationPerformance,
 )
 
+from ._importance import Importance
+
 
 class BilinearImportanceSurface(Named):
     r"""
@@ -333,6 +335,33 @@ class BilinearImportanceSurface(Named):
         return BilinearImportanceSurface(
             coef_tn_fp, coef_tn_fn, coef_tp_fp, coef_tp_fn, name
         )
+
+    def contains(self, importance: Importance, rel_tol: float = 1e-12) -> bool:
+        """
+        Tests if the given importance satisfies the equation of this surface, up to the
+        rounding errors. The result depends neither on the scale of the importance, nor
+        on the scale of the coefficients of the surface.
+
+        Args:
+            importance (Importance): the importance to test
+            rel_tol (float, optional): the tolerance, relative to the largest (in
+                absolute value) of the four terms of the equation. Defaults to 1e-12.
+
+        Returns:
+            bool: True if the importance is on the surface, False otherwise.
+        """
+        assert isinstance(importance, Importance)
+        assert isinstance(rel_tol, float)
+        assert rel_tol >= 0.0
+
+        terms = (
+            self._coef_tn_fp * importance.itn * importance.ifp,
+            self._coef_tn_fn * importance.itn * importance.ifn,
+            self._coef_tp_fp * importance.itp * importance.ifp,
+            self._coef_tp_fn * importance.itp * importance.ifn,
+        )
+        # "<=" and not "<", because the four terms can be zero.
+        return bool(abs(math.fsum(terms)) <= rel_tol * max(map(abs, terms)))
 
     def __eq__(self, other) -> bool:
         if not isinstance(other, BilinearImportanceSurface):

@@ -115,3 +115,33 @@ def test_where_equal_footing_rejects_equal_performances():
     p = TwoClassClassificationPerformance(0.4, 0.1, 0.2, 0.3)
     with pytest.raises(AssertionError):
         BilinearImportanceSurface.whereEqualFooting(p, p)
+
+
+def test_contains():
+    # I(tp) I(fp) = I(tn) I(fn)
+    surface = (
+        BilinearImportanceSurface.whereOrderingsInvertedWithOpChangePredictedClass()
+    )
+    assert surface.contains(Importance(1.0, 1.0, 1.0, 1.0))
+    assert surface.contains(Importance(0.3, 0.3, 0.7, 0.7))
+    assert not surface.contains(Importance(0.3, 0.7, 0.3, 0.7))
+    assert not surface.contains(Importance(0.3, 0.3, 0.7, 0.7 + 1e-6))
+    assert surface.contains(Importance(0.3, 0.3, 0.7, 0.7 + 1e-6), rel_tol=1e-3)
+    # The four terms of the equation are zero.
+    assert surface.contains(Importance(1.0, 1.0, 0.0, 0.0))
+
+
+@pytest.mark.parametrize("scale_importance", [1e-9, 1.0, 1e9])
+@pytest.mark.parametrize("scale_surface", [-1e6, 1.0, 1e6])
+def test_contains_does_not_depend_on_scales(scale_importance, scale_surface):
+    rng = random.Random(3)
+    for _ in range(100):
+        coefs = [rng.uniform(-1.0, 1.0) for _ in range(4)]
+        surface = BilinearImportanceSurface(*[scale_surface * c for c in coefs])
+        # Fix I(tn) and I(tp). The surface gives k_fp I(fp) + k_fn I(fn) = 0.
+        itn, itp = rng.random(), rng.random()
+        k_fp = coefs[0] * itn + coefs[2] * itp
+        k_fn = coefs[1] * itn + coefs[3] * itp
+        ifp, ifn = abs(k_fn), abs(k_fp)
+        values = [scale_importance * v for v in (itn, ifp, ifn, itp)]
+        assert surface.contains(Importance(*values)) == (k_fp * k_fn < 0.0)
