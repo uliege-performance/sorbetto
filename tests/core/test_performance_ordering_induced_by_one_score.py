@@ -32,3 +32,35 @@ def test_relations(p1, p2, worse, equivalent, better):
     assert ordering.getRelationBetterOrEquivalent()(p1, p2) == (better or equivalent)
     assert ordering.getRelationComparable()(p1, p2)
     assert not ordering.getRelationIncomparable()(p1, p2)
+
+
+def test_properties_of_relations():
+    ordering = PerformanceOrderingInducedByOneScore(RankingScore.getAccuracy())
+    assert ordering.getRelationEquivalent().isEquivalence()
+    assert ordering.getRelationWorse().isStrictOrder()
+    assert ordering.getRelationBetter().isStrictOrder()
+    assert ordering.getRelationIncomparable().isIrreflexive()
+    assert ordering.getRelationIncomparable().isSymmetric()
+    assert ordering.getRelationComparable().isReflexive()
+    assert ordering.getRelationComparable().isSymmetric()
+    assert ordering.getRelationWorseOrEquivalent().isPreorder()
+    assert ordering.getRelationBetterOrEquivalent().isPreorder()
+
+
+def test_ordering_is_a_preorder_but_neither_an_equivalence_nor_an_order():
+    ordering = PerformanceOrderingInducedByOneScore(RankingScore.getAccuracy())
+    assert ordering.isPreorder()
+
+    # Not symmetric, so not an equivalence.
+    assert ordering(LOW, HIGH) and not ordering(HIGH, LOW)
+    assert not ordering.isEquivalence()
+
+    # Reflexive, so not a strict order.
+    assert ordering(LOW, LOW)
+    assert not ordering.isStrictOrder()
+
+    # Not antisymmetric, so not a non-strict order, neither partial nor total.
+    assert ordering(HIGH, HIGH_BIS) and ordering(HIGH_BIS, HIGH) and HIGH != HIGH_BIS
+    assert not ordering.isNonStrictOrder()
+    assert not ordering.isPartialOrder()
+    assert not ordering.isTotalOrder()

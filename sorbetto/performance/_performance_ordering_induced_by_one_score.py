@@ -21,7 +21,7 @@ class PerformanceOrderingInducedByOneScore(
             name = "performance ordering induced by {}".format(score.name)
         super().__init__(name)
 
-    # TODO warning if score is not a RankingScore. But ranking score is at a higher level in the modules :-(
+    # TODO add a warning when the score is not a RankingScore. But how can we do that? The class RankingScore is at a higher level in the modules, and thus unknown here :-(
 
     @property
     def score(self):
@@ -48,19 +48,70 @@ class PerformanceOrderingInducedByOneScore(
         return False
 
     def isEquivalence(self) -> bool:
-        raise NotImplementedError()
+        """
+        An equivalence is reflexive, transitive, and symmetric. The performance ordering
+        is not symmetric: when the score takes two different values, :math:`v_1 < v_2`,
+        the performance with the value :math:`v_1` is worse than the one with the value
+        :math:`v_2`, but not vice versa. The only exceptions are degenerate cases, such as
+        a constant score.
+
+        Returns:
+            bool: False.
+        """
+        return False
 
     def isPreorder(self) -> bool:
         return True
 
-    def isOrder(self) -> bool:
-        raise NotImplementedError()
+    def isNonStrictOrder(self) -> bool:
+        """
+        A non-strict order is reflexive, transitive, and antisymmetric. The performance
+        ordering is not antisymmetric, because different performances can have the same value for the
+        score. Such performances are equivalent, but not equal. For example, the accuracy
+        does not change when we swap the probabilities of a true negative and of a true
+        positive.
+
+        This is unavoidable, except in degenerate cases: the two-class classification
+        performances have three degrees of freedom, and a continuous score cannot give a
+        different real value to each of them.
+
+        Returns:
+            bool: False.
+        """
+        return False
+
+    def isStrictOrder(self) -> bool:
+        """
+        A strict order is irreflexive and transitive. The performance ordering is not
+        irreflexive. On the contrary, it is reflexive: any performance is equivalent to
+        itself.
+
+        Returns:
+            bool: False.
+        """
+        return False
 
     def isPartialOrder(self) -> bool:
-        raise NotImplementedError()
+        """
+        A partial order is a non-strict order that is not total. The performance ordering
+        is not a non-strict order, see :meth:`isNonStrictOrder`.
+
+        Returns:
+            bool: False.
+        """
+        return False
 
     def isTotalOrder(self) -> bool:
-        raise NotImplementedError()
+        """
+        A total order is a non-strict order for which all elements are comparable. The
+        performance ordering is not a non-strict order, see :meth:`isNonStrictOrder`. This
+        is true even when the score is defined for all performances, in which case all
+        performances are comparable.
+
+        Returns:
+            bool: False.
+        """
+        return False
 
     def __str__(self):
         return f"PerformanceOrderingInducedByOneScore(name={self.name}, score={self._score})"
@@ -100,18 +151,18 @@ class PerformanceOrderingInducedByOneScore(
     # We have four cases depending on the results of self(p1, p2) and self(p2, p1).
     # A.3.2
     def getRelationEquivalent(self) -> AbstractHomogeneousBinaryRelation:
-        return self & self.getDual()
+        return self & self.getConverse()
 
     def getRelationBetter(self) -> AbstractHomogeneousBinaryRelation:
-        return (~self) & self.getDual()
+        return (~self) & self.getConverse()
 
     def getRelationWorse(self) -> AbstractHomogeneousBinaryRelation:
-        return self & (~self.getDual())
+        return self & (~self.getConverse())
 
     def getRelationIncomparable(
         self,
     ) -> AbstractHomogeneousBinaryRelation:
-        return (~self) & (~self.getDual())
+        return (~self) & (~self.getConverse())
 
     # TODO: do we want the 10 relationships?
     # - we can choose if we accept equivalent
@@ -126,12 +177,18 @@ class PerformanceOrderingInducedByOneScore(
     def getRelationWorseOrEquivalent(
         self,
     ) -> AbstractHomogeneousBinaryRelation:
-        return self.getRelationEquivalent() | self.getRelationWorse()
+        # equivalent or worse
+        # <=> (self and converse) or (self and not converse)
+        # <=> self
+        return self
 
     def getRelationBetterOrEquivalent(
         self,
     ) -> AbstractHomogeneousBinaryRelation:
-        return self.getRelationEquivalent() | self.getRelationBetter()
+        # equivalent or better
+        # <=> (self and converse) or (not self and converse)
+        # <=> converse
+        return self.getConverse()
 
     def getRelationComparable(self) -> AbstractHomogeneousBinaryRelation:
         return ~self.getRelationIncomparable()
