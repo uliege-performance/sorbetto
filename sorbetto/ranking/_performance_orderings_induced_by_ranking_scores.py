@@ -418,7 +418,7 @@ class PerformanceOrderingsInducedByRankingScores:
         # we do not have yet any mechanism to encode it in the library ...
 
     @staticmethod
-    def getRelativeRisk(self) -> PerformanceOrderingInducedByOneScore:
+    def getRelativeRisk() -> PerformanceOrderingInducedByOneScore:
         """
         See getPositiveLikelihoodRatio
         """
