@@ -263,7 +263,7 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         fpr = pfp / (ptn + pfp)
         tpr = ptp / (pfn + ptp)
 
-        return (tpr - self.tol) >= fpr
+        return (tpr - self.tol) >= fpr  # TODO: do we really need a tolerance here?
 
     def isBelowNoSkills(self) -> bool:
         ptn = self._ptn
@@ -274,18 +274,81 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         fpr = pfp / (ptn + pfp)
         tpr = ptp / (pfn + ptp)
 
-        return (tpr + self.tol) <= fpr
+        return (tpr + self.tol) <= fpr  # TODO: do we really need a tolerance here?
 
     def __eq__(self, other) -> bool:
-        comps = np.isclose(
-            [self._ptn, self._pfp, self._pfn, self._ptp],
-            [other._ptn, other._pfp, other._pfn, other._ptp],
-            atol=self.tol,
-        )
-        return np.all(comps)  # type: ignore
+        r"""
+        Tests if two performances are equal, that is if they give exactly the same
+        probabilities to :math:`\{tn\}`, :math:`\{fp\}`, :math:`\{fn\}`, and :math:`\{tp\}`.
+        The names of the performances are ignored.
 
-    def __ne__(self, other):
-        return not self.__eq__(other)
+        **There is no tolerance, on purpose.** In Theorem 1 of
+        :cite:t:`Pierard2025Foundations`, the performance ordering :math:`\lesssim_X`
+        induced by a score :math:`X` is defined with the help of the equality between
+        performances: :math:`P_1 \lesssim_X P_2` when either :math:`P_1 = P_2`, or
+        :math:`X(P_1) \le X(P_2)` with both values defined. This is what
+        :class:`sorbetto.performance.PerformanceOrderingInducedByOneScore` implements.
+
+        Adding a tolerance, no matter how small it is, would break the following.
+
+        * The equality would not be transitive anymore: with :math:`P_1` close to
+          :math:`P_2` and :math:`P_2` close to :math:`P_3`, it can be that :math:`P_1` is
+          not close to :math:`P_3`.
+        * As a consequence, the performance orderings induced by scores would not be
+          transitive either. They would not be preorders, while this is required by
+          Axiom 1 to establish rankings.
+        * The performance orderings would contradict the rankings, which are based on the
+          exact values of the scores: two performances could be equivalent for the
+          ordering, but have different ranks.
+
+        The drawback is that two performances that are equal in theory can be different
+        because of rounding errors, when they are computed in two different ways. To compare
+        performances with a tolerance, use :meth:`isClose` instead of `==`.
+
+        Args:
+            other: the object to compare with this performance.
+
+        Returns:
+            bool: True if the performances are equal, False otherwise.
+        """
+        if not isinstance(other, TwoClassClassificationPerformance):
+            return NotImplemented
+        return (
+            self._ptn == other._ptn
+            and self._pfp == other._pfp
+            and self._pfn == other._pfn
+            and self._ptp == other._ptp
+        )
+
+    def isClose(self, other: Self, tol: float | None = None) -> bool:
+        r"""
+        Tests if two performances are equal up to a given tolerance, that is if the
+        absolute difference between the probabilities that they give to each of
+        :math:`\{tn\}`, :math:`\{fp\}`, :math:`\{fn\}`, and :math:`\{tp\}` does not exceed the tolerance.
+
+        This is useful to ignore rounding errors. However, this relation is not transitive.
+        For this reason, it should not be used to order or to rank performances. See
+        :meth:`__eq__` for the comparison without any tolerance.
+
+        Args:
+            other (TwoClassClassificationPerformance): the performance to compare with this one.
+            tol (float | None, optional): the absolute tolerance, non-negative. Defaults to
+                None, in which case :attr:`tol` is used.
+
+        Returns:
+            bool: True if the performances are close to each other, False otherwise.
+        """
+        assert isinstance(other, TwoClassClassificationPerformance)
+        if tol is None:
+            tol = self.tol
+        assert isinstance(tol, float)
+        assert tol >= 0.0
+        return (
+            abs(self._ptn - other._ptn) <= tol
+            and abs(self._pfp - other._pfp) <= tol
+            and abs(self._pfn - other._pfn) <= tol
+            and abs(self._ptp - other._ptp) <= tol
+        )
 
     def buildForConstantCanonicalRankingScoreValue(
         value: float,
