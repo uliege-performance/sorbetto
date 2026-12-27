@@ -8,6 +8,37 @@ flavors.
 
 Check out the [documentation](https://sorbetto.readthedocs.io/en/latest/) for user guides and a detailed API reference!
 
+## Who is it for?
+
+Model A has the best accuracy, model B the best F1, and model C the best recall.
+So, which one is the best? **It depends on what matters to you**, and Sorbetto
+shows you how. A *Tile* is a single picture covering an infinite family of
+scores, from accuracy to precision, recall, and F-scores. Each point corresponds
+to some application preferences, and you see at a glance which model wins where.
+
+Sorbetto is for you if you are...
+
+- **A researcher benchmarking methods.** Stop picking one score, or filling
+  tables with ten of them. Show for which preferences your method is the best,
+  and whether a "state-of-the-art" claim holds everywhere or only for one score.
+- **A practitioner choosing a model.** Missing a disease and raising a false
+  alarm rarely have the same cost. Start from what matters in your application,
+  and find the model that suits it, instead of relying on a score chosen by
+  habit.
+- **An organizer of challenges or leaderboards.** Your choice of score can
+  decide who wins. See how much the ranking depends on it, and choose a score
+  that you can justify, backed by an axiomatic
+  [theory of performance-based ranking](https://openaccess.thecvf.com/content/CVPR2025/html/Pierard_Foundations_of_the_Theory_of_Performance-Based_Ranking_CVPR_2025_paper.html)
+  published at CVPR 2025.
+- **A researcher studying performance evaluation.** Explore ranking scores,
+  performance orderings, ROC geometry, rank correlations, and the effect of
+  class priors, all in one library.
+- **A teacher or a student.** Replace a list of formulas to memorize by one map
+  on which accuracy, precision, recall, and F-scores all have their place.
+
+All you need are the normalized confusion matrices of your two-class
+classifiers.
+
 ## Installing
 
 We recommend installing Sorbetto from PyPI:
