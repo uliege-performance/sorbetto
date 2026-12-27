@@ -40,6 +40,7 @@ Contents
    src/tutorial
    src/examples
    src/demos
+   src/papers
    src/contributing
    src/authors
    src/citing
