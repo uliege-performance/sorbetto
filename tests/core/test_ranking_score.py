@@ -67,16 +67,33 @@ def _sppv(performance: TwoClassClassificationPerformance) -> float:
         (RankingScore.getStandardizedPositivePredictiveValue, _sppv),
     ],
 )
-def test_standardized_predictive_values(factory, formula, caplog):
+def test_standardized_predictive_values(factory, formula):
     performance = TwoClassClassificationPerformance(0.2, 0.1, 0.1, 0.6)
 
-    # With the right priors, the value is right and there is no warning.
+    # With the right priors, the value is right.
     score = factory(performance._prior_pos())
     assert math.isclose(score(performance), formula(performance))
-    assert not caplog.records
 
-    # With other priors, the value is wrong, so there must be a warning.
+    # With other priors, the value would be wrong.
     score = factory(0.3)
     assert score.constraint == ConstraintFixedClassPriors(0.3)
-    assert not math.isclose(score(performance), formula(performance), abs_tol=0.1)
-    assert "does not satisfy the constraint" in caplog.text
+    with pytest.raises(ValueError):
+        score(performance)
+
+
+def test_constraint_not_satisfied():
+    performance = TwoClassClassificationPerformance(0.25, 0.25, 0.0, 0.5, "my perf")
+
+    score = RankingScore.getBalancedAccuracy(0.25)
+    with pytest.raises(ValueError, match=r"equal to 0\.25, .*'my perf'.*priorPos=0\.5"):
+        score(performance)
+
+    score = RankingScore.getMacroAveragedPrecision(0.25)
+    with pytest.raises(ValueError, match=r"equal to 0\.25, .*'my perf'.*ratePos=0\.75"):
+        score(performance)
+
+    # The constraint can be any callable.
+    importance = Importance(1.0, 1.0, 1.0, 1.0)
+    score = RankingScore(importance, constraint=lambda p: p.pfn > 0.0, name="my score")
+    with pytest.raises(ValueError, match="'my score'.*does not satisfy the constraint"):
+        score(performance)
