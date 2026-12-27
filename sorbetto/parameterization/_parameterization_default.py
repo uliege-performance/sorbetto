@@ -8,13 +8,13 @@ import numpy as np
 from sorbetto.geometry import (
     BilinearCurve,
     Line,
-    LinearFractionalTransformationTwoVariables,
     PencilOfLines,
 )
 from sorbetto.importance import (
     BilinearImportanceSurface,
     Importance,
 )
+from sorbetto.math import LinearFractionalTransformationTwoVariables
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
 )
@@ -24,12 +24,6 @@ from sorbetto.performance._two_class_classification_performance import (
 from sorbetto.ranking import RankingScore
 
 from ._parameterization_focused import ParameterizationFocused
-
-# TODO: Seb would like to have a parent class for the parameterizations that behave
-# .     like a magnifier around any performance ordering. The parameterizations
-# .     adapted to the class priors and adapted to the prediction rates are particular
-# .     cases as both parameters are monotonic transformations of "a" and "b", changing
-# .     which performance ordering is placed at the center.
 
 # TODO: Seb would like a grandparent class for the parameterizations for which
 # .     both parameters are ratios of linear functions of itn, ifp, ifn, and itp
