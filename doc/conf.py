@@ -10,7 +10,7 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = "Sorbetto"
-copyright = "2025, Sebastien Pierard et al."
+copyright = "2025-2026, Sebastien Pierard et al."
 author = "Sebastien Pierard et al."
 
 # -- General configuration ---------------------------------------------------
