@@ -15,3 +15,4 @@ the proofs.
    :maxdepth: 1
 
    papers/Pierard2025Foundations
+   papers/Pierard2024TheTile-arxiv
