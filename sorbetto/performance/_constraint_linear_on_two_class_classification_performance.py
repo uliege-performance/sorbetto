@@ -3,10 +3,12 @@
 
 import math
 
+from sorbetto.math import Vector
+
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
-class ConstraintLinearOnTwoClassClassificationPerformance:
+class ConstraintLinearOnTwoClassClassificationPerformance(Vector):
     """
     This class represents linear constraints on two-class classification performances:
 
@@ -35,10 +37,19 @@ class ConstraintLinearOnTwoClassClassificationPerformance:
         assert isinstance(lambda_tp, float) and math.isfinite(lambda_tp)
         assert isinstance(lambda_0, float) and math.isfinite(lambda_0)
 
-        self._lambda_tn = lambda_tn - lambda_0
-        self._lambda_fp = lambda_fp - lambda_0
-        self._lambda_fn = lambda_fn - lambda_0
-        self._lambda_tp = lambda_tp - lambda_0
+        Vector.__init__(
+            self,
+            lambda_tn - lambda_0,
+            lambda_fp - lambda_0,
+            lambda_fn - lambda_0,
+            lambda_tp - lambda_0,
+        )
+        (
+            self._lambda_tn,
+            self._lambda_fp,
+            self._lambda_fn,
+            self._lambda_tp,
+        ) = self.components
 
         # TODO: Do we want to normalize the coefficients? The sum of the coefficients
         # can be zero. So, do not divide them by the sum. Instead, divide by a norm.
@@ -92,36 +103,4 @@ class ConstraintLinearOnTwoClassClassificationPerformance:
         """
         if not isinstance(other, ConstraintLinearOnTwoClassClassificationPerformance):
             return NotImplemented
-
-        coefs_self = [
-            self._lambda_tn,
-            self._lambda_fp,
-            self._lambda_fn,
-            self._lambda_tp,
-        ]
-        coefs_other = [
-            other._lambda_tn,
-            other._lambda_fp,
-            other._lambda_fn,
-            other._lambda_tp,
-        ]
-
-        # Rescale, for the tolerance to be meaningful whatever the scale of the coefficients.
-        # We cannot divide by the sum of the coefficients as it can be zero. For example, it
-        # is zero for fixed class priors, and for fixed prediction rates, of 0.5.
-        scale_self = max(math.fabs(coef) for coef in coefs_self)
-        scale_other = max(math.fabs(coef) for coef in coefs_other)
-        if scale_self == 0.0 or scale_other == 0.0:
-            # At least one constraint is 0 = 0, satisfied by all performances.
-            return scale_self == scale_other
-        coefs_self = [coef / scale_self for coef in coefs_self]
-        coefs_other = [coef / scale_other for coef in coefs_other]
-
-        # The coefficients are proportional if and only if a_i b_j = a_j b_i for all i and j.
-        for i in range(4):
-            for j in range(i):
-                product_1 = coefs_self[i] * coefs_other[j]
-                product_2 = coefs_self[j] * coefs_other[i]
-                if math.fabs(product_1 - product_2) > 1e-6:
-                    return False
-        return True
+        return self.isProportionalTo(other)

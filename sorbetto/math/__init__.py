@@ -6,9 +6,11 @@ from ._linear_fractional_transformation_two_variables import (
     LinearFractionalTransformationTwoVariables,
 )
 from ._relations import AbstractHomogeneousBinaryRelation
+from ._vector import Vector
 
 __all__ = [
     "AbstractHomogeneousBinaryRelation",
     "LinearFractionalTransformation",
     "LinearFractionalTransformationTwoVariables",
+    "Vector",
 ]

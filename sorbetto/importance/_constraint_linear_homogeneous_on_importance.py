@@ -4,11 +4,13 @@
 import math
 from typing import TYPE_CHECKING
 
+from sorbetto.math import Vector
+
 if TYPE_CHECKING:
     from ._importance import Importance
 
 
-class ConstraintLinearHomogeneousOnImportance:
+class ConstraintLinearHomogeneousOnImportance(Vector):
     """
     This class represents homogeneous linear constraints on importance values:
 
@@ -24,15 +26,14 @@ class ConstraintLinearHomogeneousOnImportance:
     def __init__(
         self, lambda_tn: float, lambda_fp: float, lambda_fn: float, lambda_tp: float
     ):
-        assert isinstance(lambda_tn, float) and math.isfinite(lambda_tn)
-        assert isinstance(lambda_fp, float) and math.isfinite(lambda_fp)
-        assert isinstance(lambda_fn, float) and math.isfinite(lambda_fn)
-        assert isinstance(lambda_tp, float) and math.isfinite(lambda_tp)
-
-        self._lambda_tn = lambda_tn
-        self._lambda_fp = lambda_fp
-        self._lambda_fn = lambda_fn
-        self._lambda_tp = lambda_tp
+        # The coefficients are checked in the constructor of the parent class.
+        Vector.__init__(self, lambda_tn, lambda_fp, lambda_fn, lambda_tp)
+        (
+            self._lambda_tn,
+            self._lambda_fp,
+            self._lambda_fn,
+            self._lambda_tp,
+        ) = self.components
 
         # TODO: Do we want to normalize the coefficients? The sum of the coefficients
         # can be zero. So, do not divide them by the sum. Instead, divide by a norm.
@@ -255,26 +256,10 @@ class ConstraintLinearHomogeneousOnImportance:
         return "constraint: " + " ".join(substrings) + " = 0"
 
     def __eq__(self, other) -> bool:
+        """
+        Two homogeneous linear constraints are equal if and only if their coefficients are
+        proportional. A numerical tolerance is used in the test.
+        """
         if not isinstance(other, ConstraintLinearHomogeneousOnImportance):
             return NotImplemented
-        else:
-            coefs_self = [
-                self._lambda_tn,
-                self._lambda_fp,
-                self._lambda_fn,
-                self._lambda_tp,
-            ]
-            coefs_other = [
-                other._lambda_tn,
-                other._lambda_fp,
-                other._lambda_fn,
-                other._lambda_tp,
-            ]
-
-            sum_self = sum(coefs_self)
-            sum_other = sum(coefs_other)
-
-            for coef_self, coef_other in zip(coefs_self, coefs_other):
-                if math.fabs(coef_self * sum_other - coef_other * sum_self) > 1e-6:
-                    return False
-            return True
+        return self.isProportionalTo(other)
