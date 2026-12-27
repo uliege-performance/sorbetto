@@ -118,13 +118,19 @@ class AbstractRanking(ABC, Named):
             va="bottom",
         )
 
-        n = len(self.entities)
         values = self.values
 
-        if n == 1:
-            e = self.entities[0]
+        # The entities whose value is undefined (NaN) cannot be placed on the value axis.
+        # They are incomparable to the others, so they are listed separately, at the bottom.
+        idxs_defined = [i for i, value in enumerate(values) if not np.isnan(value)]
+        idxs_undefined = [i for i, value in enumerate(values) if np.isnan(value)]
+        n = len(idxs_defined)
 
-            value = values[0]
+        if n == 1:
+            i = idxs_defined[0]
+            e = self.entities[i]
+
+            value = values[i]
             ax.plot([-u, u], [value, value], "-", c=e.color)
 
             y = 0.5
@@ -140,7 +146,8 @@ class AbstractRanking(ABC, Named):
             max_ranks = self.getAllMaxRanks()
             stable_ranks = self.getAllStableRanks()
 
-            for i, e in enumerate(self.entities):
+            for i in idxs_defined:
+                e = self.entities[i]
                 value = values[i]
 
                 min_rank = min_ranks[i]
@@ -169,8 +176,14 @@ class AbstractRanking(ABC, Named):
                 label = "{} ({:.3f})".format(e.name, value)
                 ax.text(0.5 + 2 * u, y, label, ha="left", va="center", c=e.color)
 
+        for k, i in enumerate(idxs_undefined):
+            e = self.entities[i]
+            label = "{} (undefined)".format(e.name)
+            y = -0.1 * (k + 1)
+            ax.text(0.5 + 2 * u, y, label, ha="left", va="center", c=e.color)
+
         ax.set_xlim([-0.2, 1.2])
-        ax.set_ylim([-0.1, 1.3])
+        ax.set_ylim([-0.1 * (1 + len(idxs_undefined)), 1.3])
         ax.axis("off")
 
         return fig, ax
