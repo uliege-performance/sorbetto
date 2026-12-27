@@ -1,6 +1,7 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+import inspect
 import math
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from sorbetto.importance import Importance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
+    ConstraintFixedPredictionRates,
     TwoClassClassificationPerformance,
 )
 from sorbetto.performance_distribution import (
@@ -97,3 +99,58 @@ def test_constraint_not_satisfied():
     score = RankingScore(importance, constraint=lambda p: p.pfn > 0.0, name="my score")
     with pytest.raises(ValueError, match="'my score'.*does not satisfy the constraint"):
         score(performance)
+
+
+def _getFactoriesWithArgument(argument: str) -> list[str]:
+    return [
+        name
+        for name, method in inspect.getmembers(RankingScore, inspect.isfunction)
+        if name.startswith("get")
+        and isinstance(inspect.getattr_static(RankingScore, name), staticmethod)
+        and argument in inspect.signature(method).parameters
+    ]
+
+
+# The scores that depend on the class priors or on the prediction rates, computed
+# directly from their definitions, with a weight of 0.2 for the positive class.
+_FORMULAS = {
+    "getStandardizedNegativePredictiveValue": _snpv,
+    "getStandardizedPositivePredictiveValue": _sppv,
+    "getSkewInsensitiveVersionOfF1": lambda p: 2 * p._tpr() / (p._tpr() + p._fpr() + 1),
+    "getMacroAveragedRecall": lambda p: 0.8 * p._tnr() + 0.2 * p._tpr(),
+    "getWeightedAccuracy": lambda p: 0.8 * p._tnr() + 0.2 * p._tpr(),
+    "getBalancedAccuracy": lambda p: 0.5 * p._tnr() + 0.5 * p._tpr(),
+    "getMacroAveragedPrecision": lambda p: (
+        0.8 * p.ptn / (p.ptn + p.pfn) + 0.2 * p.ptp / (p.pfp + p.ptp)
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "argument, constraint_class, name",
+    [
+        (argument, constraint_class, name)
+        for argument, constraint_class in (
+            ("priorPos", ConstraintFixedClassPriors),
+            ("ratePos", ConstraintFixedPredictionRates),
+        )
+        for name in _getFactoriesWithArgument(argument)
+    ],
+)
+def test_constraint_of_scores_with_prior_or_rate(argument, constraint_class, name):
+    # The class prior (0.6) and the prediction rate (0.7) are different on purpose.
+    performance = TwoClassClassificationPerformance(0.2, 0.2, 0.1, 0.5)
+    value = {
+        "priorPos": performance._prior_pos(),
+        "ratePos": performance._rate_pos(),
+    }[argument]
+
+    factory = getattr(RankingScore, name)
+    arguments = {argument: value}
+    if "weightClassPos" in inspect.signature(factory).parameters:
+        arguments["weightClassPos"] = 0.2
+    score = factory(**arguments)
+
+    assert type(score.constraint) is constraint_class
+    assert score.constraint == constraint_class(value)
+    assert math.isclose(score(performance), _FORMULAS[name](performance))

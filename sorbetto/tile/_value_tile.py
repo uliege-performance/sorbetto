@@ -1,7 +1,6 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
-import logging
 import math
 
 import numpy as np
@@ -23,28 +22,32 @@ from ._numeric_tile import NumericTile
 
 def _vut_default_param(ptn, pfp, pfn, ptp):
     def x_log_x(x):
+        # By continuity, 0 log(0) = 0. This is what gives the right value when a class
+        # prior or a prediction rate is zero. In this case, the ranking scores are
+        # undefined at one corner of the Tile only (or on one side of it), which does not
+        # change the integral.
         if x == 0:
             return 0.0
         else:
             return x * np.log(x)
 
-    if ptn + pfp == 0.0:
-        return math.nan  # The code below does not compute the right value, perhaps should we use the limit ?
-    if pfn + ptp == 0.0:
-        return math.nan  # The code below does not compute the right value, perhaps should we use the limit ?
-    if ptn + pfn == 0.0:
-        return math.nan  # The code below does not compute the right value, perhaps should we use the limit ?
-    if ptp + pfp == 0.0:
-        return math.nan  # The code below does not compute the right value, perhaps should we use the limit ?
-
-    same_TN_TP = math.isclose(ptn, ptp)
-    same_FN_FP = math.isclose(pfn, pfp)
+    # The analytical solution below is a 0/0 when ptn=ptp or pfp=pfn, and it is numerically
+    # unstable close to that. An absolute tolerance is needed for the probabilities that are
+    # (almost) zero. The two close probabilities are replaced by their mean.
+    same_TN_TP = math.isclose(ptn, ptp, abs_tol=1e-8)
+    same_FN_FP = math.isclose(pfn, pfp, abs_tol=1e-8)
     if same_TN_TP and same_FN_FP:
         return ptn + ptp
     elif same_TN_TP:
-        return ptn / (pfn - pfp) * (np.log(ptn + pfn) - np.log(ptn + pfp))
+        mean = 0.5 * (ptn + ptp)
+        if mean == 0.0:
+            return 0.0  # All ranking scores are equal to 0, where they are defined.
+        return mean / (pfn - pfp) * (np.log(mean + pfn) - np.log(mean + pfp))
     elif same_FN_FP:
-        return 1.0 - pfn / (ptp - ptn) * (np.log(ptp + pfn) - np.log(ptn + pfn))
+        mean = 0.5 * (pfn + pfp)
+        if mean == 0.0:
+            return 1.0  # All ranking scores are equal to 1, where they are defined.
+        return 1.0 - mean / (ptp - ptn) * (np.log(ptp + mean) - np.log(ptn + mean))
     else:
         # The analytical solution implemented here is due to Anthony Cioppa; many thanks to him.
         num = (
@@ -268,42 +271,6 @@ class ValueTile(NumericTile):
         pfn = performance.pfn
         ptp = performance.ptp
 
-        if performance._prior_pos() < 1e-8:
-            # TODO: handle this case properly
-            message = (
-                "The implementation is not yet fully compatible with"
-                " this particular case: the prior of the positive class"
-                " is close to zero."
-            )
-            logging.warning(message)
-
-        if performance._prior_neg() < 1e-8:
-            # TODO: handle this case properly
-            message = (
-                "The implementation is not yet fully compatible with "
-                "this particular case: the prior of the negative class"
-                " is close to zero."
-            )
-            logging.warning(message)
-
-        if performance._rate_pos() < 1e-8:
-            # TODO: handle this case properly
-            message = (
-                "The implementation is not yet fully compatible with"
-                " this particular case: the prediction rate for the positive class"
-                " is close to zero."
-            )
-            logging.warning(message)
-
-        if performance._rate_neg() < 1e-8:
-            # TODO: handle this case properly
-            message = (
-                "The implementation is not yet fully compatible with"
-                " this particular case: the prediction rate for the negative class"
-                " is close to zero."
-            )
-            logging.warning(message)
-
         parameterization = self.parameterization
         min_x, max_x, min_y, max_y = parameterization.getExtent()
         explanation = f"This Tile displays the flavor '{flavor_name}' for the performance '{performance_name}' (probabilities of a true negative, false positive, false negative, and true positive of, respectively, {ptn}, {pfp}, {pfn}, {ptp}), with the parameterization '{parameterization.name}'."
@@ -323,12 +290,37 @@ class ValueTile(NumericTile):
         value_ppv = score_ppv(performance)
         value_a = score_a(performance)
 
+        def is_higher_or_equal(value_1, value_2):
+            # Undefined values cannot be compared. The tolerance is for rounding errors.
+            if math.isnan(value_1) or math.isnan(value_2):
+                return True
+            return value_1 >= value_2 - 1e-9
+
+        for probability, what, score in (
+            (performance._prior_neg(), "prior of the negative class", score_tnr),
+            (performance._prior_pos(), "prior of the positive class", score_tpr),
+            (
+                performance._rate_neg(),
+                "prediction rate for the negative class",
+                score_npv,
+            ),
+            (
+                performance._rate_pos(),
+                "prediction rate for the positive class",
+                score_ppv,
+            ),
+        ):
+            if probability == 0.0:
+                explanation += (
+                    f" The {what} is zero, so the score '{score.name}' is undefined."
+                )
+
         if (not no_horizontal_gradient) or (not no_vertical_gradient):
             # What is inside this "if" statement is correct. But this information is redundant
             # with what is already output hereinafter. So let's skip.
 
-            minimized_x, minimized_y, minimized_val = self.minimize()
-            maximized_x, maximized_y, maximized_val = self.maximize()
+            _, _, minimized_val = self.minimize()
+            _, _, maximized_val = self.maximize()
             explanation += f" The value taken by canonical ranking scores is between {minimized_val} and {maximized_val}."
 
             if isinstance(parameterization, ParameterizationDefault):
@@ -357,43 +349,51 @@ class ValueTile(NumericTile):
             assert math.isclose(value_tpr, value_a, abs_tol=1e-5)
             assert math.isclose(value_npv, value_a, abs_tol=1e-5)
             assert math.isclose(value_ppv, value_a, abs_tol=1e-5)
+        elif ptn == 0.0 and ptp == 0.0:
+            explanation += "\nThis Tile is constant. This is because all decisions are incorrect: the value taken by all canonical ranking scores is 0, wherever they are defined."
+        elif pfp == 0.0 and pfn == 0.0:
+            explanation += "\nThis Tile is constant. This is because all decisions are correct: the value taken by all canonical ranking scores is 1, wherever they are defined."
         elif no_horizontal_gradient:
             explanation += "\nThis Tile does not show any horizontal variation. This is because it is a very particular case in which the probabilities of a true negative and of a true positive are equal. The opposite classifier is unbiased. However, the classifier is biased."
             if pfn > pfp:
                 explanation += "\nAs the probability of a false negative is higher than the probability of a false positive, the value taken by the canonical ranking scores"
-                assert minimized_y > maximized_y
+                assert is_higher_or_equal(value_tnr, value_npv)
+                assert is_higher_or_equal(value_ppv, value_tpr)
                 explanation += " is minimized at the top of the Tile, where no importance is given to the false positives and is maximized at the bottom of the Tile, where no importance is given to the false negatives."
             if pfn < pfp:
                 explanation += "\nAs the probability of a false negative is lower than the probability of a false positive, the value taken by the canonical ranking scores"
-                assert minimized_y < maximized_y
+                assert is_higher_or_equal(value_npv, value_tnr)
+                assert is_higher_or_equal(value_tpr, value_ppv)
                 explanation += " is minimized at the bottom of the Tile, where no importance is given to the false negatives and is maximized at the top of the Tile, where no importance is given to the false positives."
         elif no_vertical_gradient:
             explanation += "\nThis Tile does not show any vertical variation. This is because it is a very particular case in which the probabilities of a false positive and of a false negative are equal. The classifier is unbiased. However, the opposite classifier is biased."
             if ptn > ptp:
                 explanation += "\nAs the probability of a true negative is higher than the probability of a true positive, the value taken by the canonical ranking scores"
-                assert minimized_x > maximized_x
+                assert is_higher_or_equal(value_npv, value_tpr)
+                assert is_higher_or_equal(value_tnr, value_ppv)
                 explanation += " is minimized at the right of the Tile, where no importance is given to the true negatives and is maximized at the left of the Tile, where no importance is given to the true positives."
             if ptn < ptp:
                 explanation += "\nAs the probability of a true negative is lower than the probability of a true positive, the value taken by the canonical ranking scores"
-                assert minimized_x < maximized_x
+                assert is_higher_or_equal(value_tpr, value_npv)
+                assert is_higher_or_equal(value_ppv, value_tnr)
                 explanation += " is minimized at the left of the Tile, where no importance is given to the true positives and is maximized at the right of the Tile, where no importance is given to the true negatives."
         else:
             explanation += "\nThere are some horizontal and some vertical variations. This means that both the classifier and its opposite are biased."
             if ptn < ptp:
-                assert value_tpr > value_npv
-                assert value_ppv > value_tnr
+                assert is_higher_or_equal(value_tpr, value_npv)
+                assert is_higher_or_equal(value_ppv, value_tnr)
                 explanation += " Values of canonical ranking scores increase towards the right of the Tile, which means that the probability of a true negative is lower that the probability of a true positive."
             if ptn > ptp:
-                assert value_tpr < value_npv
-                assert value_ppv < value_tnr
+                assert is_higher_or_equal(value_npv, value_tpr)
+                assert is_higher_or_equal(value_tnr, value_ppv)
                 explanation += " Values of canonical ranking scores increase towards the left of the Tile, which means that the probability of a true negative is higher that the probability of a true positive."
             if pfp < pfn:
-                assert value_tnr > value_npv
-                assert value_ppv > value_tpr
+                assert is_higher_or_equal(value_tnr, value_npv)
+                assert is_higher_or_equal(value_ppv, value_tpr)
                 explanation += " Values of canonical ranking scores increase towards the bottom of the Tile, which means that the probability of a false positive is lower that the probability of a false negative."
             if pfp > pfn:
-                assert value_tnr < value_npv
-                assert value_ppv < value_tpr
+                assert is_higher_or_equal(value_npv, value_tnr)
+                assert is_higher_or_equal(value_tpr, value_ppv)
                 explanation += " Values of canonical ranking scores increase towards the top of the Tile, which means that the probability of a false positive is higher that the probability of a false negative."
 
             if isinstance(parameterization, ParameterizationDefault):
