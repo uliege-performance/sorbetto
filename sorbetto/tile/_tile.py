@@ -144,9 +144,27 @@ class Tile(Named):
         x_min, x_max, y_min, y_max = self._zoom
         assert x_min < x_max
         assert y_min < y_max
-        vec_x = np.linspace(x_min, x_max, self.resolution)
+
+        # The grid is made of the centers of `resolution` x `resolution` pixels, all of
+        # the same size, that cover the whole extent. So, there is a margin of half a pixel
+        # between the borders of the extent and the grid. There are two reasons for this.
+        #
+        # (1) The ranking scores are defined at all points of the grid. On the borders of
+        #     the Tile, at least one of the importances itn, ifp, ifn, and itp is zero. So,
+        #     for performances with some zero probabilities, the denominator of
+        #         R_I(P) = ( itn ptn + itp ptp ) / ( itn ptn + ifp pfp + ifn pfn + itp ptp )
+        #     can be zero there. For example, the precision, which is in a corner of the
+        #     Tile, is undefined when pfp = ptp = 0. Inside the Tile, the four importances
+        #     are positive. As the probabilities are non-negative and sum up to 1, the
+        #     denominator is thus positive, for all performances.
+        #
+        # (2) The values are drawn where they are computed, because `imshow` divides the
+        #     extent in the same way and draws each value around the center of a pixel.
+        dx = (x_max - x_min) / self.resolution
+        dy = (y_max - y_min) / self.resolution
+        vec_x = np.linspace(x_min + 0.5 * dx, x_max - 0.5 * dx, self.resolution)
         self._vec_x = vec_x
-        vec_y = np.linspace(y_min, y_max, self.resolution)
+        vec_y = np.linspace(y_min + 0.5 * dy, y_max - 0.5 * dy, self.resolution)
         self._vec_y = vec_y
         self._mat_x, self._mat_y = np.meshgrid(vec_x, vec_y, indexing="xy")
         self._mat_value = None

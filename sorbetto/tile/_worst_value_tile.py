@@ -73,7 +73,18 @@ class WorstValueTile(NumericTile):
         # parameterizations: the value taken by any canonical ranking score
         # is bounded by TNR, TPR, NPV, and PPV.
 
-        # TODO: be sure that this is correct when the value is undefined at some corners!
+        # This is also correct when the value is undefined at some corners. These corners are
+        # ignored, because the result of a comparison with NaN is always False, and the
+        # other corners are sufficient:
+        # - If only one of the four probabilities is non-zero, then the value is the same
+        #   (either 0 or 1) wherever it is defined, including at two corners.
+        # - Otherwise, a corner is undefined only if the two probabilities involved in it are
+        #   zero, and the two others are positive. For example, if PPV is undefined, then
+        #   pfp = ptp = 0, and thus TNR = 1 and TPR = 0. These are the maximal and minimal
+        #   values that a ranking score can take. If TNR is undefined, then PPV = 1 and
+        #   NPV = 0. If TPR is undefined, then NPV = 1 and PPV = 0. If NPV is undefined,
+        #   then TPR = 1 and TNR = 0.
+        # This reasoning holds for each performance, and thus for all of them together.
 
         best_x = math.nan
         best_y = math.nan
