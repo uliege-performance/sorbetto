@@ -1,8 +1,8 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable as iterable
+from collections.abc import Sequence
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -10,6 +10,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from sorbetto.core import Named
+from sorbetto.math import AbstractHomogeneousBinaryRelation
 
 from ._entity import Entity
 
@@ -20,16 +21,23 @@ class AbstractRanking(ABC, Named):
     """
 
     def __init__(
-        self, entities: iterable[Entity], performance_ordering, name: str | None = None
+        self,
+        entities: Sequence[Entity],
+        performance_ordering: AbstractHomogeneousBinaryRelation,
+        name: str | None = None,
     ):
-        assert isinstance(entities, iterable)
+        # A sequence is needed (not a set, nor a generator), because the entities are
+        # iterated over several times and because their order matters: the arrays of
+        # ranks and of values are in the order of this sequence.
+        assert isinstance(entities, Sequence)
         for entity in entities:
             assert isinstance(entity, Entity)
 
         self._entities = entities
 
-        # TODO: help Sebastien
-        # assert isinstance(performance_ordering, PerformanceOrderingInducedByOneScore)
+        # Axiom 1 requires the performance ordering to be a preorder.
+        assert isinstance(performance_ordering, AbstractHomogeneousBinaryRelation)
+        assert performance_ordering.isPreorder()
         self._performance_ordering = performance_ordering
 
         ABC.__init__(self)
@@ -37,11 +45,11 @@ class AbstractRanking(ABC, Named):
         Named.__init__(self, default_name, name)
 
     @property
-    def entities(self) -> iterable:
+    def entities(self) -> Sequence[Entity]:
         return self._entities
 
     @property
-    def performance_ordering(self):
+    def performance_ordering(self) -> AbstractHomogeneousBinaryRelation:
         return self._performance_ordering
 
     @property

@@ -1,15 +1,19 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
+
+from collections.abc import Sequence
 
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from sorbetto.performance import (
+    AbstractScore,
     PerformanceOrderingInducedByOneScore,
 )
 
 from ._abstract_ranking import AbstractRanking
+from ._entity import Entity
 
 
 class RankingInducedByScore(AbstractRanking):
@@ -17,7 +21,29 @@ class RankingInducedByScore(AbstractRanking):
     See Axiom 1 in :cite:t:`Pierard2025Foundations`.
     """
 
-    def __init__(self, entities, score, name=None):
+    def __init__(
+        self,
+        entities: Sequence[Entity],
+        score: AbstractScore,
+        name: str | None = None,
+    ):
+        """
+        Args:
+            entities (Sequence[Entity]): the entities to rank. All the arrays of ranks and
+                of values are given in the order of this sequence.
+            score (AbstractScore): the score inducing the performance ordering used to
+                rank the entities.
+            name (str | None, optional): the name of this ranking. Defaults to None, in
+                which case a name is chosen based on the number of entities and the score.
+        """
+        # A sequence is needed (not a set, nor a generator), because the entities are
+        # iterated over several times and because their order matters.
+        assert isinstance(entities, Sequence)
+        for entity in entities:
+            assert isinstance(entity, Entity)
+        assert isinstance(score, AbstractScore)
+        assert name is None or isinstance(name, str)
+
         # Precompute a few things.
         vals = [score(entity.performance) for entity in entities]
         vals = np.asarray(vals)
@@ -25,9 +51,12 @@ class RankingInducedByScore(AbstractRanking):
 
         idxs = np.argsort(vals, kind="stable")
 
-        # keep the ordering in cache and create a link from entities to the sorted idxs
+        # keep the ordering in cache
         self._sorted_idx = idxs
-        self._dico_entities = {entity: idx for idx, entity in zip(idxs, entities)}
+
+        # create a link from entities to their position in the given list, as all
+        # arrays of ranks (and of values) are in the order of that list
+        self._dico_entities = {entity: idx for idx, entity in enumerate(entities)}
 
         N = len(entities)
 
