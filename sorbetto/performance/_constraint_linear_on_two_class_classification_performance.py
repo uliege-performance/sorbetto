@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import math
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from ._two_class_classification_performance import TwoClassClassificationPerformance
+from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
 class ConstraintLinearOnTwoClassClassificationPerformance:
@@ -46,7 +44,7 @@ class ConstraintLinearOnTwoClassClassificationPerformance:
         # can be zero. So, do not divide them by the sum. Instead, divide by a norm.
         # Is the Euclidean norm the best choice?
 
-    def __call__(self, performance: "TwoClassClassificationPerformance") -> bool:
+    def __call__(self, performance: TwoClassClassificationPerformance) -> bool:
         """Test if a given two-class classification performance satisfies the constraint.
 
         Args:
@@ -55,10 +53,6 @@ class ConstraintLinearOnTwoClassClassificationPerformance:
         Returns:
             bool: True if and only if the two-class classification performance satisfies the constraint. A numerical tolerance is used in the test.
         """
-        from ._TwoClassClassificationPerformance import (
-            TwoClassClassificationPerformance,
-        )
-
         assert isinstance(performance, TwoClassClassificationPerformance)
         sum = 0.0
         sum += self._lambda_tn * performance.ptn
@@ -91,26 +85,43 @@ class ConstraintLinearOnTwoClassClassificationPerformance:
         return "constraint: " + " ".join(substrings) + " = 0"
 
     def __eq__(self, other) -> bool:
+        """
+        Two linear constraints are equal if and only if their coefficients, once converted
+        into homogeneous constraints, are proportional. A numerical tolerance is used in the
+        test.
+        """
         if not isinstance(other, ConstraintLinearOnTwoClassClassificationPerformance):
             return NotImplemented
-        else:
-            coefs_self = [
-                self._lambda_tn,
-                self._lambda_fp,
-                self._lambda_fn,
-                self._lambda_tp,
-            ]
-            coefs_other = [
-                other._lambda_tn,
-                other._lambda_fp,
-                other._lambda_fn,
-                other._lambda_tp,
-            ]
 
-            sum_self = sum(coefs_self)
-            sum_other = sum(coefs_other)
+        coefs_self = [
+            self._lambda_tn,
+            self._lambda_fp,
+            self._lambda_fn,
+            self._lambda_tp,
+        ]
+        coefs_other = [
+            other._lambda_tn,
+            other._lambda_fp,
+            other._lambda_fn,
+            other._lambda_tp,
+        ]
 
-            for coef_self, coef_other in zip(coefs_self, coefs_other):
-                if math.fabs(coef_self * sum_other - coef_other * sum_self) > 1e-6:
+        # Rescale, for the tolerance to be meaningful whatever the scale of the coefficients.
+        # We cannot divide by the sum of the coefficients as it can be zero. For example, it
+        # is zero for fixed class priors, and for fixed prediction rates, of 0.5.
+        scale_self = max(math.fabs(coef) for coef in coefs_self)
+        scale_other = max(math.fabs(coef) for coef in coefs_other)
+        if scale_self == 0.0 or scale_other == 0.0:
+            # At least one constraint is 0 = 0, satisfied by all performances.
+            return scale_self == scale_other
+        coefs_self = [coef / scale_self for coef in coefs_self]
+        coefs_other = [coef / scale_other for coef in coefs_other]
+
+        # The coefficients are proportional if and only if a_i b_j = a_j b_i for all i and j.
+        for i in range(4):
+            for j in range(i):
+                product_1 = coefs_self[i] * coefs_other[j]
+                product_2 = coefs_self[j] * coefs_other[i]
+                if math.fabs(product_1 - product_2) > 1e-6:
                     return False
-            return True
+        return True
