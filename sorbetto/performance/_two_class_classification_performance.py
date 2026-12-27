@@ -244,21 +244,49 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         return TwoClassClassificationPerformance(ptn, pfp, pfn, ptp, "no-skill")
 
     def isNoSkill(self) -> bool:
+        r"""
+        Tests if this is a no-skill performance, that is if the ground-truth class
+        :math:`Y` and the predicted class :math:`\hat{Y}` are independent.
+
+        When both class priors are non-zero, this is equivalent to :math:`TPR=FPR`. When a
+        class prior is zero, :math:`Y` is constant, and thus independent of
+        :math:`\hat{Y}`: the performance is no-skill, although either TPR or FPR is
+        undefined.
+
+        See :cite:t:`Pierard2024TheTile-arxiv`.
+
+        Returns:
+            bool: True if this is a no-skill performance, up to a small tolerance.
+        """
         ptn = self._ptn
         pfp = self._pfp
         pfn = self._pfn
         ptp = self._ptp
+
+        if ptn + pfp == 0.0 or pfn + ptp == 0.0:
+            return True
 
         fpr = pfp / (ptn + pfp)
         tpr = ptp / (pfn + ptp)
 
-        return np.isclose(tpr, fpr, atol=self.tol)  # type: ignore
+        return bool(np.isclose(tpr, fpr, atol=self.tol))
 
     def isAboveNoSkills(self) -> bool:
+        r"""
+        Tests if :math:`TPR>FPR`, that is if this performance is above the no-skill
+        performances in ROC. This is False when a class prior is zero, because all such
+        performances are no-skill, see :meth:`isNoSkill`.
+
+        Returns:
+            bool: True if this performance is above the no-skill performances.
+        """
         ptn = self._ptn
         pfp = self._pfp
         pfn = self._pfn
         ptp = self._ptp
+
+        if ptn + pfp == 0.0 or pfn + ptp == 0.0:
+            return False
 
         fpr = pfp / (ptn + pfp)
         tpr = ptp / (pfn + ptp)
@@ -266,10 +294,21 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         return (tpr - self.tol) >= fpr  # TODO: do we really need a tolerance here?
 
     def isBelowNoSkills(self) -> bool:
+        r"""
+        Tests if :math:`TPR<FPR`, that is if this performance is below the no-skill
+        performances in ROC. This is False when a class prior is zero, because all such
+        performances are no-skill, see :meth:`isNoSkill`.
+
+        Returns:
+            bool: True if this performance is below the no-skill performances.
+        """
         ptn = self._ptn
         pfp = self._pfp
         pfn = self._pfn
         ptp = self._ptp
+
+        if ptn + pfp == 0.0 or pfn + ptp == 0.0:
+            return False
 
         fpr = pfp / (ptn + pfp)
         tpr = ptp / (pfn + ptp)
