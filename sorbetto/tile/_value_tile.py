@@ -98,9 +98,19 @@ class ValueTile(NumericTile):
 
     def getVUT(self) -> float:
         """
-        Computes the Volume Under Tile for the canonical ranking scores.
+        Computes the Volume Under Tile (VUT), that is the mean value of the canonical
+        ranking scores over the Tile. This is implemented only for the default
+        parameterization.
 
-        See :cite:t:`Pierard2024TheTile-arxiv`, Section 3.1. (with default parameterization)
+        Be careful, the VUT should not be used to rank.
+
+        See :cite:t:`Pierard2024TheTile-arxiv`, Sections 3.2 and A.6.
+
+        Returns:
+            float: The Volume Under Tile.
+
+        Raises:
+            NotImplementedError: if the parameterization is not the default one.
         """
         if isinstance(self.parameterization, ParameterizationDefault):
             return _vut_default_param(
