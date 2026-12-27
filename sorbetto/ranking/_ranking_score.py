@@ -760,11 +760,26 @@ class RankingScore(AbstractScore):
         priorPos: float,
     ) -> "RankingScore":
         r"""
-        Returns the performance ordering induced by the score *Standardized Negative Predictive Value*.
+        Returns the *Standardized Negative Predictive Value*.
         The Standardized Negative Predictive Value (SNPV) is defined in :cite:t:`Heston2011Standardizing` as
 
         .. math::
             SNPV=\frac{TNR}{TNR+FNR}=\frac{NPV \pi_+ }{NPV( \pi_+ - \pi_- )+ \pi_- }
+
+        This score is a ranking score only when the class priors are fixed, with the
+        importance proportional to
+
+        * :math:`I(tn)=\pi_+`,
+        * :math:`I(fp)=0`,
+        * :math:`I(fn)=\pi_-`,
+        * and :math:`I(tp)=0`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            RankingScore: the score as a RankingScore object that can be used only
+              on performances satisfying the constraint of fixed priors.
         """
 
         assert isinstance(priorPos, float)
@@ -774,10 +789,13 @@ class RankingScore(AbstractScore):
         assert priorPos < 1.0  # not <=, because we would have I(fp)=I(fn)=0
         priorNeg = 1.0 - priorPos
 
+        constraint = ConstraintFixedClassPriors(priorPos=priorPos)
         importance = Importance(itn=priorPos, ifp=0, ifn=priorNeg, itp=0)
         name = "Standardized Negative Predictive Value"
         abbreviation = "SNPV"
-        return RankingScore(importance, name=name, abbreviation=abbreviation)
+        return RankingScore(
+            importance, constraint=constraint, name=name, abbreviation=abbreviation
+        )
 
     @staticmethod
     def getPositivePredictiveValue() -> "RankingScore":
@@ -830,6 +848,21 @@ class RankingScore(AbstractScore):
 
         .. math::
             SPPV=\frac{ TPR }{ FPR + TPR }=\frac{ PPV  \pi_- }{ PPV ( \pi_- - \pi_+ )+ \pi_+ }
+
+        This score is a ranking score only when the class priors are fixed, with the
+        importance proportional to
+
+        * :math:`I(tn)=0`,
+        * :math:`I(fp)=\pi_+`,
+        * :math:`I(fn)=0`,
+        * and :math:`I(tp)=\pi_-`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            RankingScore: the score as a RankingScore object that can be used only
+              on performances satisfying the constraint of fixed priors.
         """
 
         assert isinstance(priorPos, float)
@@ -839,10 +872,13 @@ class RankingScore(AbstractScore):
         assert priorPos < 1.0  # not <=, because we would have I(tn)=I(tp)=0
         priorNeg = 1.0 - priorPos
 
+        constraint = ConstraintFixedClassPriors(priorPos=priorPos)
         importance = Importance(itn=0, ifp=priorPos, ifn=0, itp=priorNeg)
         name = "Standardized Positive Predictive Value"
         abbreviation = "SPPV"
-        return RankingScore(importance, name=name, abbreviation=abbreviation)
+        return RankingScore(
+            importance, constraint=constraint, name=name, abbreviation=abbreviation
+        )
 
     @staticmethod
     def getIntersectionOverUnion() -> "RankingScore":

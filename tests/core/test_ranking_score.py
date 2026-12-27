@@ -3,8 +3,13 @@
 
 import math
 
+import pytest
+
 from sorbetto.importance import Importance
-from sorbetto.performance import TwoClassClassificationPerformance
+from sorbetto.performance import (
+    ConstraintFixedClassPriors,
+    TwoClassClassificationPerformance,
+)
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
 )
@@ -43,3 +48,35 @@ def test_SkewInsensitiveVersionOfF1():
         value_1 = score_1(performance)
         value_2 = score_2(performance)
         assert math.isclose(value_1, value_2, abs_tol=1e-8)
+
+
+def _snpv(performance: TwoClassClassificationPerformance) -> float:
+    tnr, fnr = performance._tnr(), performance._fnr()
+    return tnr / (tnr + fnr)
+
+
+def _sppv(performance: TwoClassClassificationPerformance) -> float:
+    tpr, fpr = performance._tpr(), performance._fpr()
+    return tpr / (tpr + fpr)
+
+
+@pytest.mark.parametrize(
+    "factory, formula",
+    [
+        (RankingScore.getStandardizedNegativePredictiveValue, _snpv),
+        (RankingScore.getStandardizedPositivePredictiveValue, _sppv),
+    ],
+)
+def test_standardized_predictive_values(factory, formula, caplog):
+    performance = TwoClassClassificationPerformance(0.2, 0.1, 0.1, 0.6)
+
+    # With the right priors, the value is right and there is no warning.
+    score = factory(performance._prior_pos())
+    assert math.isclose(score(performance), formula(performance))
+    assert not caplog.records
+
+    # With other priors, the value is wrong, so there must be a warning.
+    score = factory(0.3)
+    assert score.constraint == ConstraintFixedClassPriors(0.3)
+    assert not math.isclose(score(performance), formula(performance), abs_tol=0.1)
+    assert "does not satisfy the constraint" in caplog.text
