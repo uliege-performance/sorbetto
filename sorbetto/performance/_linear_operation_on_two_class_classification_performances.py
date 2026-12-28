@@ -59,6 +59,10 @@ class LinearOperationOnTwoClassClassificationPerformances(
     filtering is not a linear operation in general.
     """
 
+    # What is added, between parentheses, to the names of the transformed performances and
+    # finite sets. The children of this class can override it.
+    _suffix = "transformed"
+
     def __init__(self, transition_matrix: np.ndarray, name: str | None = None):
         r"""
         Args:
@@ -131,7 +135,7 @@ class LinearOperationOnTwoClassClassificationPerformances(
                 performances, in the same order.
         """
         if isinstance(performance, FiniteSetOfTwoClassClassificationPerformances):
-            return self._applyToFiniteSet(performance, "transformed")
+            return self._applyToFiniteSet(performance, self._suffix)
         if not isinstance(performance, TwoClassClassificationPerformance):
             raise TypeError(
                 "performance must be an instance of TwoClassClassificationPerformance or "
@@ -145,7 +149,7 @@ class LinearOperationOnTwoClassClassificationPerformances(
         probabilities = probabilities / probabilities.sum()
         ptn, pfp, pfn, ptp = probabilities.tolist()
         return TwoClassClassificationPerformance(
-            ptn, pfp, pfn, ptp, name=f"{performance.name} (transformed)"
+            ptn, pfp, pfn, ptp, name=f"{performance.name} ({self._suffix})"
         )
 
     def getInverse(self) -> "LinearOperationOnTwoClassClassificationPerformances":
@@ -182,6 +186,32 @@ class LinearOperationOnTwoClassClassificationPerformances(
         return LinearOperationOnTwoClassClassificationPerformances(
             self._transition_matrix.T
         )
+
+    def __eq__(self, other) -> bool:
+        """
+        Tests if two linear operations are equal, that is if they transform all performances
+        in the same way. This is the case if and only if their transition matrices are
+        equal. The names of the operations are ignored, as well as their classes: an
+        operation of a child class is equal to the one built directly from its matrix.
+
+        There is no tolerance, as for the equality between performances (see
+        :class:`sorbetto.performance.TwoClassClassificationPerformance`). Two operations that
+        are equal in theory can thus be different because of rounding errors.
+
+        Args:
+            other: the object to compare with this operation.
+
+        Returns:
+            bool: True if the operations are equal, False otherwise.
+        """
+        if not isinstance(other, LinearOperationOnTwoClassClassificationPerformances):
+            return NotImplemented
+        return np.array_equal(self._transition_matrix, other._transition_matrix)
+
+    def __hash__(self) -> int:
+        # Python removes the default hash of the classes that define `__eq__`. This one is
+        # consistent with `__eq__`. It cannot change, as the matrix is read-only.
+        return hash(tuple(self._transition_matrix.ravel().tolist()))
 
     def __str__(self) -> str:
         return (

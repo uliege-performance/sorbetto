@@ -207,16 +207,20 @@ Canonical ranking scores on the Tile (Sections 4.1 and A.2)
      - :meth:`~sorbetto.parameterization.AbstractParameterization.locateRelativeImportanceSatisfying`
      - With the arguments ``0.5, 0.5``.
    * - Changing the predicted class (Lemma 1)
-     - :meth:`~sorbetto.parameterization.AbstractParameterization.locateOrderingsInvertedWithOpChangePredictedClass`
-     - It gives the axis of the flip, that is the rising diagonal. The operation itself is
-       not implemented.
+     - :class:`~sorbetto.performance.OperationPredictedClassChange`,
+       :meth:`~sorbetto.parameterization.AbstractParameterization.locateOrderingsInvertedWithOpChangePredictedClass`
+     - The first is the operation, the second gives the axis of the flip, that is the
+       rising diagonal.
    * - Changing the ground-truth class (Lemma 2)
-     - :meth:`~sorbetto.parameterization.AbstractParameterization.locateOrderingsInvertedWithOpChangeGroundtruthClass`
-     - It gives the axis of the flip, that is the falling diagonal. The operation itself
-       is not implemented.
-   * - Swapping the predicted and ground-truth classes (Lemma 3), or the negative and
-       positive classes (Lemma 4)
-     - Not implemented
+     - :class:`~sorbetto.performance.OperationGroundtruthClassChange`,
+       :meth:`~sorbetto.parameterization.AbstractParameterization.locateOrderingsInvertedWithOpChangeGroundtruthClass`
+     - The first is the operation, the second gives the axis of the flip, that is the
+       falling diagonal.
+   * - Swapping the predicted and ground-truth classes (Lemma 3)
+     - :class:`~sorbetto.performance.OperationGroundtruthAndPredictedClassesSwap`
+     -
+   * - Swapping the negative and positive classes (Lemma 4)
+     - :class:`~sorbetto.performance.OperationClassesSwap`
      -
    * - Target/prior shift (Lemma 5), shown as a grid (Section A.2.2)
      - :class:`~sorbetto.performance.OperationClassPriorsShift`,

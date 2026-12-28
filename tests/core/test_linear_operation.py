@@ -8,6 +8,8 @@ from sorbetto.performance import (
     AbstractOperationOnTwoClassClassificationPerformances,
     FiniteSetOfTwoClassClassificationPerformances,
     LinearOperationOnTwoClassClassificationPerformances,
+    OperationClassesSwap,
+    OperationPredictedClassChange,
     TwoClassClassificationPerformance,
 )
 from sorbetto.performance_distribution import (
@@ -134,3 +136,38 @@ def test_name():
     cls = LinearOperationOnTwoClassClassificationPerformances
     assert cls(np.eye(4)).name == "linear operation"
     assert cls(np.eye(4), name="identity").name == "identity"
+
+
+def test_equality():
+    cls = LinearOperationOnTwoClassClassificationPerformances
+    matrix = _getRandomMatrix()
+    operation = cls(matrix)
+    # The name is ignored.
+    assert operation == cls(matrix, name="other name")
+    assert hash(operation) == hash(cls(matrix, name="other name"))
+    assert operation != cls(_getRandomMatrix(seed=1))
+
+    # There is no tolerance.
+    almost_identity = np.eye(4)
+    almost_identity[0, 0] -= 1e-12
+    assert cls(np.eye(4)) != cls(almost_identity)
+
+    # Zeros of different signs are equal, and so must be the hashes.
+    negative_zeros = np.where(np.eye(4) == 0.0, -0.0, 1.0)
+    assert cls(np.eye(4)) == cls(negative_zeros)
+    assert hash(cls(np.eye(4))) == hash(cls(negative_zeros))
+
+    assert operation != "a string"
+    assert operation != matrix.tolist()
+
+
+def test_equality_with_child_classes():
+    cls = LinearOperationOnTwoClassClassificationPerformances
+    swap = OperationClassesSwap()
+    generic = cls(np.eye(4)[::-1])
+    assert swap == generic
+    assert generic == swap
+    assert hash(swap) == hash(generic)
+    assert swap == swap.getInverse()
+    assert swap != OperationPredictedClassChange()
+    assert len({swap, generic, OperationPredictedClassChange()}) == 2
