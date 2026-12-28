@@ -415,9 +415,11 @@ No-skill performances (Sections 4.4 and A.5)
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenCorrected`
      - Only the induced ordering, for fixed class priors.
    * - No-skill operation, in the definition of Cohen's :math:`\kappa`
-     - :meth:`~sorbetto.performance.TwoClassClassificationPerformance.toNoSkillCohen`,
-       :meth:`~sorbetto.performance.TwoClassClassificationPerformance.toNoSkillScottFleiss`
-     - The second is the one of Scott and Fleiss.
+     - :class:`~sorbetto.performance.OperationNoSkillCohen`
+     -
+   * - Counterpart of Scott and Fleiss for the no-skill operation
+     - :class:`~sorbetto.performance.OperationNoSkillScottFleiss`
+     -
    * - Scott's :math:`\pi` and Fleiss's :math:`\kappa`
      - Not implemented
      - They do not satisfy the axioms of ranking.

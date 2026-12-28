@@ -24,6 +24,8 @@ from ._operation_groundtruth_and_predicted_classes_swap import (
     OperationGroundtruthAndPredictedClassesSwap,
 )
 from ._operation_groundtruth_class_change import OperationGroundtruthClassChange
+from ._operation_no_skill_cohen import OperationNoSkillCohen
+from ._operation_no_skill_scott_fleiss import OperationNoSkillScottFleiss
 from ._operation_predicted_class_change import OperationPredictedClassChange
 from ._operation_prediction_rates_shift import OperationPredictionRatesShift
 from ._performance_ordering_induced_by_one_score import (
@@ -45,6 +47,8 @@ __all__ = [
     "OperationFiltering",
     "OperationGroundtruthAndPredictedClassesSwap",
     "OperationGroundtruthClassChange",
+    "OperationNoSkillCohen",
+    "OperationNoSkillScottFleiss",
     "OperationPredictedClassChange",
     "OperationPredictionRatesShift",
     "PerformanceOrderingInducedByOneScore",
