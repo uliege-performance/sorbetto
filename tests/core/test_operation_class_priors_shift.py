@@ -10,7 +10,7 @@ from sorbetto.importance import Importance
 from sorbetto.parameterization import ParameterizationDefault
 from sorbetto.performance import (
     OperationClassPriorsShift,
-    OperationFiltering,
+    OperationFilter,
     TwoClassClassificationPerformance,
 )
 from sorbetto.performance_distribution import (
@@ -160,7 +160,7 @@ def test_not_strict_with_only_one_class(probabilities):
 
 def test_is_a_filtering():
     operation = OperationClassPriorsShift(0.5, 0.2)
-    assert isinstance(operation, OperationFiltering)
+    assert isinstance(operation, OperationFilter)
     assert operation.importance == Importance(1.6, 1.6, 0.4, 0.4)
 
 

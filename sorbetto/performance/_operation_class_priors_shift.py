@@ -8,11 +8,11 @@ from ._constraint_fixed_class_priors import ConstraintFixedClassPriors
 from ._finite_set_of_two_class_classification_performances import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from ._operation_filtering import OperationFiltering
+from ._operation_filter import OperationFilter
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
-class OperationClassPriorsShift(OperationFiltering):
+class OperationClassPriorsShift(OperationFilter):
     r"""
     The *class priors shift* operation, also called *target shift* or *prior shift*,
     :math:`shift_{\pi\rightarrow\pi'}`, transforms a performance :math:`P` with the class
@@ -34,7 +34,7 @@ class OperationClassPriorsShift(OperationFiltering):
     the prediction rates, :math:`NPV`, and :math:`PPV` are affected in general.
 
     **This is a filtering.** This operation is the particular case of
-    :class:`sorbetto.performance.OperationFiltering` in which the importance depends only
+    :class:`sorbetto.performance.OperationFilter` in which the importance depends only
     on the ground-truth class:
 
     * :math:`I(tn) = I(fp) = \frac{ \pi_-' }{ \pi_- }`
@@ -122,7 +122,7 @@ class OperationClassPriorsShift(OperationFiltering):
         self._strict = strict
         self._constraint = ConstraintFixedClassPriors(src_prior_pos)
 
-        # Imported here to avoid a cycle, as in `OperationFiltering`.
+        # Imported here to avoid a cycle, as in `OperationFilter`.
         from sorbetto.importance import Importance
 
         ratio_neg = (1.0 - dst_prior_pos) / (1.0 - src_prior_pos)
@@ -130,7 +130,7 @@ class OperationClassPriorsShift(OperationFiltering):
         importance = Importance(
             itn=ratio_neg, ifp=ratio_neg, ifn=ratio_pos, itp=ratio_pos
         )
-        OperationFiltering.__init__(self, importance, name)
+        OperationFilter.__init__(self, importance, name)
         self._default_name = "class priors shift"
 
     @property
@@ -207,7 +207,7 @@ class OperationClassPriorsShift(OperationFiltering):
         # the ratios amplify the small difference that is tolerated between the priors of
         # the performance and `src_prior_pos`. The filtering takes care of that, as it
         # normalizes the result.
-        result = OperationFiltering.__call__(self, performance)
+        result = OperationFilter.__call__(self, performance)
         result.name = f"{performance.name} (shifted)"
         return result
 

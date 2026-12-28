@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from sorbetto.importance import Importance
-from sorbetto.performance import OperationFiltering, TwoClassClassificationPerformance
+from sorbetto.performance import OperationFilter, TwoClassClassificationPerformance
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
 )
@@ -23,14 +23,14 @@ def _toArray(performance: TwoClassClassificationPerformance) -> np.ndarray:
 
 
 def test_values():
-    operation = OperationFiltering(Importance(1.0, 2.0, 0.0, 4.0))
+    operation = OperationFilter(Importance(1.0, 2.0, 0.0, 4.0))
     result = operation(TwoClassClassificationPerformance(0.4, 0.1, 0.2, 0.3))
     # The expected importance is 0.4 * 1 + 0.1 * 2 + 0.2 * 0 + 0.3 * 4 = 1.8.
     assert np.allclose(_toArray(result), [0.4 / 1.8, 0.2 / 1.8, 0.0, 1.2 / 1.8])
 
 
 def test_uniform_importance_changes_nothing():
-    operation = OperationFiltering(Importance(3.0, 3.0, 3.0, 3.0))
+    operation = OperationFilter(Importance(3.0, 3.0, 3.0, 3.0))
     performance = TwoClassClassificationPerformance(0.4, 0.1, 0.2, 0.3)
     assert np.allclose(_toArray(operation(performance)), _toArray(performance))
 
@@ -46,7 +46,7 @@ def test_uniform_importance_changes_nothing():
 )
 def test_decomposition_of_ranking_scores(importance: Importance):
     # Property 1 of :cite:t:`Pierard2025Foundations`, including the equality of the domains.
-    operation = OperationFiltering(importance)
+    operation = OperationFilter(importance)
     ranking_score = RankingScore(importance)
     accuracy = RankingScore.getAccuracy()
     distribution = UniformDistributionOfTwoClassClassificationPerformances()
@@ -69,16 +69,16 @@ def test_random_experiment():
     kept = outcomes[rng.random(outcomes.size) < i[outcomes] / i.sum()]
     frequencies = np.bincount(kept, minlength=4) / kept.size
 
-    operation = OperationFiltering(Importance(*i.tolist()))
+    operation = OperationFilter(Importance(*i.tolist()))
     result = operation(TwoClassClassificationPerformance(*p.tolist()))
     assert np.allclose(_toArray(result), frequencies, atol=5e-3)
 
 
 def test_invalid_arguments():
     with pytest.raises(TypeError):
-        OperationFiltering((1.0, 1.0, 1.0, 1.0))  # type: ignore
+        OperationFilter((1.0, 1.0, 1.0, 1.0))  # type: ignore
     with pytest.raises(TypeError):
-        OperationFiltering(Importance(1, 1, 1, 1))((0.4, 0.1, 0.2, 0.3))  # type: ignore
+        OperationFilter(Importance(1, 1, 1, 1))((0.4, 0.1, 0.2, 0.3))  # type: ignore
 
 
 @pytest.mark.parametrize(
@@ -90,8 +90,8 @@ def test_no_import_cycle(module_name: str):
     code = (
         f"import {module_name}\n"
         "from sorbetto.importance import Importance\n"
-        "from sorbetto.performance import OperationFiltering\n"
-        "OperationFiltering(Importance(1, 1, 1, 1))\n"
+        "from sorbetto.performance import OperationFilter\n"
+        "OperationFilter(Importance(1, 1, 1, 1))\n"
         "from sorbetto.performance import OperationClassPriorsShift\n"
         "OperationClassPriorsShift(0.5, 0.2)\n"
         "from sorbetto.performance import OperationPredictionRatesShift\n"

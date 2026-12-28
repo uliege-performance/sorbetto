@@ -8,7 +8,7 @@ from sorbetto.importance import Importance
 from sorbetto.performance import (
     FiniteSetOfTwoClassClassificationPerformances,
     OperationClassPriorsShift,
-    OperationFiltering,
+    OperationFilter,
     OperationPredictionRatesShift,
     TwoClassClassificationPerformance,
 )
@@ -37,7 +37,7 @@ def _getPerformances() -> FiniteSetOfTwoClassClassificationPerformances:
 @pytest.mark.parametrize(
     "operation, suffix",
     [
-        (OperationFiltering(Importance(0.2, 0.7, 0.3, 0.8)), "filtered"),
+        (OperationFilter(Importance(0.2, 0.7, 0.3, 0.8)), "filtered"),
         (OperationClassPriorsShift(0.5, 0.8), "shifted"),
         (OperationClassPriorsShift(0.3, 0.8, strict=False), "shifted"),
         (OperationPredictionRatesShift(0.5, 0.8), "shifted"),
@@ -84,13 +84,13 @@ def test_filtering_undefined_for_one_performance():
         [*_getPerformances(), undefined]
     )
     with pytest.raises(ValueError, match="undefined"):
-        OperationFiltering(Importance(0, 1, 1, 1))(performances)
+        OperationFilter(Importance(0, 1, 1, 1))(performances)
 
 
 @pytest.mark.parametrize(
     "operation",
     [
-        OperationFiltering(Importance(1, 1, 1, 1)),
+        OperationFilter(Importance(1, 1, 1, 1)),
         OperationClassPriorsShift(0.5, 0.8),
         OperationPredictionRatesShift(0.5, 0.8),
     ],

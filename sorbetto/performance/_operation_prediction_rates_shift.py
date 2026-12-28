@@ -8,11 +8,11 @@ from ._constraint_fixed_prediction_rates import ConstraintFixedPredictionRates
 from ._finite_set_of_two_class_classification_performances import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from ._operation_filtering import OperationFiltering
+from ._operation_filter import OperationFilter
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
-class OperationPredictionRatesShift(OperationFiltering):
+class OperationPredictionRatesShift(OperationFilter):
     r"""
     The *prediction rates shift* operation, :math:`shift_{\tau\rightarrow\tau'}`, transforms
     a performance :math:`P` with the prediction rates :math:`(\tau_-,\tau_+)` into another
@@ -37,7 +37,7 @@ class OperationPredictionRatesShift(OperationFiltering):
     would then remain the same.
 
     **This is a filtering.** This operation is the particular case of
-    :class:`sorbetto.performance.OperationFiltering` in which the importance depends only
+    :class:`sorbetto.performance.OperationFilter` in which the importance depends only
     on the predicted class:
 
     * :math:`I(tn) = I(fn) = \frac{ \tau_-' }{ \tau_- }`
@@ -122,7 +122,7 @@ class OperationPredictionRatesShift(OperationFiltering):
         self._strict = strict
         self._constraint = ConstraintFixedPredictionRates(src_rate_pos)
 
-        # Imported here to avoid a cycle, as in `OperationFiltering`.
+        # Imported here to avoid a cycle, as in `OperationFilter`.
         from sorbetto.importance import Importance
 
         ratio_neg = (1.0 - dst_rate_pos) / (1.0 - src_rate_pos)
@@ -130,7 +130,7 @@ class OperationPredictionRatesShift(OperationFiltering):
         importance = Importance(
             itn=ratio_neg, ifp=ratio_pos, ifn=ratio_neg, itp=ratio_pos
         )
-        OperationFiltering.__init__(self, importance, name)
+        OperationFilter.__init__(self, importance, name)
         self._default_name = "prediction rates shift"
 
     @property
@@ -209,7 +209,7 @@ class OperationPredictionRatesShift(OperationFiltering):
         # the ratios amplify the small difference that is tolerated between the prediction
         # rates of the performance and `src_rate_pos`. The filtering takes care of that, as
         # it normalizes the result.
-        result = OperationFiltering.__call__(self, performance)
+        result = OperationFilter.__call__(self, performance)
         result.name = f"{performance.name} (shifted)"
         return result
 

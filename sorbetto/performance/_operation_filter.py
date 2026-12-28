@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from sorbetto.importance import Importance
 
 
-class OperationFiltering(AbstractOperationOnTwoClassClassificationPerformances):
+class OperationFilter(AbstractOperationOnTwoClassClassificationPerformances):
     r"""
     The *filtering* operation, :math:`filter_I`, transforms a performance :math:`P` into
     another performance :math:`P'`, based on an importance :math:`I`.
@@ -145,7 +145,7 @@ class OperationFiltering(AbstractOperationOnTwoClassClassificationPerformances):
             name=f"{performance.name} (filtered)",
         )
 
-    def getInverse(self) -> "OperationFiltering":
+    def getInverse(self) -> "OperationFilter":
         r"""
         Returns the inverse operation. It is the filtering based on the importance
         :math:`\frac{1}{I}`.
@@ -156,7 +156,7 @@ class OperationFiltering(AbstractOperationOnTwoClassClassificationPerformances):
                 be recovered.
 
         Returns:
-            OperationFiltering: The inverse operation, :math:`filter_{1/I}`.
+            OperationFilter: The inverse operation, :math:`filter_{1/I}`.
         """
         # Imported here to avoid a cycle, see above.
         from sorbetto.importance import Importance
@@ -175,9 +175,9 @@ class OperationFiltering(AbstractOperationOnTwoClassClassificationPerformances):
         # The filtering does not depend on the scale of the importance. This scale is such
         # that all values are at least 1, as `Importance` rejects the very small ones.
         scale = max(itn, ifp, ifn, itp)
-        return OperationFiltering(
+        return OperationFilter(
             Importance(scale / itn, scale / ifp, scale / ifn, scale / itp)
         )
 
     def __str__(self) -> str:
-        return f"OperationFiltering(name={self.name}, importance={self._importance})"
+        return f"OperationFilter(name={self.name}, importance={self._importance})"

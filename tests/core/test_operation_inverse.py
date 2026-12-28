@@ -8,7 +8,7 @@ from sorbetto.importance import Importance
 from sorbetto.performance import (
     AbstractOperationOnTwoClassClassificationPerformances,
     OperationClassPriorsShift,
-    OperationFiltering,
+    OperationFilter,
     OperationPredictionRatesShift,
     TwoClassClassificationPerformance,
 )
@@ -31,8 +31,8 @@ def test_abstract_class():
 @pytest.mark.parametrize(
     "operation",
     [
-        OperationFiltering(Importance(0.2, 0.7, 0.3, 0.8)),
-        OperationFiltering(Importance(1e12, 2e12, 3e12, 4e12)),
+        OperationFilter(Importance(0.2, 0.7, 0.3, 0.8)),
+        OperationFilter(Importance(1e12, 2e12, 3e12, 4e12)),
         OperationClassPriorsShift(0.3, 0.8, strict=False),
         OperationPredictionRatesShift(0.3, 0.8, strict=False),
     ],
@@ -65,6 +65,6 @@ def test_inverse_of_strict_shifts(operation_class):
 
 
 def test_filtering_that_is_not_invertible():
-    operation = OperationFiltering(Importance(0, 1, 1, 1))
+    operation = OperationFilter(Importance(0, 1, 1, 1))
     with pytest.raises(ValueError, match="not invertible"):
         operation.getInverse()

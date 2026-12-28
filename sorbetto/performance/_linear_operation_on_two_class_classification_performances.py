@@ -54,7 +54,7 @@ class LinearOperationOnTwoClassClassificationPerformances(
         \end{pmatrix}
 
     **Difference with the filtering.** In a filtering
-    (:class:`sorbetto.performance.OperationFiltering`), the outcomes are kept or discarded,
+    (:class:`sorbetto.performance.OperationFilter`), the outcomes are kept or discarded,
     but never replaced by other ones. As the probabilities are then divided by their sum, a
     filtering is not a linear operation in general.
     """

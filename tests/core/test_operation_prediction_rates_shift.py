@@ -9,7 +9,7 @@ import pytest
 from sorbetto.importance import Importance
 from sorbetto.performance import (
     OperationClassPriorsShift,
-    OperationFiltering,
+    OperationFilter,
     OperationPredictionRatesShift,
     TwoClassClassificationPerformance,
 )
@@ -109,7 +109,7 @@ def test_not_strict_with_other_rates():
 
 def test_is_a_filtering():
     operation = OperationPredictionRatesShift(0.5, 0.2)
-    assert isinstance(operation, OperationFiltering)
+    assert isinstance(operation, OperationFilter)
     assert operation.importance == Importance(1.6, 0.4, 1.6, 0.4)
     assert operation.strict is True
 

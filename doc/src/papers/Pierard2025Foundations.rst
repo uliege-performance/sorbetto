@@ -226,7 +226,7 @@ Ranking scores (Section 4.3)
      - :class:`~sorbetto.ranking.RankingScore`
      - The value is ``NaN`` when :math:`E_P[I]=0`.
    * - Property 1: filtering operation :math:`filter_I`
-     - :class:`~sorbetto.performance.OperationFiltering`
+     - :class:`~sorbetto.performance.OperationFilter`
      - The ranking score :math:`R_I` is the accuracy after this operation. An error is
        raised when :math:`E_P[I]=0`.
    * - Property 2: linear transformation of the satisfaction

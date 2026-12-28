@@ -19,7 +19,7 @@ from ._linear_operation_on_two_class_classification_performances import (
 )
 from ._operation_class_priors_shift import OperationClassPriorsShift
 from ._operation_classes_swap import OperationClassesSwap
-from ._operation_filtering import OperationFiltering
+from ._operation_filter import OperationFilter
 from ._operation_groundtruth_and_predicted_classes_swap import (
     OperationGroundtruthAndPredictedClassesSwap,
 )
@@ -44,7 +44,7 @@ __all__ = [
     "LinearOperationOnTwoClassClassificationPerformances",
     "OperationClassPriorsShift",
     "OperationClassesSwap",
-    "OperationFiltering",
+    "OperationFilter",
     "OperationGroundtruthAndPredictedClassesSwap",
     "OperationGroundtruthClassChange",
     "OperationNoSkillCohen",
