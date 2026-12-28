@@ -14,6 +14,9 @@ from ._constraint_linear_on_two_class_classification_performance import (
 from ._finite_set_of_two_class_classification_performances import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
+from ._linear_operation_on_two_class_classification_performances import (
+    LinearOperationOnTwoClassClassificationPerformances,
+)
 from ._operation_class_priors_shift import OperationClassPriorsShift
 from ._operation_filtering import OperationFiltering
 from ._operation_prediction_rates_shift import OperationPredictionRatesShift
@@ -30,6 +33,7 @@ __all__ = [
     "ConstraintFixedPredictionRates",
     "ConstraintLinearOnTwoClassClassificationPerformance",
     "FiniteSetOfTwoClassClassificationPerformances",
+    "LinearOperationOnTwoClassClassificationPerformances",
     "OperationClassPriorsShift",
     "OperationFiltering",
     "OperationPredictionRatesShift",
