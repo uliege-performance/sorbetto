@@ -1,0 +1,1387 @@
+# Copyright (c) 2026-2026, Sebastien Pierard et al.
+# SPDX-License-Identifier: Apache-2.0
+
+import math
+from collections.abc import Callable
+
+from sorbetto.importance import Importance
+from sorbetto.math import AbstractFunction, LinearTransformation
+from sorbetto.performance import (
+    AbstractScore,
+    ConstraintFixedClassPriors,
+    ConstraintFixedPredictionRates,
+    TwoClassClassificationPerformance,
+)
+
+from ._ranking_score import RankingScore, _getMessageConstraintNotSatisfied
+
+
+def _parsePriorOrRate(
+    priorPos: float | None, ratePos: float | None
+) -> tuple[float, float, ConstraintFixedClassPriors | ConstraintFixedPredictionRates]:
+    """
+    Checks that exactly one argument is given, and that it is in (0,1).
+
+    Returns:
+        tuple: the value for the negative class, the value for the positive class, and the
+            corresponding constraint on performances.
+    """
+    if priorPos is None and ratePos is None:
+        raise RuntimeError("You should specify either ratePos or priorPos.")
+    if priorPos is not None and ratePos is not None:
+        raise RuntimeError("You should not specify both ratePos and priorPos.")
+    if priorPos is not None:
+        assert isinstance(priorPos, float)
+        assert 0.0 < priorPos < 1.0
+        return 1.0 - priorPos, priorPos, ConstraintFixedClassPriors(priorPos)
+    assert isinstance(ratePos, float)
+    assert 0.0 < ratePos < 1.0
+    return 1.0 - ratePos, ratePos, ConstraintFixedPredictionRates(ratePos)
+
+
+class TransformedRankingScore(AbstractScore):
+    r"""
+    A score :math:`X` that is a transformation of a ranking score :math:`R_I`:
+
+    .. math::
+        X = f \circ R_I
+
+    where the transformation :math:`f` is any real function of one real variable, given by a
+    :class:`sorbetto.math.AbstractFunction`. The score :math:`X` is undefined when either
+    :math:`R_I` is undefined or :math:`f` is undefined for the value of :math:`R_I`.
+
+    **Performance ordering.** When :math:`f` is strictly increasing on :math:`[0,1]`, the
+    performance ordering induced by :math:`X` is the same as the one induced by :math:`R_I`.
+    See :meth:`inducesSamePerformanceOrdering`. When :math:`f` is strictly decreasing on
+    :math:`[0,1]`, it is the inverse one: the lower the value of :math:`X`, the better. See
+    :meth:`inducesInversePerformanceOrdering`. This is, for example, the case of the false
+    positive rate. Such a score should not be used directly to rank. For the other
+    transformations, the ordering is neither the same nor the inverse one.
+
+    **Constraint on performances.** Some scores are transformations of ranking
+    scores only for the performances that satisfy a constraint, for example when the class
+    priors are fixed. In this case, the score can be used only on these performances.
+
+    This class has a static method for each score that is known, in Sorbetto, to be a linear
+    transformation of a ranking score:
+
+    * without constraint: Bennett's :math:`S`, the error rate, FPR, FNR, FOR, FDR, and the
+      Jaccard distance;
+    * for fixed class priors: Youden's :math:`J` and its synonyms;
+    * for fixed prediction rates: the markedness and its synonym;
+    * for either fixed class priors or fixed prediction rates: PTN, PFP, PFN, PTP, the
+      determinant of the normalized confusion matrix, Cohen's :math:`\kappa` and its
+      generalization to the canonical ranking scores, and the equitable threat score.
+
+    The likelihood ratios and the relative risk are not in this list, because they are not
+    bounded, contrary to all linear transformations of ranking scores. In all formulas,
+    :math:`\pi_-` and :math:`\pi_+` are the class priors, and :math:`\tau_-` and
+    :math:`\tau_+` are the prediction rates.
+    """
+
+    def __init__(
+        self,
+        rankingScore: RankingScore,
+        transformation: AbstractFunction,
+        constraint: Callable[[TwoClassClassificationPerformance], bool] | None = None,
+        name: str | None = None,
+        abbreviation: str | None = None,
+        symbol: str | None = None,
+    ):
+        r"""
+        Args:
+            rankingScore (RankingScore): The ranking score, :math:`R_I`.
+            transformation (AbstractFunction): The transformation, :math:`f`, that is
+                applied to the values of the ranking score.
+            constraint (callable, optional): The constraint on the performances for which
+                the score can be used. Must take a TwoClassClassificationPerformance as
+                input, and return a bool. Defaults to None, in which case it is the
+                constraint of `rankingScore`, if any.
+            name (str | None, optional): full name of the score. Defaults to None.
+            abbreviation (str | None, optional): short name of the score.
+                Defaults to None.
+            symbol (str | None, optional): symbol used to represent the score.
+                Defaults to None.
+
+        Raises:
+            TypeError: if an argument is not of the expected type.
+            ValueError: if `constraint` is different from the constraint of `rankingScore`.
+        """
+        if not isinstance(rankingScore, RankingScore):
+            raise TypeError(
+                f"rankingScore must be an instance of RankingScore, got {type(rankingScore)}"
+            )
+        if not isinstance(transformation, AbstractFunction):
+            raise TypeError(
+                "transformation must be an instance of AbstractFunction, "
+                f"got {type(transformation)}"
+            )
+        if constraint is None:
+            constraint = rankingScore.constraint
+        elif not callable(constraint):
+            raise TypeError(f"constraint must be a callable, got {type(constraint)}")
+        elif (
+            rankingScore.constraint is not None
+            and rankingScore.constraint != constraint
+        ):
+            raise ValueError(
+                f"The constraint ({constraint}) is different from the one of the ranking "
+                f"score ({rankingScore.constraint})."
+            )
+
+        self._rankingScore = rankingScore
+        self._transformation = transformation
+        self._constraint = constraint
+
+        AbstractScore.__init__(
+            self,
+            f"{transformation.name} of [{rankingScore.name}]",
+            None,
+            None,
+            name,
+            abbreviation,
+            symbol,
+        )
+
+    @property
+    def rankingScore(self) -> RankingScore:
+        """
+        The ranking score that is transformed, :math:`R_I`.
+        """
+        return self._rankingScore
+
+    @property
+    def transformation(self) -> AbstractFunction:
+        """
+        The transformation that is applied to the values of the ranking score, :math:`f`.
+        """
+        return self._transformation
+
+    @property
+    def constraint(self) -> Callable[[TwoClassClassificationPerformance], bool] | None:
+        """
+        The constraint on the performances for which this score can be used.
+        """
+        return self._constraint
+
+    def _transform(self, value: float) -> float:
+        """
+        Applies the transformation to a value of the ranking score. The result is NaN when
+        the value is NaN, or when the transformation is undefined for it.
+        """
+        if math.isnan(value):
+            return math.nan
+        try:
+            return self._transformation(value)
+        except (ZeroDivisionError, ValueError):
+            # This is how Python signals, for example, 1.0 / 0.0 and math.log(0.0).
+            return math.nan
+
+    def _isMonotonicAtBounds(self, increasing: bool) -> bool:
+        """
+        Tests if a transformation that is known to be strictly monotonic on the open interval
+        (0,1) is also strictly monotonic on the closed interval [0,1].
+        """
+        # The bounds need a separate test, because the methods of AbstractFunction are about
+        # open intervals, while the ranking scores take the values 0 and 1. As the function is
+        # strictly monotonic inside, the only possible problems are that it is undefined at a
+        # bound, or that it jumps there in the wrong direction. We compare the value at each
+        # bound with the one at a point that is close to it. The tolerance is only there for
+        # the rounding errors.
+        epsilon = 1e-9
+        for x1, x2 in ((0.0, epsilon), (1.0 - epsilon, 1.0)):
+            y1 = self._transform(x1)
+            y2 = self._transform(x2)
+            if math.isnan(y1) or math.isnan(y2):
+                return False
+            if math.isclose(y1, y2, rel_tol=1e-12):
+                continue
+            if (y1 < y2) != increasing:
+                return False
+        return True
+
+    def inducesSamePerformanceOrdering(self) -> bool:
+        r"""
+        Tells if this score induces the same performance ordering as the original ranking
+        score, :math:`R_I`, on the performances that satisfy the constraint of this score, if
+        any.
+
+        This is the case when the transformation is defined and strictly increasing on
+        :math:`[0,1]`, which is the interval of the values taken by the ranking scores. What
+        happens out of this interval does not matter. The result is False if the
+        transformation is undefined for either 0 or 1, because the performances with this
+        value of :math:`R_I` are then not comparable with the other ones.
+
+        Returns:
+            bool: True if the two performance orderings are the same, False otherwise.
+        """
+        return self._transformation.isStrictlyIncreasing(
+            0.0, 1.0
+        ) and self._isMonotonicAtBounds(increasing=True)
+
+    def inducesInversePerformanceOrdering(self) -> bool:
+        r"""
+        Tells if this score induces the inverse (also called dual, or converse) of the
+        performance ordering induced by the original ranking score, :math:`R_I`, on the
+        performances that satisfy the constraint of this score, if any. In this case, the
+        lower the value of this score, the better.
+
+        This is the case when the transformation is defined and strictly decreasing on
+        :math:`[0,1]`. See :meth:`inducesSamePerformanceOrdering` for the role of this interval
+        and of its bounds.
+
+        Returns:
+            bool: True if the performance ordering is the inverse one, False otherwise.
+        """
+        return self._transformation.isStrictlyDecreasing(
+            0.0, 1.0
+        ) and self._isMonotonicAtBounds(increasing=False)
+
+    def __call__(self, performance: TwoClassClassificationPerformance) -> float:
+        """
+        Computes the value taken by this score for a performance.
+
+        Args:
+            performance (TwoClassClassificationPerformance): The performance.
+
+        Raises:
+            ValueError: if the performance does not satisfy the constraint of this score.
+                The computed value would be meaningless.
+
+        Returns:
+            float: The value of the score, or NaN when it is undefined.
+        """
+        if self._constraint is not None and not self._constraint(performance):
+            raise ValueError(
+                _getMessageConstraintNotSatisfied(
+                    self.name, self._constraint, performance
+                )
+            )
+        return self._transform(self._rankingScore(performance))
+
+    def __str__(self) -> str:
+        return (
+            f"Transformed Ranking Score: {self.longLabel} = f(R_I) with "
+            f"f = {self._transformation} and {self._rankingScore.importance}"
+        )
+
+    @staticmethod
+    def getBennettS() -> "TransformedRankingScore":
+        r"""
+        Bennett's :math:`S`.
+
+        Classical formula:
+
+        .. math::
+            S = 2 A - 1 = P(\{tn,tp\}) - P(\{fp,fn\})
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = 2 \, R_I - 1 \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        Reference: :cite:t:`Warrens2012TheEffect`.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getAccuracy(),
+            LinearTransformation(m=2.0, p=-1.0),
+            name="Bennett S",
+            symbol="$B_S$",
+        )
+
+    @staticmethod
+    def getErrorRate() -> "TransformedRankingScore":
+        r"""
+        Error rate, the complement of the accuracy :math:`A`.
+
+        Classical formula:
+
+        .. math::
+            1 - A = P(\{fp,fn\}) = P(S=0)
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = -R_I + 1 \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        The lower, the better. See :cite:t:`Canbek2017Binary`.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getAccuracy(),
+            LinearTransformation(m=-1.0, p=1.0),
+            name="Error Rate",
+            abbreviation="ER",
+        )
+
+    @staticmethod
+    def getMisclassificationRate() -> "TransformedRankingScore":
+        """
+        Misclassification Rate. Synonym of :meth:`getErrorRate`, where the formulas are given.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        score = TransformedRankingScore.getErrorRate()
+        score.rename("Misclassification Rate", "MR")
+        return score
+
+    @staticmethod
+    def getFalsePositiveRate() -> "TransformedRankingScore":
+        r"""
+        False Positive Rate (FPR), the complement of the true negative rate, :math:`TNR`.
+
+        Classical formula:
+
+        .. math::
+            FPR = P(\{fp\} | \{tn,fp\}) = \frac{ P(\{fp\}) }{ P(\{tn\}) + P(\{fp\}) } = 1 - TNR
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = -R_I + 1 \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 0
+            \end{cases}
+
+        The lower, the better.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getTrueNegativeRate(),
+            LinearTransformation(m=-1.0, p=1.0),
+            name="False Positive Rate",
+            abbreviation="FPR",
+        )
+
+    @staticmethod
+    def getFalseNegativeRate() -> "TransformedRankingScore":
+        r"""
+        False Negative Rate (FNR), the complement of the true positive rate, :math:`TPR`.
+
+        Classical formula:
+
+        .. math::
+            FNR = P(\{fn\} | \{fn,tp\}) = \frac{ P(\{fn\}) }{ P(\{fn\}) + P(\{tp\}) } = 1 - TPR
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = -R_I + 1 \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        The lower, the better.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getTruePositiveRate(),
+            LinearTransformation(m=-1.0, p=1.0),
+            name="False Negative Rate",
+            abbreviation="FNR",
+        )
+
+    @staticmethod
+    def getFalseOmissionRate() -> "TransformedRankingScore":
+        r"""
+        False Omission Rate (FOR), the complement of the negative predictive value, :math:`NPV`.
+
+        Classical formula:
+
+        .. math::
+            FOR = P(\{fn\} | \{tn,fn\}) = \frac{ P(\{fn\}) }{ P(\{tn\}) + P(\{fn\}) } = 1 - NPV
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = -R_I + 1 \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 0
+            \end{cases}
+
+        The lower, the better.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getNegativePredictiveValue(),
+            LinearTransformation(m=-1.0, p=1.0),
+            name="False Omission Rate",
+            abbreviation="FOR",
+        )
+
+    @staticmethod
+    def getFalseDiscoveryRate() -> "TransformedRankingScore":
+        r"""
+        False Discovery Rate (FDR), the complement of the positive predictive value, :math:`PPV`.
+
+        Classical formula:
+
+        .. math::
+            FDR = P(\{fp\} | \{fp,tp\}) = \frac{ P(\{fp\}) }{ P(\{fp\}) + P(\{tp\}) } = 1 - PPV
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = -R_I + 1 \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 1
+            \end{cases}
+
+        The lower, the better.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getPositivePredictiveValue(),
+            LinearTransformation(m=-1.0, p=1.0),
+            name="False Discovery Rate",
+            abbreviation="FDR",
+        )
+
+    @staticmethod
+    def getJaccardDistance() -> "TransformedRankingScore":
+        r"""
+        Jaccard Distance (JD), the complement of the Jaccard's coefficient (intersection over
+        union), :math:`J`.
+
+        Classical formula:
+
+        .. math::
+            1 - J = \frac{ P(\{fp\}) + P(\{fn\}) }{ P(\{fp\}) + P(\{fn\}) + P(\{tp\}) }
+
+        Without any constraint on the performances:
+
+        .. math::
+            X = -R_I + 1 \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        The lower, the better.
+
+        Returns:
+            TransformedRankingScore: the score.
+        """
+        return TransformedRankingScore(
+            RankingScore.getJaccard(),
+            LinearTransformation(m=-1.0, p=1.0),
+            name="Jaccard Distance",
+            abbreviation="JD",
+        )
+
+    @staticmethod
+    def getYoudenJ(priorPos: float) -> "TransformedRankingScore":
+        r"""
+        Youden's :math:`J` statistic, also called Youden's index.
+
+        Classical formula:
+
+        .. math::
+            J = TNR + TPR - 1 = 2 BA - 1
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            X = 2 \, R_I - 1 \text{ with }
+            \begin{cases}
+                I(tn) = \frac{ 1 }{ \pi_- } \\
+                I(fp) = \frac{ 1 }{ \pi_- } \\
+                I(fn) = \frac{ 1 }{ \pi_+ } \\
+                I(tp) = \frac{ 1 }{ \pi_+ }
+            \end{cases}
+
+        In this case, :math:`R_I` is the balanced accuracy, :math:`BA`.
+
+        References: :cite:t:`Youden1950Index,Fluss2005Estimation`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint of fixed class priors.
+        """
+        return TransformedRankingScore(
+            RankingScore.getBalancedAccuracy(priorPos),
+            LinearTransformation(m=2.0, p=-1.0),
+            name="Youden J",
+            symbol="$Y_J$",
+        )
+
+    @staticmethod
+    def getTrueSkillStatistic(priorPos: float) -> "TransformedRankingScore":
+        """
+        True Skill Statistic. Synonym of :meth:`getYoudenJ`, where the formulas are given.
+
+        See :cite:t:`Armistead2013Wagner`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getYoudenJ(priorPos)
+        score.rename("True Skill Statistic", "TSS")
+        return score
+
+    @staticmethod
+    def getPeirceSkillScore(priorPos: float) -> "TransformedRankingScore":
+        """
+        Peirce Skill Score. Synonym of :meth:`getYoudenJ`, where the formulas are given.
+
+        See :cite:t:`Canbek2017Binary,Wilks2020Statistical`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getYoudenJ(priorPos)
+        score.rename("Peirce Skill Score", "PSS")
+        return score
+
+    @staticmethod
+    def getInformedness(priorPos: float) -> "TransformedRankingScore":
+        """
+        Informedness. Synonym of :meth:`getYoudenJ`, where the formulas are given.
+
+        See :cite:t:`Powers2020Evaluation-arxiv`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getYoudenJ(priorPos)
+        score.rename("Informedness", "INFO")
+        return score
+
+    @staticmethod
+    def getMarkedness(ratePos: float) -> "TransformedRankingScore":
+        r"""
+        Markedness.
+
+        Classical formula:
+
+        .. math::
+            MARK = NPV + PPV - 1
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`:
+
+        .. math::
+            X = 2 \, R_I - 1 \text{ with }
+            \begin{cases}
+                I(tn) = \frac{ 1 }{ \tau_- } \\
+                I(fp) = \frac{ 1 }{ \tau_+ } \\
+                I(fn) = \frac{ 1 }{ \tau_- } \\
+                I(tp) = \frac{ 1 }{ \tau_+ }
+            \end{cases}
+
+        In this case, :math:`R_I` is the arithmetically macro-averaged precision.
+
+        Reference: :cite:t:`Powers2020Evaluation-arxiv`.
+
+        Args:
+            ratePos (float): The prediction rate for the positive class, :math:`\tau_+\in(0,1)`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint of fixed prediction rates.
+        """
+        return TransformedRankingScore(
+            RankingScore.getMacroAveragedPrecision(ratePos),
+            LinearTransformation(m=2.0, p=-1.0),
+            name="Markedness",
+            abbreviation="MARK",
+        )
+
+    @staticmethod
+    def getClaytonSkillScore(ratePos: float) -> "TransformedRankingScore":
+        """
+        Clayton Skill Score. Synonym of :meth:`getMarkedness`, where the formulas are given.
+
+        See :cite:t:`Canbek2017Binary,Wilks2020Statistical`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getMarkedness(ratePos)
+        score.rename("Clayton Skill Score", "CSS")
+        return score
+
+    @staticmethod
+    def getProbabilityTrueNegative(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Probability of a True Negative (PTN).
+
+        Classical formula:
+
+        .. math::
+            PTN = P(\{tn\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`TNR`:
+
+        .. math::
+            X = \pi_- \, R_I \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 0
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, in which case :math:`R_I` is
+        :math:`NPV`:
+
+        .. math::
+            X = \tau_- \, R_I \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 0
+            \end{cases}
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore, m, p = RankingScore.getTrueNegativeRate(), neg, 0.0
+        else:
+            rankingScore, m, p = RankingScore.getNegativePredictiveValue(), neg, 0.0
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=m, p=p),
+            constraint=constraint,
+            name="Probability of a True Negative",
+            abbreviation="PTN",
+        )
+
+    @staticmethod
+    def getRejectionRate(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        """
+        Rejection Rate. Synonym of :meth:`getProbabilityTrueNegative`, where the formulas are given.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getProbabilityTrueNegative(
+            priorPos=priorPos, ratePos=ratePos
+        )
+        score.rename("Rejection Rate", "RR")
+        return score
+
+    @staticmethod
+    def getProbabilityFalsePositive(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Probability of a False Positive (PFP).
+
+        Classical formula:
+
+        .. math::
+            PFP = P(\{fp\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`TNR`:
+
+        .. math::
+            X = -\pi_- \, R_I + \pi_- \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 0
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, in which case :math:`R_I` is
+        :math:`PPV`:
+
+        .. math::
+            X = -\tau_+ \, R_I + \tau_+ \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 1
+            \end{cases}
+
+        The lower, the better.
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore, m, p = RankingScore.getTrueNegativeRate(), -neg, neg
+        else:
+            rankingScore, m, p = RankingScore.getPositivePredictiveValue(), -pos, pos
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=m, p=p),
+            constraint=constraint,
+            name="Probability of a False Positive",
+            abbreviation="PFP",
+        )
+
+    @staticmethod
+    def getProbabilityFalsePositiveComplement(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Complement of the Probability of a False Positive (1-PFP).
+
+        Classical formula:
+
+        .. math::
+            1 - PFP = P(\{tn,fn,tp\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`TNR`:
+
+        .. math::
+            X = \pi_- \, R_I + \pi_+ \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 0
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, in which case :math:`R_I` is
+        :math:`PPV`:
+
+        .. math::
+            X = \tau_+ \, R_I + \tau_- \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 1
+            \end{cases}
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore, m, p = RankingScore.getTrueNegativeRate(), neg, pos
+        else:
+            rankingScore, m, p = RankingScore.getPositivePredictiveValue(), pos, neg
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=m, p=p),
+            constraint=constraint,
+            name="Complement of the Probability of a False Positive",
+            abbreviation="1-PFP",
+        )
+
+    @staticmethod
+    def getProbabilityFalseNegative(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Probability of a False Negative (PFN).
+
+        Classical formula:
+
+        .. math::
+            PFN = P(\{fn\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`TPR`:
+
+        .. math::
+            X = -\pi_+ \, R_I + \pi_+ \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, in which case :math:`R_I` is
+        :math:`NPV`:
+
+        .. math::
+            X = -\tau_- \, R_I + \tau_- \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 0
+            \end{cases}
+
+        The lower, the better.
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore, m, p = RankingScore.getTruePositiveRate(), -pos, pos
+        else:
+            rankingScore, m, p = RankingScore.getNegativePredictiveValue(), -neg, neg
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=m, p=p),
+            constraint=constraint,
+            name="Probability of a False Negative",
+            abbreviation="PFN",
+        )
+
+    @staticmethod
+    def getProbabilityFalseNegativeComplement(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Complement of the Probability of a False Negative (1-PFN).
+
+        Classical formula:
+
+        .. math::
+            1 - PFN = P(\{tn,fp,tp\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`TPR`:
+
+        .. math::
+            X = \pi_+ \, R_I + \pi_- \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, in which case :math:`R_I` is
+        :math:`NPV`:
+
+        .. math::
+            X = \tau_- \, R_I + \tau_+ \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 0
+            \end{cases}
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore, m, p = RankingScore.getTruePositiveRate(), pos, neg
+        else:
+            rankingScore, m, p = RankingScore.getNegativePredictiveValue(), neg, pos
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=m, p=p),
+            constraint=constraint,
+            name="Complement of the Probability of a False Negative",
+            abbreviation="1-PFN",
+        )
+
+    @staticmethod
+    def getProbabilityTruePositive(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Probability of a True Positive (PTP).
+
+        Classical formula:
+
+        .. math::
+            PTP = P(\{tp\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`TPR`:
+
+        .. math::
+            X = \pi_+ \, R_I \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, in which case :math:`R_I` is
+        :math:`PPV`:
+
+        .. math::
+            X = \tau_+ \, R_I \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 1
+            \end{cases}
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore, m, p = RankingScore.getTruePositiveRate(), pos, 0.0
+        else:
+            rankingScore, m, p = RankingScore.getPositivePredictiveValue(), pos, 0.0
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=m, p=p),
+            constraint=constraint,
+            name="Probability of a True Positive",
+            abbreviation="PTP",
+        )
+
+    @staticmethod
+    def getDetectionRate(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        """
+        Detection Rate. Synonym of :meth:`getProbabilityTruePositive`, where the formulas are given.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getProbabilityTruePositive(
+            priorPos=priorPos, ratePos=ratePos
+        )
+        score.rename("Detection Rate", "DR")
+        return score
+
+    @staticmethod
+    def getNormalizedConfusionMatrixDeterminant(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Determinant of the normalized confusion matrix.
+
+        Classical formula:
+
+        .. math::
+            |\mathcal{C}| = P(\{tn\}) P(\{tp\}) - P(\{fp\}) P(\{fn\})
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            X = 2 \pi_- \pi_+ \, R_I - \pi_- \pi_+ \text{ with }
+            \begin{cases}
+                I(tn) = \frac{ 1 }{ \pi_- } \\
+                I(fp) = \frac{ 1 }{ \pi_- } \\
+                I(fn) = \frac{ 1 }{ \pi_+ } \\
+                I(tp) = \frac{ 1 }{ \pi_+ }
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`:
+
+        .. math::
+            X = 2 \tau_- \tau_+ \, R_I - \tau_- \tau_+ \text{ with }
+            \begin{cases}
+                I(tn) = \frac{ 1 }{ \tau_- } \\
+                I(fp) = \frac{ 1 }{ \tau_+ } \\
+                I(fn) = \frac{ 1 }{ \tau_- } \\
+                I(tp) = \frac{ 1 }{ \tau_+ }
+            \end{cases}
+
+        :math:`R_I` is the arithmetically macro-averaged recall (balanced accuracy) in the first
+        case, and the arithmetically macro-averaged precision in the second one.
+
+        See :cite:t:`Wimmer2006APerson`.
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if priorPos is not None:
+            rankingScore = RankingScore.getMacroAveragedRecall(priorPos)
+        else:
+            rankingScore = RankingScore.getMacroAveragedPrecision(pos)
+        return TransformedRankingScore(
+            rankingScore,
+            LinearTransformation(m=2.0 * neg * pos, p=-neg * pos),
+            constraint=constraint,
+            name="Normalized Confusion Matrix Determinant",
+            symbol=r"$|\mathcal{C}|$",
+        )
+
+    @staticmethod
+    def getCohenCorrected(
+        rankingScore: RankingScore,
+        *,
+        priorPos: float | None = None,
+        ratePos: float | None = None,
+    ) -> "TransformedRankingScore":
+        r"""
+        The correction for chance that Cohen applied to the accuracy, but applied to a canonical
+        ranking score :math:`R_{I_0}`.
+
+        Classical formula:
+
+        .. math::
+            X = \frac{ R_{I_0} - R_{I_0} \circ noskill }{ 1 - R_{I_0} \circ noskill }
+
+        where :math:`noskill` is the operation
+        :class:`sorbetto.performance.OperationNoSkillCohen`.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, with
+        :math:`d = \pi_-^2 I_0(fp) + \pi_+^2 I_0(fn)`:
+
+        .. math::
+            X = \frac{ \pi_- I_0(fp) + \pi_+ I_0(fn) }{ d } \, R_I - \frac{ \pi_- \pi_+ [ I_0(fp) + I_0(fn) ] }{ d } \text{ with }
+            \begin{cases}
+                I(tn) = \pi_+^2 I_0(fn) [ I_0(fp) + I_0(fn) ] \\
+                I(fp) = d \, I_0(fp) \\
+                I(fn) = d \, I_0(fn) \\
+                I(tp) = \pi_-^2 I_0(fp) [ I_0(fp) + I_0(fn) ]
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`, with
+        :math:`d = \tau_+^2 I_0(fp) + \tau_-^2 I_0(fn)`:
+
+        .. math::
+            X = \frac{ \tau_+ I_0(fp) + \tau_- I_0(fn) }{ d } \, R_I - \frac{ \tau_- \tau_+ [ I_0(fp) + I_0(fn) ] }{ d } \text{ with }
+            \begin{cases}
+                I(tn) = \tau_+^2 I_0(fp) [ I_0(fp) + I_0(fn) ] \\
+                I(fp) = d \, I_0(fp) \\
+                I(fn) = d \, I_0(fn) \\
+                I(tp) = \tau_-^2 I_0(fn) [ I_0(fp) + I_0(fn) ]
+            \end{cases}
+
+        The result depends only on :math:`I_0(fp)` and :math:`I_0(fn)`. When the ranking score is
+        not canonical, :math:`X` is not a linear transformation of a ranking score in general.
+
+        See :cite:t:`Cohen1960ACoefficient`, and :cite:t:`Pierard2024TheTile-arxiv`, Section 4.4.
+
+        Args:
+            rankingScore (RankingScore): The canonical ranking score, :math:`R_{I_0}`. See
+                :meth:`sorbetto.ranking.RankingScore.isCanonical`.
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        if not isinstance(rankingScore, RankingScore):
+            raise TypeError(
+                f"rankingScore must be an instance of RankingScore, got {type(rankingScore)}"
+            )
+        if not rankingScore.isCanonical():
+            raise ValueError(
+                f"The ranking score must be canonical, got {rankingScore}. Otherwise, the "
+                "corrected score is not a linear transformation of a ranking score."
+            )
+        if (
+            rankingScore.constraint is not None
+            and rankingScore.constraint != constraint
+        ):
+            raise ValueError(
+                f"The constraint ({constraint}) is different from the one of the ranking "
+                f"score ({rankingScore.constraint})."
+            )
+
+        # Let us write R = 1 - U / T with
+        #    U = ifp PFP + ifn PFN
+        #    T = itn PTN + ifp PFP + ifn PFN + itp PTP
+        # and let U0 and T0 be the values of U and T after the operation "noskill". We have
+        #    X = 1 - (1-R) / (1-R0) = 1 - ( U T0 ) / ( T U0 )
+        #
+        # When the ranking score is canonical, itn - ifp = ifn - itp, and so
+        #    T = itn priorNeg + itp priorPos + (ifp-itn) (PFP-PFN)
+        # As PFP - PFN = ratePos - priorPos, T depends only on the priors and rates, that are not
+        # affected by "noskill". Therefore, T0 = T and X = 1 - U / U0 with
+        #    U0 = ifp priorNeg ratePos + ifn priorPos rateNeg
+        #
+        # For fixed priors, U0 is an affine function of the performance. We look for m and I such
+        # that U0 = E_P[I] / m, I(fp) = ifp, and I(fn) = ifn, because we then have
+        #    X = 1 - m U / E_P[I] = 1 - m (1-R_I) = m R_I + (1-m)
+        # Adding to U0 the null term L [ priorPos (PTN+PFP) - priorNeg (PFN+PTP) ], where L is
+        # arbitrary, and identifying the coefficients of PTN, PFP, PFN, and PTP gives
+        #    I(tn) = m ( ifn priorPos + L priorPos )
+        #    ifp   = m ( ifp priorNeg + L priorPos )
+        #    ifn   = m ( ifn priorPos - L priorNeg )
+        #    I(tp) = m ( ifp priorNeg - L priorNeg )
+        # The solution is, with d = priorNeg^2 ifp + priorPos^2 ifn,
+        #    m = ( priorNeg ifp + priorPos ifn ) / d
+        #    I(tn) = priorPos^2 ifn (ifp+ifn) / d
+        #    I(tp) = priorNeg^2 ifp (ifp+ifn) / d
+        # In the code, the importance is multiplied by d.
+        #
+        # For fixed prediction rates, swapping the ground-truth and predicted classes brings us
+        # back to the previous case, with ifp and ifn swapped.
+        ifp = rankingScore.importance.ifp
+        ifn = rankingScore.importance.ifn
+        # Only the ratio between ifp and ifn matters.
+        ifp, ifn = ifp / (ifp + ifn), ifn / (ifp + ifn)
+        if priorPos is not None:
+            i_neg, i_pos = ifp, ifn
+        else:
+            i_neg, i_pos = ifn, ifp
+        d = neg * neg * i_neg + pos * pos * i_pos
+        importance = Importance(
+            itn=pos * pos * i_pos, ifp=d * ifp, ifn=d * ifn, itp=neg * neg * i_neg
+        )
+        return TransformedRankingScore(
+            RankingScore(importance),
+            LinearTransformation(m=(neg * i_neg + pos * i_pos) / d, p=-neg * pos / d),
+            constraint=constraint,
+            name=f"Cohen-corrected {rankingScore.name}",
+        )
+
+    @staticmethod
+    def getCohenKappa(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Cohen's :math:`\kappa` statistic.
+
+        Classical formula:
+
+        .. math::
+            \kappa = \frac{ A - A_0 }{ 1 - A_0 } \text{ with } A_0 = \pi_- \tau_- + \pi_+ \tau_+
+
+        where :math:`A` is the accuracy.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            X = \frac{ 1 }{ \pi_-^2 + \pi_+^2 } \, R_I - \frac{ 2 \pi_- \pi_+ }{ \pi_-^2 + \pi_+^2 } \text{ with }
+            \begin{cases}
+                I(tn) = 2 \pi_+^2 \\
+                I(fp) = \pi_-^2 + \pi_+^2 \\
+                I(fn) = \pi_-^2 + \pi_+^2 \\
+                I(tp) = 2 \pi_-^2
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`:
+
+        .. math::
+            X = \frac{ 1 }{ \tau_-^2 + \tau_+^2 } \, R_I - \frac{ 2 \tau_- \tau_+ }{ \tau_-^2 + \tau_+^2 } \text{ with }
+            \begin{cases}
+                I(tn) = 2 \tau_+^2 \\
+                I(fp) = \tau_-^2 + \tau_+^2 \\
+                I(fn) = \tau_-^2 + \tau_+^2 \\
+                I(tp) = 2 \tau_-^2
+            \end{cases}
+
+        This is the particular case of :meth:`getCohenCorrected` for the accuracy.
+
+        Reference: :cite:t:`Cohen1960ACoefficient`.
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getCohenCorrected(
+            RankingScore.getAccuracy(), priorPos=priorPos, ratePos=ratePos
+        )
+        score.rename("Cohen's kappa", "Cohen", r"$\kappa$")
+        return score
+
+    @staticmethod
+    def getHeidkeSkillScore(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        """
+        Heidke Skill Score. Synonym of :meth:`getCohenKappa`, where the formulas are given.
+
+        See :cite:t:`Canbek2017Binary,Wilks2020Statistical`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getCohenKappa(
+            priorPos=priorPos, ratePos=ratePos
+        )
+        score.rename("Heidke Skill Score", "HSS")
+        return score
+
+    @staticmethod
+    def getEquitableThreatScore(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        r"""
+        Equitable Threat Score (ETS).
+
+        Classical formula:
+
+        .. math::
+            ETS = \frac{ P(\{tp\}) - \pi_+ \tau_+ }{ P(\{fp\}) + P(\{fn\}) + P(\{tp\}) - \pi_+ \tau_+ } = \frac{ \kappa }{ 2 - \kappa }
+
+        where :math:`\kappa` is Cohen's kappa.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            X = \frac{ 1 }{ 1 - \pi_- \pi_+ } \, R_I - \frac{ \pi_- \pi_+ }{ 1 - \pi_- \pi_+ } \text{ with }
+            \begin{cases}
+                I(tn) = \pi_+^2 \\
+                I(fp) = 1 - \pi_- \pi_+ \\
+                I(fn) = 1 - \pi_- \pi_+ \\
+                I(tp) = \pi_-^2
+            \end{cases}
+
+        For fixed prediction rates :math:`(\tau_-,\tau_+)`:
+
+        .. math::
+            X = \frac{ 1 }{ 1 - \tau_- \tau_+ } \, R_I - \frac{ \tau_- \tau_+ }{ 1 - \tau_- \tau_+ } \text{ with }
+            \begin{cases}
+                I(tn) = \tau_+^2 \\
+                I(fp) = 1 - \tau_- \tau_+ \\
+                I(fn) = 1 - \tau_- \tau_+ \\
+                I(tp) = \tau_-^2
+            \end{cases}
+
+        The ranking score is not the one of :meth:`getCohenKappa`, although both induce the same
+        performance ordering.
+
+        See :cite:t:`Hogan2010Equitability`.
+
+        Args:
+            priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+                Defaults to None.
+            ratePos (float | None): The prediction rate for the positive class,
+                :math:`\tau_+\in(0,1)`. Defaults to None.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
+        # For fixed priors, the numerator is
+        #    N = PTP - priorPos ratePos = PTN PTP - PFP PFN
+        #      = priorPos PTN + priorNeg PTP - priorNeg priorPos
+        # and the denominator is N + PFP + PFN. With u = 1 - priorNeg priorPos, and using
+        # PFP + PFN = 1 - PTN - PTP, 1 - priorNeg = priorPos, and 1 - priorPos = priorNeg:
+        #    N + PFP + PFN = u - priorNeg PTN - priorPos PTP
+        #                  = priorPos^2 PTN + u PFP + u PFN + priorNeg^2 PTP
+        # as u - priorNeg = priorPos^2 and u - priorPos = priorNeg^2. This is E_P[I]. So,
+        #    ETS = 1 - (PFP+PFN) / E_P[I] = 1 - (1-R_I) / u = (1/u) R_I + (1-1/u)
+        # The expressions are the same for fixed prediction rates, by symmetry.
+        u = 1.0 - neg * pos
+        importance = Importance(itn=pos * pos, ifp=u, ifn=u, itp=neg * neg)
+        return TransformedRankingScore(
+            RankingScore(importance),
+            LinearTransformation(m=1.0 / u, p=-neg * pos / u),
+            constraint=constraint,
+            name="Equitable Threat Score",
+            abbreviation="ETS",
+        )
+
+    @staticmethod
+    def getGilbertSkillScore(
+        *, priorPos: float | None = None, ratePos: float | None = None
+    ) -> "TransformedRankingScore":
+        """
+        Gilbert Skill Score. Synonym of :meth:`getEquitableThreatScore`, where the formulas are given.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint.
+        """
+        score = TransformedRankingScore.getEquitableThreatScore(
+            priorPos=priorPos, ratePos=ratePos
+        )
+        score.rename("Gilbert Skill Score", "GSS")
+        return score

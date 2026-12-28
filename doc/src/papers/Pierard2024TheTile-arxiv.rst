@@ -261,7 +261,8 @@ name, in :class:`~sorbetto.ranking.RankingScore`.
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getAccuracy`
      - :math:`(\frac12,\frac12)`
    * - Bennett's :math:`S_B`
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getBennettS`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getBennettS`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getBennettS>`
      - :math:`(\frac12,\frac12)`
    * - Similarity coefficients :math:`S_\theta`
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getSimilarityCoefficientsS`
@@ -331,13 +332,16 @@ argument.
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getBalancedAccuracy`
      - :math:`(\pi_-,\pi_-)`
    * - Youden's :math:`J_Y`
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getYoudenJ`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getYoudenJ`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getYoudenJ>`
      - :math:`(\pi_-,\pi_-)`
    * - Determinant :math:`|\mathcal{C}|` of the confusion matrix
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getNormalizedConfusionMatrixDeterminant`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getNormalizedConfusionMatrixDeterminant`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getNormalizedConfusionMatrixDeterminant>`
      - :math:`(\pi_-,\pi_-)`
    * - Cohen's :math:`\kappa`
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenKappa`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenKappa`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getCohenKappa>`
      - :math:`(\frac{\pi_-^2}{\pi_-^2+\pi_+^2},\frac12)`
 
 The weighted accuracy, the balanced accuracy, SNPV, and SPPV are ranking scores when the
@@ -350,6 +354,9 @@ priors raises an error.
    Do not use these orderings to compute the *values* of the other scores. For
    Cohen's :math:`\kappa`, for example, the score stored in the ordering is a ranking
    score that only induces the same ordering as :math:`\kappa`.
+
+   These values are given by the methods of :class:`~sorbetto.ranking.TransformedRankingScore`, for
+   the scores that are linear transformations of ranking scores.
 
 **Characterizing scores and visualizing the robustness.** The rank correlations between
 any score and all the ranking scores are shown by a
@@ -412,8 +419,11 @@ No-skill performances (Sections 4.4 and A.5)
      - It gives the prior, or the prediction rate, of the curve that passes through each
        point.
    * - Cohen's correction for chance, applied to a ranking score
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenCorrected`
-     - Only the induced ordering, for fixed class priors.
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenCorrected`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getCohenCorrected>`
+     - The first gives the induced ordering, for fixed class priors. The second gives the
+       values, for fixed class priors or prediction rates. The ranking score must be
+       canonical, as in the paper.
    * - No-skill operation, in the definition of Cohen's :math:`\kappa`
      - :class:`~sorbetto.performance.OperationNoSkillCohen`
      -
@@ -454,8 +464,10 @@ Other concepts that are not implemented
 * **Some scores of Section 2.2.** The Bias Index, the G-measure (the geometric mean of TNR
   and TPR), ACP, and :math:`P_4` are not available. The last two induce orderings that are
   incompatible with the axioms of ranking (Section 3.2).
-* **The values of the scores that are not ranking scores**, such as Cohen's
-  :math:`\kappa` or the likelihood ratios. Only their orderings are available.
+* **The values of the likelihood ratios.** Only their orderings are available. The other
+  scores that are not ranking scores but induce the same ordering as one of them, such as
+  Cohen's :math:`\kappa`, are available in
+  :class:`~sorbetto.ranking.TransformedRankingScore`.
 
 
 Differences between the paper and the library

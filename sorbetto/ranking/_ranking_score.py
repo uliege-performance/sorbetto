@@ -35,6 +35,37 @@ from sorbetto.performance._finite_set_of_two_class_classification_performances i
 )
 
 
+def _getMessageConstraintNotSatisfied(
+    score_name: str,
+    constraint: Callable[[TwoClassClassificationPerformance], bool],
+    performance: TwoClassClassificationPerformance,
+) -> str:
+    if isinstance(constraint, ConstraintFixedClassPriors):
+        what = "prior of the positive class"
+        expected = constraint.getPriorPos()
+        actual = performance._prior_pos()
+        argument = "priorPos"
+    elif isinstance(constraint, ConstraintFixedPredictionRates):
+        what = "prediction rate for the positive class"
+        expected = constraint.getRatePos()
+        actual = performance._rate_pos()
+        argument = "ratePos"
+    else:
+        return (
+            f"The score '{score_name}' cannot be used on the performance "
+            f"{performance}, because this performance does not satisfy the "
+            f"constraint of the score ({constraint})."
+        )
+    # The values are not rounded, because the difference between them can be small.
+    return (
+        f"The score '{score_name}' was built for a {what} equal to {expected}, but "
+        f"the performance '{performance.name}' has a {what} equal to {actual}. "
+        f"Build the score with {argument}={actual} to use it on this performance. "
+        f"Note that performances with different values of the {what} cannot be "
+        f"compared with this score."
+    )
+
+
 class RankingScore(AbstractScore):
     r"""
     Implementation of the family of scores named *ranking scores* (:math:`R_I`),
@@ -584,35 +615,6 @@ class RankingScore(AbstractScore):
             with np.errstate(invalid="ignore"):
                 return satisfying / (satisfying + unsatisfying)
 
-    def _getMessageConstraintNotSatisfied(
-        self, performance: TwoClassClassificationPerformance
-    ) -> str:
-        constraint = self._constraint
-        if isinstance(constraint, ConstraintFixedClassPriors):
-            what = "prior of the positive class"
-            expected = constraint.getPriorPos()
-            actual = performance._prior_pos()
-            argument = "priorPos"
-        elif isinstance(constraint, ConstraintFixedPredictionRates):
-            what = "prediction rate for the positive class"
-            expected = constraint.getRatePos()
-            actual = performance._rate_pos()
-            argument = "ratePos"
-        else:
-            return (
-                f"The score '{self.name}' cannot be used on the performance "
-                f"{performance}, because this performance does not satisfy the "
-                f"constraint of the score ({constraint})."
-            )
-        # The values are not rounded, because the difference between them can be small.
-        return (
-            f"The score '{self.name}' was built for a {what} equal to {expected}, but "
-            f"the performance '{performance.name}' has a {what} equal to {actual}. "
-            f"Build the score with {argument}={actual} to use it on this performance. "
-            f"Note that performances with different values of the {what} cannot be "
-            f"compared with this score."
-        )
-
     def __call__(self, performance: TwoClassClassificationPerformance) -> float:
         """
         Computes the value taken by this ranking score for a performance.
@@ -628,7 +630,11 @@ class RankingScore(AbstractScore):
             float: The value of the score, or NaN when it is undefined.
         """
         if self._constraint is not None and not self._constraint(performance):
-            raise ValueError(self._getMessageConstraintNotSatisfied(performance))
+            raise ValueError(
+                _getMessageConstraintNotSatisfied(
+                    self.name, self._constraint, performance
+                )
+            )
         return cast(
             float,
             RankingScore._compute(

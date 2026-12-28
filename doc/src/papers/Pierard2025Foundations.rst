@@ -306,16 +306,20 @@ methods take the prior of the positive class as argument.
      - :meth:`RankingScore.getBalancedAccuracy <sorbetto.ranking.RankingScore.getBalancedAccuracy>`,
        :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getBalancedAccuracy`
    * - Cohen's :math:`\kappa`
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenKappa`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getCohenKappa`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getCohenKappa>`
    * - Informedness, Youden's :math:`J_Y`
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getInformedness`,
-       :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getYoudenJ`
+       :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getYoudenJ`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getYoudenJ>`
    * - Positive Likelihood Ratio (PLR)
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getPositiveLikelihoodRatio`
    * - Probability of True Negative (PTN)
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getProbabilityTrueNegative`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getProbabilityTrueNegative`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getProbabilityTrueNegative>`
    * - Probability of True Positive (PTP)
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getProbabilityTruePositive`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getProbabilityTruePositive`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getProbabilityTruePositive>`
 
 .. warning::
 
@@ -323,11 +327,15 @@ methods take the prior of the positive class as argument.
    :math:`\kappa`, for example, the score stored in the ordering is a ranking score that
    only induces the same ordering as :math:`\kappa`.
 
+   These values are given by the methods of :class:`~sorbetto.ranking.TransformedRankingScore`, for
+   the scores that are linear transformations of ranking scores.
+
 **Other scores** (in black in Table 1). They are unsuitable to rank, even when the class
 priors are fixed, and most of them are not available in Sorbetto. However:
 
 * The error rate, FDR, FNR, FOR, and FPR are the complements of the accuracy, PPV, TPR,
-  NPV, and TNR, respectively. Use these instead.
+  NPV, and TNR, respectively. Use these instead to rank. The values of the complements
+  are available in :class:`~sorbetto.ranking.TransformedRankingScore`.
 * The Negative Likelihood Ratio (NLR) is better when it is lower. The method
   :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getNegativeLikelihoodRatioComplement`
   gives the reversed ordering, for fixed class priors.
