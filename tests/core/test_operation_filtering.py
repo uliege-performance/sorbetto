@@ -92,5 +92,7 @@ def test_no_import_cycle(module_name: str):
         "from sorbetto.importance import Importance\n"
         "from sorbetto.performance import OperationFiltering\n"
         "OperationFiltering(Importance(1, 1, 1, 1))\n"
+        "from sorbetto.performance import OperationClassPriorsShift\n"
+        "OperationClassPriorsShift(0.5, 0.2)\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)

@@ -11,6 +11,7 @@ from ._constraint_linear_on_two_class_classification_performance import (
 from ._finite_set_of_two_class_classification_performances import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
+from ._operation_class_priors_shift import OperationClassPriorsShift
 from ._operation_filtering import OperationFiltering
 from ._performance_ordering_induced_by_one_score import (
     PerformanceOrderingInducedByOneScore,
@@ -24,6 +25,7 @@ __all__ = [
     "ConstraintFixedPredictionRates",
     "ConstraintLinearOnTwoClassClassificationPerformance",
     "FiniteSetOfTwoClassClassificationPerformances",
+    "OperationClassPriorsShift",
     "OperationFiltering",
     "PerformanceOrderingInducedByOneScore",
     "TwoClassClassificationPerformance",

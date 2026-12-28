@@ -129,8 +129,9 @@ Definition and properties (Sections 3.1 and 3.2)
      - With the same conditions on the importance: :math:`I(tn)+I(tp)\ne0` and
        :math:`I(fp)+I(fn)\ne0`.
    * - Property 1: composition with a target/prior shift
-     - Not implemented
-     - Its effect on the Tile can be shown, see Section 4.1 below.
+     - :class:`~sorbetto.performance.OperationClassPriorsShift`
+     - It applies the shift to a performance. The ranking score :math:`R_{I'}` is not
+       computed.
    * - Property 2: insensitivity of the ordering to some scalings of the importance
      - :meth:`AbstractParameterization.locateRankingScore <sorbetto.parameterization.AbstractParameterization.locateRankingScore>`
      - All the ranking scores that induce the same ordering are placed at the same
@@ -218,9 +219,10 @@ Canonical ranking scores on the Tile (Sections 4.1 and A.2)
      - Not implemented
      -
    * - Target/prior shift (Lemma 5), shown as a grid (Section A.2.2)
-     - :class:`~sorbetto.annotation.AnnotationGridShiftClassPriors`
-     - For the grid of the paper, the old prior is ``0.5``. The shift itself is not
-       implemented.
+     - :class:`~sorbetto.performance.OperationClassPriorsShift`,
+       :class:`~sorbetto.annotation.AnnotationGridShiftClassPriors`
+     - The first applies the shift to a performance, the second draws the grid. For the
+       grid of the paper, the old prior is ``0.5``.
 
 Performance orderings on the Tile (Sections 4.2 and A.3)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

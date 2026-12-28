@@ -354,7 +354,7 @@ Rank correlations (Sections 5.2, A.4.2, and A.7.2)
      - With ``grid_size=32``, one gets 6,545 performances. The paper uses about 6,550.
    * - Performances regularly placed, for fixed class priors
      - :meth:`UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors.sampleOnRegularGrid <sorbetto.performance_distribution.UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors.sampleOnRegularGrid>`
-     - With ``grid_size=81``, one gets 6,561 performances.
+     - With ``gridSize=81``, one gets 6,561 performances.
    * - Optimization to find :math:`\tau_{min}` and :math:`\tau_{max}` (Section A.7.2)
      - :meth:`CorrelationTile.minimize <sorbetto.tile.CorrelationTile.minimize>`,
        :meth:`CorrelationTile.maximize <sorbetto.tile.CorrelationTile.maximize>`
