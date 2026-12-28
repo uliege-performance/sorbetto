@@ -5,6 +5,10 @@ from typing import TYPE_CHECKING
 
 from ._abstract_operation_on_two_class_classification_performances import (
     AbstractOperationOnTwoClassClassificationPerformances,
+    PerformanceOrFiniteSet,
+)
+from ._finite_set_of_two_class_classification_performances import (
+    FiniteSetOfTwoClassClassificationPerformances,
 )
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
@@ -91,26 +95,32 @@ class OperationFiltering(AbstractOperationOnTwoClassClassificationPerformances):
         """
         return self._importance
 
-    def __call__(
-        self, performance: TwoClassClassificationPerformance
-    ) -> TwoClassClassificationPerformance:
+    def __call__(self, performance: PerformanceOrFiniteSet) -> PerformanceOrFiniteSet:
         """
-        Applies the filtering operation to a performance.
+        Applies the filtering operation to a performance, or to all the performances of a
+        finite set.
 
         Args:
-            performance (TwoClassClassificationPerformance): The performance, :math:`P`.
+            performance (TwoClassClassificationPerformance | FiniteSetOfTwoClassClassificationPerformances):
+                The performance, :math:`P`, or the finite set of performances.
 
         Raises:
-            TypeError: if `performance` is not a TwoClassClassificationPerformance.
+            TypeError: if `performance` is neither a TwoClassClassificationPerformance nor
+                a FiniteSetOfTwoClassClassificationPerformances.
             ValueError: if the operation is undefined for this performance, that is if
-                :math:`E_P[I]=0`.
+                :math:`E_P[I]=0`, or for at least one performance of the set.
 
         Returns:
-            TwoClassClassificationPerformance: The new performance, :math:`filter_I(P)`.
+            TwoClassClassificationPerformance | FiniteSetOfTwoClassClassificationPerformances:
+                The new performance, :math:`filter_I(P)`, or the finite set of the new
+                performances, in the same order.
         """
+        if isinstance(performance, FiniteSetOfTwoClassClassificationPerformances):
+            return self._applyToFiniteSet(performance, "filtered")
         if not isinstance(performance, TwoClassClassificationPerformance):
             raise TypeError(
-                "performance must be an instance of TwoClassClassificationPerformance, "
+                "performance must be an instance of TwoClassClassificationPerformance or "
+                "FiniteSetOfTwoClassClassificationPerformances, "
                 f"got {type(performance)}"
             )
 

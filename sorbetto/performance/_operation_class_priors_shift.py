@@ -1,7 +1,13 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from ._abstract_operation_on_two_class_classification_performances import (
+    PerformanceOrFiniteSet,
+)
 from ._constraint_fixed_class_priors import ConstraintFixedClassPriors
+from ._finite_set_of_two_class_classification_performances import (
+    FiniteSetOfTwoClassClassificationPerformances,
+)
 from ._operation_filtering import OperationFiltering
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
@@ -149,28 +155,34 @@ class OperationClassPriorsShift(OperationFiltering):
         """
         return self._strict
 
-    def __call__(
-        self, performance: TwoClassClassificationPerformance
-    ) -> TwoClassClassificationPerformance:
+    def __call__(self, performance: PerformanceOrFiniteSet) -> PerformanceOrFiniteSet:
         r"""
-        Applies the class priors shift to a performance.
+        Applies the class priors shift to a performance, or to all the performances of a
+        finite set.
 
         Args:
-            performance (TwoClassClassificationPerformance): The performance, :math:`P`.
-                If the operation is strict, its class priors must be the ones given to the
-                constructor, :math:`(\pi_-,\pi_+)`.
+            performance (TwoClassClassificationPerformance | FiniteSetOfTwoClassClassificationPerformances):
+                The performance, :math:`P`, or the finite set of performances.
+                If the operation is strict, the class priors of all performances must be
+                the ones given to the constructor, :math:`(\pi_-,\pi_+)`.
 
         Raises:
-            TypeError: if `performance` is not a TwoClassClassificationPerformance.
-            ValueError: if the operation is strict and the performance does not have the
-                expected class priors.
+            TypeError: if `performance` is neither a TwoClassClassificationPerformance nor
+                a FiniteSetOfTwoClassClassificationPerformances.
+            ValueError: if the operation is strict and the performance, or at least one
+                performance of the set, does not have the expected class priors.
 
         Returns:
-            TwoClassClassificationPerformance: The new performance, :math:`P'`.
+            TwoClassClassificationPerformance | FiniteSetOfTwoClassClassificationPerformances:
+                The new performance, :math:`P'`, or the finite set of the new
+                performances, in the same order.
         """
+        if isinstance(performance, FiniteSetOfTwoClassClassificationPerformances):
+            return self._applyToFiniteSet(performance, "shifted")
         if not isinstance(performance, TwoClassClassificationPerformance):
             raise TypeError(
-                "performance must be an instance of TwoClassClassificationPerformance, "
+                "performance must be an instance of TwoClassClassificationPerformance or "
+                "FiniteSetOfTwoClassClassificationPerformances, "
                 f"got {type(performance)}"
             )
 
