@@ -3,7 +3,7 @@
 
 import math
 from collections.abc import Callable
-from typing import cast, overload
+from typing import TYPE_CHECKING, cast, overload
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,6 +22,7 @@ from sorbetto.importance import Importance
 from sorbetto.importance._importance import _parse_importance
 from sorbetto.math import LinearFractionalTransformationTwoVariables
 from sorbetto.performance import (
+    AbstractOperationOnTwoClassClassificationPerformances,
     AbstractScore,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -33,6 +34,9 @@ from sorbetto.performance import (
 from sorbetto.performance._finite_set_of_two_class_classification_performances import (
     _parse_performance,
 )
+
+if TYPE_CHECKING:
+    from ._transformed_ranking_score import TransformedRankingScore
 
 
 def _getMessageConstraintNotSatisfied(
@@ -647,6 +651,67 @@ class RankingScore(AbstractScore):
                 pfn=performance.pfn,
                 ptp=performance.ptp,
             ),
+        )
+
+    def composeWithOperation(
+        self,
+        operation: AbstractOperationOnTwoClassClassificationPerformances,
+        name: str | None = None,
+    ) -> "RankingScore | TransformedRankingScore":
+        r"""
+        Computes the score :math:`R_I \circ operation`, that is the score whose value for a
+        performance :math:`P` is :math:`R_I(operation(P))`.
+
+        * For a filtering, including the class priors shift and the prediction rates shift,
+          the result is always a ranking score, :math:`R_{I'}`. With the filtering based on
+          the importance :math:`J`, we have :math:`I'(\omega)=I(\omega)J(\omega)`.
+        * For a linear operation, the result is, when it exists, :math:`m R_{I'} + p`. It is a
+          ranking score when :math:`m=1` and :math:`p=0`, for example when the ground-truth
+          and predicted classes are swapped. Otherwise, it is a
+          :class:`sorbetto.ranking.TransformedRankingScore`. For example, when the predicted
+          class is changed, the result is :math:`1-R_{I'}`.
+
+        When the result is a ranking score, the position of the ordering that it induces on the
+        Tile is given by
+        :meth:`sorbetto.parameterization.AbstractParameterization.locateRankingScore`.
+
+        **Constraint.** The result has a constraint if this score has one, as it must be
+        satisfied after the operation, or if the operation is a strict shift. The values of the
+        result are NaN when the operation is undefined for another reason.
+
+        See :cite:t:`Pierard2024TheTile-arxiv`, Property 1 and Lemmas 1 to 5.
+
+        Args:
+            operation (AbstractOperationOnTwoClassClassificationPerformances): The operation,
+                that is applied to the performance before the score.
+            name (str | None, optional): The name of the result. Defaults to None, in which
+                case it is built from the names of the score and of the operation.
+
+        Raises:
+            TypeError: if `operation` is not an operation on performances.
+            NotImplementedError: if the operation is neither linear nor a filtering. This is
+                the case of the no-skill operations.
+            ValueError: if the result is not a transformation of a ranking score, or if the
+                constraint of this score is never satisfied after the operation. A constraint
+                is not used to find a solution: the result must be a transformation of a
+                ranking score for all performances, not only for those satisfying it.
+
+        Returns:
+            RankingScore | TransformedRankingScore: The score :math:`R_I \circ operation`.
+        """
+        # Imported here to avoid a cycle.
+        from ._composition_with_operation import composeRankingScoreWithOperation
+        from ._transformed_ranking_score import TransformedRankingScore
+
+        importance, linear, constraint = composeRankingScoreWithOperation(
+            self._importance, self._constraint, operation
+        )
+        if name is None:
+            name = f"{self.name} after {operation.name}"
+        if linear is None:
+            return RankingScore(importance, constraint, name=name)
+        return TransformedRankingScore(
+            RankingScore(importance, constraint), linear, name=name
         )
 
     @staticmethod

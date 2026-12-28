@@ -129,9 +129,10 @@ Definition and properties (Sections 3.1 and 3.2)
      - With the same conditions on the importance: :math:`I(tn)+I(tp)\ne0` and
        :math:`I(fp)+I(fn)\ne0`.
    * - Property 1: composition with a target/prior shift
-     - :class:`~sorbetto.performance.OperationClassPriorsShift`
-     - It applies the shift to a performance. The ranking score :math:`R_{I'}` is not
-       computed. See :ref:`below <tile-not-implemented>`.
+     - :meth:`RankingScore.composeWithOperation <sorbetto.ranking.RankingScore.composeWithOperation>`,
+       :class:`~sorbetto.performance.OperationClassPriorsShift`
+     - The first gives the ranking score :math:`R_{I'}`, the second applies the shift to a
+       performance.
    * - Property 2: insensitivity of the ordering to some scalings of the importance
      - :meth:`AbstractParameterization.locateRankingScore <sorbetto.parameterization.AbstractParameterization.locateRankingScore>`
      - All the ranking scores that induce the same ordering are placed at the same
@@ -227,6 +228,12 @@ Canonical ranking scores on the Tile (Sections 4.1 and A.2)
        :class:`~sorbetto.annotation.AnnotationGridShiftClassPriors`
      - The first applies the shift to a performance, the second draws the grid. For the
        grid of the paper, the old prior is ``0.5``.
+
+For all these operations, the composition :math:`R_I \circ operation` is given by
+:meth:`RankingScore.composeWithOperation <sorbetto.ranking.RankingScore.composeWithOperation>`.
+The result is :math:`R_{I'}`, or :math:`1-R_{I'}` when either the predicted class or the
+ground-truth class is changed. The position of :math:`R_{I'}` on the Tile is given by
+:meth:`~sorbetto.parameterization.AbstractParameterization.locateRankingScore`.
 
 Performance orderings on the Tile (Sections 4.2 and A.3)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -461,8 +468,6 @@ parameterization. When a class prior or a prediction rate is zero, the conventio
    axiom of :cite:t:`Pierard2025Foundations`.
 
 
-.. _tile-not-implemented:
-
 Other concepts that are not implemented
 ---------------------------------------
 
@@ -473,9 +478,6 @@ Other concepts that are not implemented
   unconditional scores :math:`X^U_E` and the conditional scores :math:`X^C_{E_1|E_2}`,
   parameterized by any events. Many of them have their own method, but the class priors and
   the prediction rates are not available as scores.
-* **The composition of a ranking score with an operation (Property 1 and Lemmas 1 to 5).**
-  The operations can be applied to performances, but no method gives the ranking score, or
-  the new position on the Tile, that results from the composition.
 
 
 Differences between the paper and the library

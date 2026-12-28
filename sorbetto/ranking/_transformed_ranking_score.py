@@ -11,12 +11,17 @@ from sorbetto.math import (
     LinearTransformation,
 )
 from sorbetto.performance import (
+    AbstractOperationOnTwoClassClassificationPerformances,
     AbstractScore,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     TwoClassClassificationPerformance,
 )
 
+from ._composition_with_operation import (
+    composeRankingScoreWithOperation,
+    composeWithLinearTransformation,
+)
 from ._ranking_score import RankingScore, _getMessageConstraintNotSatisfied
 
 
@@ -264,6 +269,47 @@ class TransformedRankingScore(AbstractScore):
                 )
             )
         return self._transform(self._rankingScore(performance))
+
+    def composeWithOperation(
+        self,
+        operation: AbstractOperationOnTwoClassClassificationPerformances,
+        name: str | None = None,
+    ) -> "TransformedRankingScore":
+        r"""
+        Computes the score :math:`X \circ operation`, that is the score whose value for a
+        performance :math:`P` is :math:`X(operation(P))`. As :math:`X = f \circ R_I`, we have
+        :math:`X \circ operation = f \circ ( R_I \circ operation )`.
+
+        See :meth:`sorbetto.ranking.RankingScore.composeWithOperation` for the supported
+        operations and for the constraint of the result.
+
+        Args:
+            operation (AbstractOperationOnTwoClassClassificationPerformances): The operation,
+                that is applied to the performance before the score.
+            name (str | None, optional): The name of the result. Defaults to None, in which
+                case it is built from the names of the score and of the operation.
+
+        Raises:
+            TypeError: if `operation` is not an operation on performances.
+            NotImplementedError: if the operation is neither linear nor a filtering.
+            ValueError: if the result is not a transformation of a ranking score, or if the
+                constraint of this score is never satisfied after the operation.
+
+        Returns:
+            TransformedRankingScore: The score :math:`X \circ operation`.
+        """
+        # The constraint of this score includes the one of the ranking score.
+        importance, linear, constraint = composeRankingScoreWithOperation(
+            self._rankingScore.importance, self._constraint, operation
+        )
+        transformation = self._transformation
+        if linear is not None:
+            transformation = composeWithLinearTransformation(transformation, linear)
+        if name is None:
+            name = f"{self.name} after {operation.name}"
+        return TransformedRankingScore(
+            RankingScore(importance, constraint), transformation, name=name
+        )
 
     def __str__(self) -> str:
         return (
