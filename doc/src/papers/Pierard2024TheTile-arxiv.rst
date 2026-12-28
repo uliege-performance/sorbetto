@@ -467,5 +467,7 @@ Differences between the paper and the library
 * **Prediction rates.** The paper places orderings on the Tile for fixed class priors.
   Sorbetto also does it for fixed prediction rates, for example with
   :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getMarkedness`.
+  Likewise, the counterpart of the target/prior shift is
+  :class:`~sorbetto.performance.OperationPredictionRatesShift`.
 * **Likelihood ratios.** The orderings induced by NLR and PLR are correct only when the
   class priors are fixed, but Sorbetto does not check it when they are used.

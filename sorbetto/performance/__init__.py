@@ -13,6 +13,7 @@ from ._finite_set_of_two_class_classification_performances import (
 )
 from ._operation_class_priors_shift import OperationClassPriorsShift
 from ._operation_filtering import OperationFiltering
+from ._operation_prediction_rates_shift import OperationPredictionRatesShift
 from ._performance_ordering_induced_by_one_score import (
     PerformanceOrderingInducedByOneScore,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "FiniteSetOfTwoClassClassificationPerformances",
     "OperationClassPriorsShift",
     "OperationFiltering",
+    "OperationPredictionRatesShift",
     "PerformanceOrderingInducedByOneScore",
     "TwoClassClassificationPerformance",
 ]
