@@ -131,7 +131,7 @@ Definition and properties (Sections 3.1 and 3.2)
    * - Property 1: composition with a target/prior shift
      - :class:`~sorbetto.performance.OperationClassPriorsShift`
      - It applies the shift to a performance. The ranking score :math:`R_{I'}` is not
-       computed.
+       computed. See :ref:`below <tile-not-implemented>`.
    * - Property 2: insensitivity of the ordering to some scalings of the importance
      - :meth:`AbstractParameterization.locateRankingScore <sorbetto.parameterization.AbstractParameterization.locateRankingScore>`
      - All the ranking scores that induce the same ordering are placed at the same
@@ -317,13 +317,15 @@ argument.
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getStandardizedNegativePredictiveValue`
      - :math:`(0,1)`
    * - NLR (dual order)
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getNegativeLikelihoodRatioComplement`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getNegativeLikelihoodRatioComplement`,
+       :meth:`values of NLR <sorbetto.ranking.TransformedRankingScore.getNegativeLikelihoodRatio>`
      - :math:`(0,1)`
    * - Standardized PPV (SPPV)
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getStandardizedPositivePredictiveValue`
      - :math:`(1,0)`
    * - PLR
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getPositiveLikelihoodRatio`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getPositiveLikelihoodRatio`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getPositiveLikelihoodRatio>`
      - :math:`(1,0)`
    * - Weighted accuracy, with the weights :math:`(\lambda_-,\lambda_+)`
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getWeightedAccuracy`
@@ -356,7 +358,7 @@ priors raises an error.
    score that only induces the same ordering as :math:`\kappa`.
 
    These values are given by the methods of :class:`~sorbetto.ranking.TransformedRankingScore`, for
-   the scores that are linear transformations of ranking scores.
+   the scores that are linear, or linear fractional, transformations of ranking scores.
 
 **Characterizing scores and visualizing the robustness.** The rank correlations between
 any score and all the ranking scores are shown by a
@@ -390,7 +392,8 @@ Rankings on the Tile (Sections 4.3 and A.4)
      - Only an approximation:
        :meth:`~sorbetto.tile.SymbolicTile.getCanonicalImportancesForContours`
      - A method of the Entity Tiles. The precision is limited by the resolution of the
-       Tile.
+       Tile. The algorithm of the paper is used only internally, by
+       :class:`~sorbetto.annotation.AnnotationNegativeSkillZonesFixedClassPriors`.
 
 No-skill performances (Sections 4.4 and A.5)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -458,16 +461,21 @@ parameterization. When a class prior or a prediction rate is zero, the conventio
    axiom of :cite:t:`Pierard2025Foundations`.
 
 
+.. _tile-not-implemented:
+
 Other concepts that are not implemented
 ---------------------------------------
 
 * **Some scores of Section 2.2.** The Bias Index, the G-measure (the geometric mean of TNR
   and TPR), ACP, and :math:`P_4` are not available. The last two induce orderings that are
   incompatible with the axioms of ranking (Section 3.2).
-* **The values of the likelihood ratios.** Only their orderings are available. The other
-  scores that are not ranking scores but induce the same ordering as one of them, such as
-  Cohen's :math:`\kappa`, are available in
-  :class:`~sorbetto.ranking.TransformedRankingScore`.
+* **The probabilistic scores in general (Section 2.2).** There is no class for the
+  unconditional scores :math:`X^U_E` and the conditional scores :math:`X^C_{E_1|E_2}`,
+  parameterized by any events. Many of them have their own method, but the class priors and
+  the prediction rates are not available as scores.
+* **The composition of a ranking score with an operation (Property 1 and Lemmas 1 to 5).**
+  The operations can be applied to performances, but no method gives the ranking score, or
+  the new position on the Tile, that results from the composition.
 
 
 Differences between the paper and the library

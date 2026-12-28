@@ -5,7 +5,11 @@ import math
 from collections.abc import Callable
 
 from sorbetto.importance import Importance
-from sorbetto.math import AbstractFunction, LinearTransformation
+from sorbetto.math import (
+    AbstractFunction,
+    LinearFractionalTransformation,
+    LinearTransformation,
+)
 from sorbetto.performance import (
     AbstractScore,
     ConstraintFixedClassPriors,
@@ -73,8 +77,10 @@ class TransformedRankingScore(AbstractScore):
       determinant of the normalized confusion matrix, Cohen's :math:`\kappa` and its
       generalization to the canonical ranking scores, and the equitable threat score.
 
-    The likelihood ratios and the relative risk are not in this list, because they are not
-    bounded, contrary to all linear transformations of ranking scores. In all formulas,
+    There is also a static method for the likelihood ratios, NLR and PLR, for fixed class
+    priors. They are linear fractional transformations of ranking scores. They cannot be linear
+    ones, because they are not bounded, contrary to all linear transformations of ranking
+    scores. In all formulas,
     :math:`\pi_-` and :math:`\pi_+` are the class priors, and :math:`\tau_-` and
     :math:`\tau_+` are the prediction rates.
     """
@@ -592,6 +598,96 @@ class TransformedRankingScore(AbstractScore):
         score = TransformedRankingScore.getYoudenJ(priorPos)
         score.rename("Informedness", "INFO")
         return score
+
+    @staticmethod
+    def getNegativeLikelihoodRatio(priorPos: float) -> "TransformedRankingScore":
+        r"""
+        Negative Likelihood Ratio (NLR).
+
+        Classical formula:
+
+        .. math::
+            NLR = \frac{ FNR }{ TNR } = \frac{ 1 - TPR }{ TNR }
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`NPV`:
+
+        .. math::
+            X = \frac{ \pi_- }{ \pi_+ } \, \frac{ 1 - R_I }{ R_I } \text{ with }
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 0 \\
+                I(fn) = 1 \\
+                I(tp) = 0
+            \end{cases}
+
+        The lower, the better. The score is undefined (NaN) when :math:`TNR=0`. For this reason,
+        :meth:`inducesInversePerformanceOrdering` returns False, although the performance ordering
+        is the inverse of the one induced by :math:`NPV` for all performances with
+        :math:`TNR\ne0`.
+
+        References: :cite:t:`Gardner2006Receiver-operating,Glas2003TheDiagnosticOddsRatio,Powers2020Evaluation-arxiv,Brown2006ROC`.
+        See :cite:t:`Pierard2024TheTile-arxiv`, Section A.3.5.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint of fixed class priors.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, None)
+        return TransformedRankingScore(
+            RankingScore.getNegativePredictiveValue(),
+            LinearFractionalTransformation(a=-neg / pos, b=neg / pos, c=1.0, d=0.0),
+            constraint=constraint,
+            name="Negative Likelihood Ratio",
+            abbreviation="NLR",
+        )
+
+    @staticmethod
+    def getPositiveLikelihoodRatio(priorPos: float) -> "TransformedRankingScore":
+        r"""
+        Positive Likelihood Ratio (PLR).
+
+        Classical formula:
+
+        .. math::
+            PLR = \frac{ TPR }{ FPR } = \frac{ TPR }{ 1 - TNR }
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`, in which case :math:`R_I` is :math:`PPV`:
+
+        .. math::
+            X = \frac{ \pi_- }{ \pi_+ } \, \frac{ R_I }{ 1 - R_I } \text{ with }
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 0 \\
+                I(tp) = 1
+            \end{cases}
+
+        The score is undefined (NaN) when :math:`FPR=0`, which includes the perfect performance.
+        For this reason, :meth:`inducesSamePerformanceOrdering` returns False, although the
+        performance ordering is the one induced by :math:`PPV` for all performances with
+        :math:`FPR\ne0`.
+
+        References: :cite:t:`Gardner2006Receiver-operating,Glas2003TheDiagnosticOddsRatio,Powers2020Evaluation-arxiv,Brown2006ROC,Altman1994Diagnostic`.
+        See :cite:t:`Pierard2024TheTile-arxiv`, Section A.3.5.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            TransformedRankingScore: the score, that can be used
+                only on performances satisfying the constraint of fixed class priors.
+        """
+        neg, pos, constraint = _parsePriorOrRate(priorPos, None)
+        return TransformedRankingScore(
+            RankingScore.getPositivePredictiveValue(),
+            LinearFractionalTransformation(a=neg / pos, b=0.0, c=-1.0, d=1.0),
+            constraint=constraint,
+            name="Positive Likelihood Ratio",
+            abbreviation="PLR",
+        )
 
     @staticmethod
     def getMarkedness(ratePos: float) -> "TransformedRankingScore":

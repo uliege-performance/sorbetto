@@ -65,6 +65,12 @@ FIXED_PRIORS = {
     "getTrueSkillStatistic": _youden,
     "getPeirceSkillScore": _youden,
     "getInformedness": _youden,
+    "getNegativeLikelihoodRatio": lambda tn, fp, fn, tp: (
+        (fn / (fn + tp)) / (tn / (tn + fp))
+    ),
+    "getPositiveLikelihoodRatio": lambda tn, fp, fn, tp: (
+        (tp / (fn + tp)) / (fp / (tn + fp))
+    ),
 }
 FIXED_RATES = {
     "getMarkedness": _markedness,
@@ -341,3 +347,37 @@ def test_transformation_undefined():
     perfect = TwoClassClassificationPerformance(0.5, 0.0, 0.0, 0.5)
     odds = TRS(RankingScore.getAccuracy(), LFT(1.0, 0.0, -1.0, 1.0))
     assert math.isnan(odds(perfect))
+
+
+def test_likelihood_ratios():
+    nlr = TRS.getNegativeLikelihoodRatio(0.4)
+    plr = TRS.getPositiveLikelihoodRatio(0.4)
+    P = TwoClassClassificationPerformance
+
+    # The constraint on the class priors is checked.
+    for get in (TRS.getNegativeLikelihoodRatio, TRS.getPositiveLikelihoodRatio):
+        with pytest.raises(ValueError, match="built for a prior"):
+            get(0.4)(P(0.1, 0.2, 0.3, 0.4))
+        for value in (0.0, 1.0):
+            with pytest.raises(AssertionError):
+                get(value)
+
+    # The ratios are undefined when the denominator, either TNR or FPR, is zero.
+    perfect = P(0.6, 0.0, 0.0, 0.4)
+    assert nlr(perfect) == 0.0
+    assert math.isnan(plr(perfect))
+    worst = P(0.0, 0.6, 0.4, 0.0)
+    assert math.isnan(nlr(worst))
+    assert plr(worst) == 0.0
+    assert not nlr.inducesInversePerformanceOrdering()
+    assert not plr.inducesSamePerformanceOrdering()
+
+    # Elsewhere, NLR and PLR induce the orderings of 1-NPV and PPV, respectively.
+    performances = _draw("priorPos", 0.4)
+    for score, original, sign in (
+        (nlr, RankingScore.getNegativePredictiveValue(), -1),
+        (plr, RankingScore.getPositivePredictiveValue(), 1),
+    ):
+        values = np.array([score(p) for p in performances])
+        original_values = np.array([original(p) for p in performances])
+        assert np.array_equal(np.argsort(values), np.argsort(sign * original_values))

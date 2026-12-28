@@ -313,7 +313,8 @@ methods take the prior of the positive class as argument.
        :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getYoudenJ`,
        :meth:`values <sorbetto.ranking.TransformedRankingScore.getYoudenJ>`
    * - Positive Likelihood Ratio (PLR)
-     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getPositiveLikelihoodRatio`
+     - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getPositiveLikelihoodRatio`,
+       :meth:`values <sorbetto.ranking.TransformedRankingScore.getPositiveLikelihoodRatio>`
    * - Probability of True Negative (PTN)
      - :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getProbabilityTrueNegative`,
        :meth:`values <sorbetto.ranking.TransformedRankingScore.getProbabilityTrueNegative>`
@@ -328,7 +329,7 @@ methods take the prior of the positive class as argument.
    only induces the same ordering as :math:`\kappa`.
 
    These values are given by the methods of :class:`~sorbetto.ranking.TransformedRankingScore`, for
-   the scores that are linear transformations of ranking scores.
+   the scores that are linear, or linear fractional, transformations of ranking scores.
 
 **Other scores** (in black in Table 1). They are unsuitable to rank, even when the class
 priors are fixed, and most of them are not available in Sorbetto. However:
@@ -338,7 +339,8 @@ priors are fixed, and most of them are not available in Sorbetto. However:
   are available in :class:`~sorbetto.ranking.TransformedRankingScore`.
 * The Negative Likelihood Ratio (NLR) is better when it is lower. The method
   :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getNegativeLikelihoodRatioComplement`
-  gives the reversed ordering, for fixed class priors.
+  gives the reversed ordering, for fixed class priors. The values are given by
+  :meth:`~sorbetto.ranking.TransformedRankingScore.getNegativeLikelihoodRatio`.
 * The markedness is available in
   :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getMarkedness`, but
   for fixed *prediction rates*. This case is not considered in the paper.
