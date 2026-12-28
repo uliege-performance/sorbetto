@@ -201,6 +201,21 @@ class OperationPredictionRatesShift(OperationFiltering):
         result.name = f"{performance.name} (shifted)"
         return result
 
+    def getInverse(self) -> "OperationPredictionRatesShift":
+        r"""
+        Returns the inverse operation. It is the shift from :math:`(\tau_-',\tau_+')` to
+        :math:`(\tau_-,\tau_+)`. It is strict if and only if this operation is strict.
+
+        Returns:
+            OperationPredictionRatesShift: The inverse operation,
+                :math:`shift_{\tau'\rightarrow\tau}`.
+        """
+        return OperationPredictionRatesShift(
+            src_rate_pos=self._dst_rate_pos,
+            dst_rate_pos=self._src_rate_pos,
+            strict=self._strict,
+        )
+
     def __str__(self) -> str:
         return (
             f"OperationPredictionRatesShift(name={self.name}, "

@@ -199,6 +199,21 @@ class OperationClassPriorsShift(OperationFiltering):
         result.name = f"{performance.name} (shifted)"
         return result
 
+    def getInverse(self) -> "OperationClassPriorsShift":
+        r"""
+        Returns the inverse operation. It is the shift from :math:`(\pi_-',\pi_+')` to
+        :math:`(\pi_-,\pi_+)`. It is strict if and only if this operation is strict.
+
+        Returns:
+            OperationClassPriorsShift: The inverse operation,
+                :math:`shift_{\pi'\rightarrow\pi}`.
+        """
+        return OperationClassPriorsShift(
+            src_prior_pos=self._dst_prior_pos,
+            dst_prior_pos=self._src_prior_pos,
+            strict=self._strict,
+        )
+
     def __str__(self) -> str:
         return (
             f"OperationClassPriorsShift(name={self.name}, "

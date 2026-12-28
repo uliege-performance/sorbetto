@@ -1,6 +1,9 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from ._abstract_operation_on_two_class_classification_performances import (
+    AbstractOperationOnTwoClassClassificationPerformances,
+)
 from ._abstract_performance import AbstractPerformance
 from ._abstract_score import AbstractScore
 from ._constraint_fixed_class_priors import ConstraintFixedClassPriors
@@ -20,6 +23,7 @@ from ._performance_ordering_induced_by_one_score import (
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 __all__ = [
+    "AbstractOperationOnTwoClassClassificationPerformances",
     "AbstractPerformance",
     "AbstractScore",
     "ConstraintFixedClassPriors",

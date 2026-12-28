@@ -3,8 +3,9 @@
 
 from typing import TYPE_CHECKING
 
-from sorbetto.core import Named
-
+from ._abstract_operation_on_two_class_classification_performances import (
+    AbstractOperationOnTwoClassClassificationPerformances,
+)
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 if TYPE_CHECKING:
@@ -13,7 +14,7 @@ if TYPE_CHECKING:
     from sorbetto.importance import Importance
 
 
-class OperationFiltering(Named):
+class OperationFiltering(AbstractOperationOnTwoClassClassificationPerformances):
     r"""
     The *filtering* operation, :math:`filter_I`, transforms a performance :math:`P` into
     another performance :math:`P'`, based on an importance :math:`I`.
@@ -79,7 +80,9 @@ class OperationFiltering(Named):
             )
         self._importance = importance
 
-        Named.__init__(self, "filtering", name)
+        AbstractOperationOnTwoClassClassificationPerformances.__init__(
+            self, "filtering", name
+        )
 
     @property
     def importance(self) -> "Importance":
@@ -130,6 +133,40 @@ class OperationFiltering(Named):
             fn / expected_importance,
             tp / expected_importance,
             name=f"{performance.name} (filtered)",
+        )
+
+    def getInverse(self) -> "OperationFiltering":
+        r"""
+        Returns the inverse operation. It is the filtering based on the importance
+        :math:`\frac{1}{I}`.
+
+        Raises:
+            ValueError: if one of the importance values is zero. In this case, some outcomes
+                are always removed by the filtering, and their initial probability cannot
+                be recovered.
+
+        Returns:
+            OperationFiltering: The inverse operation, :math:`filter_{1/I}`.
+        """
+        # Imported here to avoid a cycle, see above.
+        from sorbetto.importance import Importance
+
+        itn = self._importance.itn
+        ifp = self._importance.ifp
+        ifn = self._importance.ifn
+        itp = self._importance.itp
+
+        if min(itn, ifp, ifn, itp) == 0.0:
+            raise ValueError(
+                "The filtering operation is not invertible, because at least one importance "
+                f"value is zero ({self._importance})."
+            )
+
+        # The filtering does not depend on the scale of the importance. This scale is such
+        # that all values are at least 1, as `Importance` rejects the very small ones.
+        scale = max(itn, ifp, ifn, itp)
+        return OperationFiltering(
+            Importance(scale / itn, scale / ifp, scale / ifn, scale / itp)
         )
 
     def __str__(self) -> str:
