@@ -13,7 +13,7 @@ from sorbetto.performance import (
 )
 
 from ._ranking_score import RankingScore
-from ._transformed_ranking_score import TransformedRankingScore
+from ._transformed_ranking_score import TransformedRankingScore, _parsePriorOrRate
 
 
 class SkillScore(TransformedRankingScore):
@@ -49,6 +49,10 @@ class SkillScore(TransformedRankingScore):
     :meth:`sorbetto.ranking.TransformedRankingScore.inducesSamePerformanceOrdering`. For
     example, :math:`r=1` for the true negative rate when the class priors are fixed, because
     it is maximized by always predicting the negative class.
+
+    There is a static method for each of the skill scores that have their own symbol in the paper:
+    :meth:`getAlpha`, :meth:`getBeta`, :meth:`getVarkappa`, and :meth:`getPhi`. They are for fixed
+    class priors.
 
     See :cite:t:`Pierard2026Skill-arxiv`.
     """
@@ -194,3 +198,186 @@ class SkillScore(TransformedRankingScore):
         which the skill is zero.
         """
         return self._referenceValue
+
+    @staticmethod
+    def getAlpha(priorPos: float) -> "SkillScore":
+        r"""
+        The skill score :math:`\alpha`, for which the same importance is given to all outcomes.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            \alpha = 2 \min_{\pi\in\{\pi_-,\pi_+\}} \frac{ (1-\pi) A }{ (1-\pi) A + \pi (1-A) } - 1
+
+        This is the skill score :math:`Skill_I` with
+
+        .. math::
+            \begin{cases}
+                I(tn) = 1 \\
+                I(fp) = 1 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        In these formulas, :math:`A` is the accuracy. It induces the same performance ordering as the
+        accuracy, see :meth:`sorbetto.ranking.RankingScore.getAccuracy`.
+
+        See :cite:t:`Pierard2026Skill-arxiv`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            SkillScore: the score, that can be used only on performances satisfying the
+                constraint of fixed class priors.
+        """
+        _, _, constraint = _parsePriorOrRate(priorPos, None)
+        return SkillScore(
+            Importance(itn=1.0, ifp=1.0, ifn=1.0, itp=1.0),
+            constraint,
+            name="skill score alpha",
+            symbol=r"$\alpha$",
+        )
+
+    @staticmethod
+    def getBeta(priorPos: float) -> "SkillScore":
+        r"""
+        The skill score :math:`\beta`, for which the importance is inversely proportional to the
+        class priors.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            \beta = 2 BA - 1 = TNR + TPR - 1
+
+        This is the skill score :math:`Skill_I` with
+
+        .. math::
+            \begin{cases}
+                I(tn) = \frac{ 1 }{ \pi_- } \\
+                I(fp) = \frac{ 1 }{ \pi_- } \\
+                I(fn) = \frac{ 1 }{ \pi_+ } \\
+                I(tp) = \frac{ 1 }{ \pi_+ }
+            \end{cases}
+
+        In these formulas, :math:`BA` is the balanced accuracy. It induces the same performance ordering as
+        the balanced accuracy, see :meth:`sorbetto.ranking.RankingScore.getBalancedAccuracy`. It
+        takes the same values as Youden's :math:`J`, see
+        :meth:`sorbetto.ranking.TransformedRankingScore.getYoudenJ`.
+
+        See :cite:t:`Pierard2026Skill-arxiv`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            SkillScore: the score, that can be used only on performances satisfying the
+                constraint of fixed class priors.
+        """
+        priorNeg, priorPos, constraint = _parsePriorOrRate(priorPos, None)
+        return SkillScore(
+            Importance(
+                itn=1.0 / priorNeg,
+                ifp=1.0 / priorNeg,
+                ifn=1.0 / priorPos,
+                itp=1.0 / priorPos,
+            ),
+            constraint,
+            name="skill score beta",
+            symbol=r"$\beta$",
+        )
+
+    @staticmethod
+    def getVarkappa(priorPos: float) -> "SkillScore":
+        r"""
+        The skill score :math:`\varkappa`, for which the same importance is given to all erroneous
+        outcomes, and that puts all non-informative performances on an equal footing.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            \varkappa = \frac{ J }{ J + 2 (1-A) } \text{ with } J = TNR + TPR - 1
+
+        This is the skill score :math:`Skill_I` with
+
+        .. math::
+            \begin{cases}
+                I(tn) = \frac{ \pi_+ }{ \pi_- } \\
+                I(fp) = 1 \\
+                I(fn) = 1 \\
+                I(tp) = \frac{ \pi_- }{ \pi_+ }
+            \end{cases}
+
+        In these formulas, :math:`A` is the accuracy. It induces the same performance ordering as Cohen's
+        :math:`\kappa` for these class priors, see
+        :meth:`sorbetto.ranking.TransformedRankingScore.getCohenKappa`. With
+        :math:`\eta=(\pi_--\pi_+)^2`, we have
+
+        .. math::
+            \varkappa = \frac{ \kappa }{ \eta \kappa + (1-\eta) }
+
+        So, :math:`\varkappa=\kappa` when the class priors are uniform.
+
+        See :cite:t:`Pierard2026Skill-arxiv`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            SkillScore: the score, that can be used only on performances satisfying the
+                constraint of fixed class priors.
+        """
+        priorNeg, priorPos, constraint = _parsePriorOrRate(priorPos, None)
+        return SkillScore(
+            Importance(
+                itn=priorPos / priorNeg,
+                ifp=1.0,
+                ifn=1.0,
+                itp=priorNeg / priorPos,
+            ),
+            constraint,
+            name="skill score varkappa",
+            symbol=r"$\varkappa$",
+        )
+
+    @staticmethod
+    def getPhi(priorPos: float) -> "SkillScore":
+        r"""
+        The skill score :math:`\varphi`, for which the same importance is given to all erroneous
+        outcomes, and no importance is given to the true negatives.
+
+        For fixed class priors :math:`(\pi_-,\pi_+)`:
+
+        .. math::
+            \varphi = 2 \, \frac{ \pi_- P(\{tp\}) }{ \pi_+ P(\{fn\}) + \pi_+ P(\{fp\}) + \pi_- P(\{tp\}) } - 1
+
+        This is the skill score :math:`Skill_I` with
+
+        .. math::
+            \begin{cases}
+                I(tn) = 0 \\
+                I(fp) = 1 \\
+                I(fn) = 1 \\
+                I(tp) = 1
+            \end{cases}
+
+        It induces the same performance ordering as :math:`F_1` and Jaccard's index, also called
+        intersection over union, see :meth:`sorbetto.ranking.RankingScore.getF` and
+        :meth:`sorbetto.ranking.RankingScore.getJaccard`.
+
+        See :cite:t:`Pierard2026Skill-arxiv`.
+
+        Args:
+            priorPos (float): The prior of the positive class, :math:`\pi_+\in(0,1)`.
+
+        Returns:
+            SkillScore: the score, that can be used only on performances satisfying the
+                constraint of fixed class priors.
+        """
+        _, _, constraint = _parsePriorOrRate(priorPos, None)
+        return SkillScore(
+            Importance(itn=0.0, ifp=1.0, ifn=1.0, itp=1.0),
+            constraint,
+            name="skill score phi",
+            symbol=r"$\varphi$",
+        )

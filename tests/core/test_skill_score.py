@@ -90,10 +90,10 @@ def test_reference_value_is_max_over_non_informative(importance, pos, fixed):
 def test_special_cases_for_fixed_class_priors(pos):
     neg = 1.0 - pos
     constraint = ConstraintFixedClassPriors(pos)
-    alpha = SkillScore(Importance(1.0, 1.0, 1.0, 1.0), constraint)
-    beta = SkillScore(Importance(pos, pos, neg, neg), constraint)
-    kappa_like = SkillScore(Importance(pos**2, 0.5, 0.5, neg**2), constraint)
-    phi = SkillScore(Importance(0.0, 1.0, 1.0, 1.0), constraint)
+    alpha = SkillScore.getAlpha(pos)
+    beta = SkillScore.getBeta(pos)
+    varkappa = SkillScore.getVarkappa(pos)
+    phi = SkillScore.getPhi(pos)
     snpv = SkillScore(Importance(1.0, 0.0, 1.0, 0.0), constraint)
     sppv = SkillScore(Importance(0.0, 1.0, 0.0, 1.0), constraint)
     kappa = TransformedRankingScore.getCohenKappa(priorPos=pos)
@@ -107,7 +107,9 @@ def test_special_cases_for_fixed_class_priors(pos):
         assert np.isclose(alpha(p), expected)
         assert np.isclose(beta(p), tnr + tpr - 1)
         k = kappa(p)
-        assert np.isclose(kappa_like(p), k / (eta * k + 1 - eta))
+        assert np.isclose(varkappa(p), k / (eta * k + 1 - eta))
+        J = tnr + tpr - 1
+        assert np.isclose(varkappa(p), J / (J + 2 * (1 - accuracy)))
         expected = 2 * neg * p.ptp / (pos * p.pfn + pos * p.pfp + neg * p.ptp) - 1
         assert np.isclose(phi(p), expected)
         # Standardized predictive values. For each of them, the ranking score is undefined for
@@ -188,3 +190,24 @@ def test_name():
     importance = Importance(1.0, 1.0, 1.0, 1.0)
     assert SkillScore(importance, 0.5, name="my skill").name == "my skill"
     assert "skill" in SkillScore(importance, 0.5).name
+
+
+@pytest.mark.parametrize(
+    "getter, name, symbol",
+    [
+        (SkillScore.getAlpha, "skill score alpha", r"$\alpha$"),
+        (SkillScore.getBeta, "skill score beta", r"$\beta$"),
+        (SkillScore.getVarkappa, "skill score varkappa", r"$\varkappa$"),
+        (SkillScore.getPhi, "skill score phi", r"$\varphi$"),
+    ],
+)
+def test_getters(getter, name, symbol):
+    score = getter(0.3)
+    assert isinstance(score, SkillScore)
+    assert score.name == name
+    assert score.symbol == symbol
+    assert score.constraint == ConstraintFixedClassPriors(0.3)
+    assert score.inducesSamePerformanceOrdering()
+    for value in 0.0, 1.0:
+        with pytest.raises(AssertionError):
+            getter(value)
