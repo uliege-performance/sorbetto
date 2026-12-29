@@ -9,6 +9,7 @@ from ._performance_orderings_induced_by_ranking_scores import (
 from ._performance_orderings_interpolator import PerformanceOrderingsInterpolator
 from ._ranking_induced_by_score import RankingInducedByScore
 from ._ranking_score import RankingScore
+from ._skill_score import SkillScore
 from ._transformed_ranking_score import TransformedRankingScore
 
 __all__ = [
@@ -18,5 +19,6 @@ __all__ = [
     "PerformanceOrderingsInducedByRankingScores",
     "RankingInducedByScore",
     "RankingScore",
+    "SkillScore",
     "TransformedRankingScore",
 ]
