@@ -87,9 +87,6 @@ class UniformDistributionOfTwoClassClassificationPerformances(
 
         Returns:
             FiniteSetOfTwoClassClassificationPerformances: _description_
-
-        Yields:
-            Iterator[FiniteSetOfTwoClassClassificationPerformances]: _description_
         """
 
         assert isinstance(grid_size, int)
