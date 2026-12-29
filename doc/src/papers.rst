@@ -16,3 +16,4 @@ the proofs.
 
    papers/Pierard2025Foundations
    papers/Pierard2024TheTile-arxiv
+   papers/Halin2024AHitchhikers-arxiv
