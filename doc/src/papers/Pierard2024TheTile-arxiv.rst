@@ -413,8 +413,8 @@ No-skill performances (Sections 4.4 and A.5)
      - In Sorbetto
      - Remarks
    * - No-skill performance
-     - :meth:`~sorbetto.performance.TwoClassClassificationPerformance.isNoSkill`,
-       :meth:`~sorbetto.performance.TwoClassClassificationPerformance.getNoSkill`
+     - :meth:`~sorbetto.performance.TwoClassClassificationPerformance.isNonInformative`,
+       :meth:`~sorbetto.performance.TwoClassClassificationPerformance.getNonInformative`
      - Methods of :class:`~sorbetto.performance.TwoClassClassificationPerformance`. The
        first tests a performance, the second creates one.
    * - Curve :math:`\gamma_\pi`, for fixed class priors

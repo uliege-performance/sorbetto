@@ -24,6 +24,6 @@ from sorbetto.performance import TwoClassClassificationPerformance
 )
 def test_position_with_respect_to_no_skills(probabilities, position):
     performance = TwoClassClassificationPerformance(*probabilities)
-    assert performance.isNoSkill() is (position == "no-skill")
-    assert performance.isAboveNoSkills() is (position == "above")
-    assert performance.isBelowNoSkills() is (position == "below")
+    assert performance.isNonInformative() is (position == "no-skill")
+    assert performance.isAboveNonInformatives() is (position == "above")
+    assert performance.isBelowNonInformatives() is (position == "below")

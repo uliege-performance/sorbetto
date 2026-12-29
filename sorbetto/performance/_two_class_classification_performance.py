@@ -151,7 +151,7 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         return self.pfp + self.ptp
 
     @staticmethod
-    def getNoSkill(
+    def getNonInformative(
         *,
         priorNeg: float | None = None,
         priorPos: float | None = None,
@@ -160,19 +160,25 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         name: str | None = None,
     ) -> Self:
         r"""
-        Computes the performance of the no-skill classifier for the given class
-        priors and the prediction rates. A performance :math:`P` is said "no-skill"
+        Computes the performance of the non-informative classifier for the given class
+        priors and the prediction rates. A performance :math:`P` is said "non-informative"
         if and only if :math:`P(Y,\hat{Y}) = P(Y) P(\hat{Y})`.
+
+        The non-informative performances were previously called *no-skill performances* in
+        several papers; see :meth:`isNonInformative` for the reason why we prefer the term
+        *non-informative*.
+
+        See :cite:t:`Pierard2026Skill-arxiv`.
 
         Args:
             priorNeg (float | None, optional): The prior of the negative class, :math:`\pi_- = P( Y=c_- )`. If set to None, it is computed as :math:`1-\pi_+`. Defaults to None.
             priorPos (float | None, optional): The prior of the positive class, :math:`\pi_+ = P( Y=c_+ )`. If set to None, it is computed as :math:`1-\pi_-`. Defaults to None.
             rateNeg (float | None, optional): The rate of negative predictions, :math:`\tau_- = P( \hat{Y}=c_- )`. If set to None, it is computed as :math:`1-\tau_+`. Defaults to None.
             ratePos (float | None, optional): The rate of positive predictions, :math:`\tau_+ = P( \hat{Y}=c_+ )`. If set to None, it is computed as :math:`1-\tau_-`. Defaults to None.
-            name (str | None, optional): _description_. The name of the no-skill performance. Defaults to None.
+            name (str | None, optional): _description_. The name of the non-informative performance. Defaults to None.
 
         Returns:
-            Self: The no-skill performance.
+            Self: The non-informative performance.
         """
 
         def snoopy(v1: float | None = None, v2: float | None = None):
@@ -206,20 +212,25 @@ class TwoClassClassificationPerformance(AbstractPerformance):
 
         return TwoClassClassificationPerformance(ptn, pfp, pfn, ptp, name)
 
-    def isNoSkill(self) -> bool:
+    def isNonInformative(self) -> bool:
         r"""
-        Tests if this is a no-skill performance, that is if the ground-truth class
-        :math:`Y` and the predicted class :math:`\hat{Y}` are independent.
+        Tests if this is a non-informative performance, that is if the ground-truth
+        class :math:`Y` and the predicted class :math:`\hat{Y}` are independent.
 
         When both class priors are non-zero, this is equivalent to :math:`TPR=FPR`. When a
         class prior is zero, :math:`Y` is constant, and thus independent of
-        :math:`\hat{Y}`: the performance is no-skill, although either TPR or FPR is
-        undefined.
+        :math:`\hat{Y}`: the performance is non-informative, although either TPR or
+        FPR is undefined.
 
-        See :cite:t:`Pierard2024TheTile-arxiv`.
+        **Terminology.** The non-informative performances were previously called *no-skill
+        performances* in several papers. We prefer the term *non-informative*, to avoid any
+        confusion with a different concept: the performances for which a given skill score
+        takes the value 0.
+
+        See :cite:t:`Pierard2026Skill-arxiv`.
 
         Returns:
-            bool: True if this is a no-skill performance, up to a small tolerance.
+            bool: True if this is a non-informative performance, up to a small tolerance.
         """
         ptn = self._ptn
         pfp = self._pfp
@@ -234,14 +245,18 @@ class TwoClassClassificationPerformance(AbstractPerformance):
 
         return bool(np.isclose(tpr, fpr, atol=self.tol))
 
-    def isAboveNoSkills(self) -> bool:
+    def isAboveNonInformatives(self) -> bool:
         r"""
-        Tests if :math:`TPR>FPR`, that is if this performance is above the no-skill
-        performances in ROC. This is False when a class prior is zero, because all such
-        performances are no-skill, see :meth:`isNoSkill`.
+        Tests if :math:`TPR>FPR`, that is if this performance is above the
+        non-informative performances in ROC. This is False when a class prior is zero,
+        because all such performances are non-informative, see :meth:`isNonInformative`.
+
+        The non-informative performances were previously called *no-skill performances* in
+        several papers; see :meth:`isNonInformative` for the reason why we prefer the term
+        *non-informative*.
 
         Returns:
-            bool: True if this performance is above the no-skill performances.
+            bool: True if this performance is above the non-informative performances.
         """
         ptn = self._ptn
         pfp = self._pfp
@@ -256,14 +271,18 @@ class TwoClassClassificationPerformance(AbstractPerformance):
 
         return (tpr - self.tol) >= fpr  # TODO: do we really need a tolerance here?
 
-    def isBelowNoSkills(self) -> bool:
+    def isBelowNonInformatives(self) -> bool:
         r"""
-        Tests if :math:`TPR<FPR`, that is if this performance is below the no-skill
-        performances in ROC. This is False when a class prior is zero, because all such
-        performances are no-skill, see :meth:`isNoSkill`.
+        Tests if :math:`TPR<FPR`, that is if this performance is below the
+        non-informative performances in ROC. This is False when a class prior is zero,
+        because all such performances are non-informative, see :meth:`isNonInformative`.
+
+        The non-informative performances were previously called *no-skill performances* in
+        several papers; see :meth:`isNonInformative` for the reason why we prefer the term
+        *non-informative*.
 
         Returns:
-            bool: True if this performance is below the no-skill performances.
+            bool: True if this performance is below the non-informative performances.
         """
         ptn = self._ptn
         pfp = self._pfp
@@ -484,22 +503,22 @@ class TwoClassClassificationPerformance(AbstractPerformance):
 if __name__ == "__main__":
     perf = TwoClassClassificationPerformance(0.9, 0.1, 0.05, 0.95, name="MyPerf")
     print(perf)
-    print("isNoSkill:", perf.isNoSkill())
-    print("isAboveNoSkills:", perf.isAboveNoSkills())
-    print("isBelowNoSkills:", perf.isBelowNoSkills())
+    print("isNonInformative:", perf.isNonInformative())
+    print("isAboveNonInformatives:", perf.isAboveNonInformatives())
+    print("isBelowNonInformatives:", perf.isBelowNonInformatives())
     print("getMassFunction:", perf.getMassFunction())
 
     # no skill
     perf = TwoClassClassificationPerformance(0.5, 0.5, 0.5, 0.5, name="NoSkillPerf")
     print(perf)
-    print("isNoSkill:", perf.isNoSkill())
-    print("isAboveNoSkills:", perf.isAboveNoSkills())
-    print("isBelowNoSkills:", perf.isBelowNoSkills())
+    print("isNonInformative:", perf.isNonInformative())
+    print("isAboveNonInformatives:", perf.isAboveNonInformatives())
+    print("isBelowNonInformatives:", perf.isBelowNonInformatives())
     print("getMassFunction:", perf.getMassFunction())
 
     perf = TwoClassClassificationPerformance(0.1, 0.9, 0.95, 0.05, name="BadSkillPerf")
     print(perf)
-    print("isNoSkill:", perf.isNoSkill())
-    print("isAboveNoSkills:", perf.isAboveNoSkills())
-    print("isBelowNoSkills:", perf.isBelowNoSkills())
+    print("isNonInformative:", perf.isNonInformative())
+    print("isAboveNonInformatives:", perf.isAboveNonInformatives())
+    print("isBelowNonInformatives:", perf.isBelowNonInformatives())
     print("getMassFunction:", perf.getMassFunction())

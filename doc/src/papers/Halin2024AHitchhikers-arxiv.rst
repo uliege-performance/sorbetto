@@ -260,8 +260,8 @@ Supplementary material
      - There is no way to build a performance from the values of some scores.
    * - No-skill performances :math:`\mathbb{P}_{(\Omega,\Sigma)}^{Y\perp\hat{Y}}`
        (Section A.3)
-     - :meth:`~sorbetto.performance.TwoClassClassificationPerformance.isNoSkill`,
-       :meth:`~sorbetto.performance.TwoClassClassificationPerformance.getNoSkill`
+     - :meth:`~sorbetto.performance.TwoClassClassificationPerformance.isNonInformative`,
+       :meth:`~sorbetto.performance.TwoClassClassificationPerformance.getNonInformative`
      - The first tests a performance, the second creates one.
    * - Performances with a given prior (Section A.3)
      - :class:`~sorbetto.performance.ConstraintFixedClassPriors`

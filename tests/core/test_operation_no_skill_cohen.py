@@ -36,7 +36,7 @@ def test_properties():
     assert isinstance(operation, AbstractOperationOnTwoClassClassificationPerformances)
     for performance in _getGrid():
         result = operation(performance)
-        assert result.isNoSkill()
+        assert result.isNonInformative()
         assert np.isclose(result.pfn + result.ptp, performance.pfn + performance.ptp)
         assert np.isclose(result.pfp + result.ptp, performance.pfp + performance.ptp)
         assert operation(result).isClose(result)
