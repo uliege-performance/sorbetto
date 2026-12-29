@@ -80,7 +80,7 @@ class TransformedRankingScore(AbstractScore):
     * for fixed prediction rates: the markedness and its synonym;
     * for either fixed class priors or fixed prediction rates: PTN, PFP, PFN, PTP, the
       determinant of the normalized confusion matrix, Cohen's :math:`\kappa` and its
-      generalization to the canonical ranking scores, and the equitable threat score.
+      generalization to some other ranking scores, and the equitable threat score.
 
     There is also a static method for the likelihood ratios, NLR and PLR, for fixed class
     priors. They are linear fractional transformations of ranking scores. They cannot be linear
@@ -1245,49 +1245,103 @@ class TransformedRankingScore(AbstractScore):
         ratePos: float | None = None,
     ) -> "TransformedRankingScore":
         r"""
-        The correction for chance that Cohen applied to the accuracy, but applied to a canonical
-        ranking score :math:`R_{I_0}`.
+        The correction for chance that Cohen applied to the accuracy, but applied to a ranking
+        score :math:`R_I`. This score has to be either canonical, or such that all no-skill
+        performances are put on an equal footing. The reason is explained below.
 
         Classical formula:
 
         .. math::
-            X = \frac{ R_{I_0} - R_{I_0} \circ noskill }{ 1 - R_{I_0} \circ noskill }
+            X = \frac{ R_I - R_I \circ noskill }{ 1 - R_I \circ noskill }
 
         where :math:`noskill` is the operation
         :class:`sorbetto.performance.OperationNoSkillCohen`.
 
+        **When the ranking score is canonical.**
+
         For fixed class priors :math:`(\pi_-,\pi_+)`, with
-        :math:`d = \pi_-^2 I_0(fp) + \pi_+^2 I_0(fn)`:
+        :math:`d = \pi_-^2 I(fp) + \pi_+^2 I(fn)`:
 
         .. math::
-            X = \frac{ \pi_- I_0(fp) + \pi_+ I_0(fn) }{ d } \, R_I - \frac{ \pi_- \pi_+ [ I_0(fp) + I_0(fn) ] }{ d } \text{ with }
+            X = \frac{ \pi_- I(fp) + \pi_+ I(fn) }{ d } \, R_{I'} - \frac{ \pi_- \pi_+ [ I(fp) + I(fn) ] }{ d } \text{ with }
             \begin{cases}
-                I(tn) = \pi_+^2 I_0(fn) [ I_0(fp) + I_0(fn) ] \\
-                I(fp) = d \, I_0(fp) \\
-                I(fn) = d \, I_0(fn) \\
-                I(tp) = \pi_-^2 I_0(fp) [ I_0(fp) + I_0(fn) ]
+                I'(tn) = \pi_+^2 I(fn) [ I(fp) + I(fn) ] \\
+                I'(fp) = d \, I(fp) \\
+                I'(fn) = d \, I(fn) \\
+                I'(tp) = \pi_-^2 I(fp) [ I(fp) + I(fn) ]
             \end{cases}
 
         For fixed prediction rates :math:`(\tau_-,\tau_+)`, with
-        :math:`d = \tau_+^2 I_0(fp) + \tau_-^2 I_0(fn)`:
+        :math:`d = \tau_+^2 I(fp) + \tau_-^2 I(fn)`:
 
         .. math::
-            X = \frac{ \tau_+ I_0(fp) + \tau_- I_0(fn) }{ d } \, R_I - \frac{ \tau_- \tau_+ [ I_0(fp) + I_0(fn) ] }{ d } \text{ with }
+            X = \frac{ \tau_+ I(fp) + \tau_- I(fn) }{ d } \, R_{I'} - \frac{ \tau_- \tau_+ [ I(fp) + I(fn) ] }{ d } \text{ with }
             \begin{cases}
-                I(tn) = \tau_+^2 I_0(fp) [ I_0(fp) + I_0(fn) ] \\
-                I(fp) = d \, I_0(fp) \\
-                I(fn) = d \, I_0(fn) \\
-                I(tp) = \tau_-^2 I_0(fn) [ I_0(fp) + I_0(fn) ]
+                I'(tn) = \tau_+^2 I(fp) [ I(fp) + I(fn) ] \\
+                I'(fp) = d \, I(fp) \\
+                I'(fn) = d \, I(fn) \\
+                I'(tp) = \tau_-^2 I(fn) [ I(fp) + I(fn) ]
             \end{cases}
 
-        The result depends only on :math:`I_0(fp)` and :math:`I_0(fn)`. When the ranking score is
-        not canonical, :math:`X` is not a linear transformation of a ranking score in general.
+        The result depends only on :math:`I(fp)` and :math:`I(fn)`.
+
+        **When the ranking score puts all no-skill performances on an equal footing.** Its value
+        for the no-skill performances, :math:`v = R_I \circ noskill`, is then a constant.
+        So, :math:`X` is a linear transformation of :math:`R_I` itself, no matter if it is
+        canonical or not:
+
+        .. math::
+            X = \frac{ 1 }{ 1 - v } \, R_I - \frac{ v }{ 1 - v }
+
+        For fixed class priors, this happens when
+        :math:`\pi_-^2 I(tn) I(fp) = \pi_+^2 I(fn) I(tp)`, and we have
+
+        .. math::
+            v = \frac{ \pi_- I(tn) + \pi_+ I(tp) }{ \pi_- I(tn) + \pi_- I(fp) + \pi_+ I(fn) + \pi_+ I(tp) }
+
+        For fixed prediction rates, this happens when
+        :math:`\tau_-^2 I(tn) I(fn) = \tau_+^2 I(fp) I(tp)`, and we have
+
+        .. math::
+            v = \frac{ \tau_- I(tn) + \tau_+ I(tp) }{ \tau_- I(tn) + \tau_+ I(fp) + \tau_- I(fn) + \tau_+ I(tp) }
+
+        **In all other cases,** :math:`X` **is not a function of a ranking score, linear or not.**
+        Let us show it for fixed class priors. A performance :math:`P` is then determined by the
+        point :math:`(P(\{fp\}),P(\{fn\}))` of a plane.
+
+        * The performances for which a ranking score takes a given value are on a line of this
+          plane. Therefore, if :math:`X` was a function of a ranking score, the performances for
+          which :math:`X` takes a given value would be on a union of lines.
+        * The performances for which :math:`X` takes the value :math:`1-c` are on a conic, because
+          the numerators and denominators of :math:`R_I` and :math:`R_I \circ noskill`
+          are polynomials of degree one in :math:`P(\{fp\})` and :math:`P(\{fn\})`.
+
+        A conic contains a line only if it is degenerate, that is only if the determinant of its
+        :math:`3\times3` symmetric matrix is zero. Here, this determinant is
+
+        .. math::
+            \frac{ c (1-c) }{ 4 }
+            \, [ I(fp) + I(fn) ]
+            \, [ I(tn) + I(tp) - I(fp) - I(fn) ]
+            \, [ \pi_-^2 I(tn) I(fp) - \pi_+^2 I(fn) I(tp) ]^2
+
+        As :math:`I(fp) + I(fn) \ne 0`, it is zero for all values of :math:`c` if and only if
+        the ranking score is canonical (third factor) or puts all no-skill performances on an
+        equal footing (last factor). These are the two cases given above, in which :math:`X` is a
+        linear transformation of a ranking score. In the other cases, the conics are not
+        degenerate, except for :math:`c\in\{0,1\}`, and :math:`X` is thus not a function of a
+        ranking score.
+
+        For fixed prediction rates, the same reasoning holds after swapping the ground-truth and
+        predicted classes. The last factor becomes
+        :math:`[ \tau_-^2 I(tn) I(fn) - \tau_+^2 I(fp) I(tp) ]^2`.
 
         See :cite:t:`Cohen1960ACoefficient`, and :cite:t:`Pierard2024TheTile-arxiv`, Section 4.4.
 
         Args:
-            rankingScore (RankingScore): The canonical ranking score, :math:`R_{I_0}`. See
-                :meth:`sorbetto.ranking.RankingScore.isCanonical`.
+            rankingScore (RankingScore): The ranking score, :math:`R_I`. It must be
+                canonical (see :meth:`sorbetto.ranking.RankingScore.isCanonical`) or put all
+                no-skill performances on an equal footing.
             priorPos (float | None): The prior of the positive class, :math:`\pi_+\in(0,1)`.
                 Defaults to None.
             ratePos (float | None): The prediction rate for the positive class,
@@ -1296,16 +1350,15 @@ class TransformedRankingScore(AbstractScore):
         Returns:
             TransformedRankingScore: the score, that can be used
                 only on performances satisfying the constraint.
+
+        Raises:
+            ValueError: if the ranking score is neither canonical nor such that all no-skill
+                performances are put on an equal footing, or if it has another constraint.
         """
         neg, pos, constraint = _parsePriorOrRate(priorPos, ratePos)
         if not isinstance(rankingScore, RankingScore):
             raise TypeError(
                 f"rankingScore must be an instance of RankingScore, got {type(rankingScore)}"
-            )
-        if not rankingScore.isCanonical():
-            raise ValueError(
-                f"The ranking score must be canonical, got {rankingScore}. Otherwise, the "
-                "corrected score is not a linear transformation of a ranking score."
             )
         if (
             rankingScore.constraint is not None
@@ -1314,6 +1367,36 @@ class TransformedRankingScore(AbstractScore):
             raise ValueError(
                 f"The constraint ({constraint}) is different from the one of the ranking "
                 f"score ({rankingScore.constraint})."
+            )
+
+        name = f"Cohen-corrected {rankingScore.name}"
+        itn = rankingScore.importance.itn
+        ifp = rankingScore.importance.ifp
+        ifn = rankingScore.importance.ifn
+        itp = rankingScore.importance.itp
+        # For fixed prediction rates, swapping the ground-truth and predicted classes brings us
+        # back to the case of fixed class priors, with ifp and ifn swapped.
+        i_neg, i_pos = (ifp, ifn) if priorPos is not None else (ifn, ifp)
+
+        if not rankingScore.isCanonical():
+            # The tolerance is relative, as the importance is meaningful up to a scale factor.
+            if not math.isclose(neg * neg * itn * i_neg, pos * pos * itp * i_pos):
+                raise ValueError(
+                    "The ranking score must be canonical, or put all no-skill performances on "
+                    f"an equal footing, got {rankingScore}. Otherwise, the corrected score is "
+                    "not a function of a ranking score."
+                )
+            # All no-skill performances have the same value v = ok / (ok+ko). It is computed for
+            # the one with ratePos = 1/2 (or priorPos = 1/2 when the prediction rates are fixed),
+            # as the denominator is never zero there. We have
+            #    X = (R-v) / (1-v) = R (ok+ko) / ko - ok / ko
+            ok = neg * itn + pos * itp
+            ko = neg * i_neg + pos * i_pos
+            return TransformedRankingScore(
+                RankingScore(rankingScore.importance),
+                LinearTransformation(m=(ok + ko) / ko, p=-ok / ko),
+                constraint=constraint,
+                name=name,
             )
 
         # Let us write R = 1 - U / T with
@@ -1328,31 +1411,24 @@ class TransformedRankingScore(AbstractScore):
         # affected by "noskill". Therefore, T0 = T and X = 1 - U / U0 with
         #    U0 = ifp priorNeg ratePos + ifn priorPos rateNeg
         #
-        # For fixed priors, U0 is an affine function of the performance. We look for m and I such
-        # that U0 = E_P[I] / m, I(fp) = ifp, and I(fn) = ifn, because we then have
-        #    X = 1 - m U / E_P[I] = 1 - m (1-R_I) = m R_I + (1-m)
+        # For fixed priors, U0 is an affine function of the performance. We look for m and I' such
+        # that U0 = E_P[I'] / m, I'(fp) = ifp, and I'(fn) = ifn, because we then have
+        #    X = 1 - m U / E_P[I'] = 1 - m (1-R_{I'}) = m R_{I'} + (1-m)
         # Adding to U0 the null term L [ priorPos (PTN+PFP) - priorNeg (PFN+PTP) ], where L is
         # arbitrary, and identifying the coefficients of PTN, PFP, PFN, and PTP gives
-        #    I(tn) = m ( ifn priorPos + L priorPos )
+        #    I'(tn) = m ( ifn priorPos + L priorPos )
         #    ifp   = m ( ifp priorNeg + L priorPos )
         #    ifn   = m ( ifn priorPos - L priorNeg )
-        #    I(tp) = m ( ifp priorNeg - L priorNeg )
+        #    I'(tp) = m ( ifp priorNeg - L priorNeg )
         # The solution is, with d = priorNeg^2 ifp + priorPos^2 ifn,
         #    m = ( priorNeg ifp + priorPos ifn ) / d
-        #    I(tn) = priorPos^2 ifn (ifp+ifn) / d
-        #    I(tp) = priorNeg^2 ifp (ifp+ifn) / d
+        #    I'(tn) = priorPos^2 ifn (ifp+ifn) / d
+        #    I'(tp) = priorNeg^2 ifp (ifp+ifn) / d
         # In the code, the importance is multiplied by d.
         #
-        # For fixed prediction rates, swapping the ground-truth and predicted classes brings us
-        # back to the previous case, with ifp and ifn swapped.
-        ifp = rankingScore.importance.ifp
-        ifn = rankingScore.importance.ifn
         # Only the ratio between ifp and ifn matters.
-        ifp, ifn = ifp / (ifp + ifn), ifn / (ifp + ifn)
-        if priorPos is not None:
-            i_neg, i_pos = ifp, ifn
-        else:
-            i_neg, i_pos = ifn, ifp
+        total = ifp + ifn
+        ifp, ifn, i_neg, i_pos = ifp / total, ifn / total, i_neg / total, i_pos / total
         d = neg * neg * i_neg + pos * pos * i_pos
         importance = Importance(
             itn=pos * pos * i_pos, ifp=d * ifp, ifn=d * ifn, itp=neg * neg * i_neg
@@ -1361,7 +1437,7 @@ class TransformedRankingScore(AbstractScore):
             RankingScore(importance),
             LinearTransformation(m=(neg * i_neg + pos * i_pos) / d, p=-neg * pos / d),
             constraint=constraint,
-            name=f"Cohen-corrected {rankingScore.name}",
+            name=name,
         )
 
     @staticmethod

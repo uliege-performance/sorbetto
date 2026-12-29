@@ -25,7 +25,11 @@ from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors,
     UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates,
 )
-from sorbetto.ranking import RankingScore, TransformedRankingScore
+from sorbetto.ranking import (
+    PerformanceOrderingsInducedByRankingScores,
+    RankingScore,
+    TransformedRankingScore,
+)
 
 TRS = TransformedRankingScore
 
@@ -198,6 +202,85 @@ def test_cohen_corrected(ranking_score, argument, value):
         chance = ranking_score(no_skill(performance))
         expected = (ranking_score(performance) - chance) / (1 - chance)
         assert np.isclose(score(performance), expected, rtol=1e-6, atol=1e-10)
+
+
+@pytest.mark.parametrize("argument, value", CONSTRAINTS)
+@pytest.mark.parametrize("scale", [1e-3, 1.0, 1e3])
+@pytest.mark.parametrize("ratio", [0.2, 3.0])
+@pytest.mark.parametrize("mix", [0.0, 0.25, 0.5, 0.9, 1.0])
+def test_cohen_corrected_no_skills_on_equal_footing(mix, ratio, scale, argument, value):
+    # Non-canonical scores that put all no-skill performances on an equal footing.
+    neg, pos = 1.0 - value, value
+    itn, itp = (1.0 - mix) * pos, mix * neg
+    i_neg, i_pos = mix * pos, (1.0 - mix) * neg
+    ifp, ifn = (i_neg, i_pos) if argument == "priorPos" else (i_pos, i_neg)
+    importance = Importance(
+        itn * scale, ifp * ratio * scale, ifn * ratio * scale, itp * scale
+    )
+    ranking_score = RankingScore(importance)
+    assert not ranking_score.isCanonical()
+
+    score = TRS.getCohenCorrected(ranking_score, **{argument: value})
+    no_skill = OperationNoSkillCohen()
+    for performance in _draw(argument, value):
+        chance = ranking_score(no_skill(performance))
+        expected = (ranking_score(performance) - chance) / (1 - chance)
+        assert np.isclose(score(performance), expected, rtol=1e-6, atol=1e-10)
+
+
+@pytest.mark.parametrize("argument, value", CONSTRAINTS)
+def test_cohen_corrected_not_a_function_of_a_ranking_score(argument, value):
+    for ranking_score in (
+        RankingScore.getIntersectionOverUnion(),
+        RankingScore.getInverseIntersectionOverUnion(),
+    ):
+        with pytest.raises(ValueError, match="equal footing"):
+            TRS.getCohenCorrected(ranking_score, **{argument: value})
+
+
+@pytest.mark.parametrize("prior_pos", [0.2, 0.5, 0.7])
+@pytest.mark.parametrize(
+    "ranking_score",
+    [
+        RankingScore.getAccuracy(),
+        RankingScore.getTrueNegativeRate(),
+        RankingScore.getF(1.0),
+        RankingScore(Importance(80.0, 30.0, 70.0, 20.0)),
+        # Not canonical, but they put all no-skill performances on an equal footing.
+        RankingScore(Importance(1.0, 0.0, 3.0, 0.0)),
+        RankingScore(Importance(0.0, 3.0, 0.0, 1.0)),
+        None,
+    ],
+    ids=["A", "TNR", "F1", "scaled", "NPV-like", "PPV-like", "BA-like"],
+)
+def test_ordering_cohen_corrected(ranking_score, prior_pos):
+    if ranking_score is None:
+        neg, pos = 1.0 - prior_pos, prior_pos
+        ranking_score = RankingScore(Importance(pos, 3 * pos, 3 * neg, neg))
+    ordering = PerformanceOrderingsInducedByRankingScores.getCohenCorrected(
+        ranking_score, prior_pos
+    )
+    no_skill = OperationNoSkillCohen()
+    performances = _draw("priorPos", prior_pos)
+    chance = np.array([ranking_score(no_skill(p)) for p in performances])
+    corrected = (np.array([ranking_score(p) for p in performances]) - chance) / (
+        1 - chance
+    )
+    values = np.array([ordering.score(p) for p in performances])
+    order = np.argsort(corrected)
+    assert np.all(np.diff(values[order]) > -1e-10)
+
+
+@pytest.mark.parametrize("prior_pos", [0.2, 0.5, 0.7])
+def test_ordering_cohen_corrected_not_induced_by_a_ranking_score(prior_pos):
+    for ranking_score in (
+        RankingScore.getIntersectionOverUnion(),
+        RankingScore.getInverseIntersectionOverUnion(),
+    ):
+        with pytest.raises(ValueError, match="equal footing"):
+            PerformanceOrderingsInducedByRankingScores.getCohenCorrected(
+                ranking_score, prior_pos
+            )
 
 
 def test_cohen_corrected_bad_arguments():

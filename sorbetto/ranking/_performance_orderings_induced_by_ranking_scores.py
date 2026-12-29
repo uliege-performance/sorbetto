@@ -1,6 +1,7 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+import math
 from typing import Any
 
 from sorbetto.importance import Importance
@@ -561,6 +562,13 @@ class PerformanceOrderingsInducedByRankingScores:
         where :math:`noskill` denotes the operation that transforms a performance
         :math:`P` into :math:`P'` such that :math:`P'(Y, \hat{Y}) = P(Y) P(\hat{Y})`.
 
+        The ranking score :math:`R_I` has to be either canonical, or such that all no-skill
+        performances with the given class priors are put on an equal footing, that is such that
+        :math:`\pi_-^2 I(tn) I(fp) = \pi_+^2 I(fn) I(tp)`. Otherwise, no ranking score induces
+        the same performance ordering as :math:`X`. This is explained in
+        :meth:`sorbetto.ranking.TransformedRankingScore.getCohenCorrected`, which gives the
+        values of :math:`X`.
+
         The score :math:`X` is not a ranking score. However, when
         used on performances with the class priors, for the negative and positive
         classes of :math:`P(Y=c_-)=\pi_-` and :math:`P(Y=c_+)=\pi_+`, respectively,
@@ -576,11 +584,17 @@ class PerformanceOrderingsInducedByRankingScores:
         See :cite:t:`Pierard2024TheTile-arxiv`, Section 4.4.
 
         Args:
-            rankingScore (RankingScore): a ranking score :math:`R_I`
+            rankingScore (RankingScore): a ranking score :math:`R_I`. It must be canonical (see
+                :meth:`sorbetto.ranking.RankingScore.isCanonical`) or put all no-skill
+                performances on an equal footing.
             priorPos (float): the prior of the positive class, :math:`\pi_+ \in [0, 1]`
 
         Returns:
             PerformanceOrderingInducedByOneScore: the performance ordering induced by the Cohen-corrected version of :math:`R_I`, :math:`X`.
+
+        Raises:
+            ValueError: if the ranking score is neither canonical nor such that all no-skill
+                performances are put on an equal footing.
         """
         # TODO: Implement Cohen's correction also in the case of fixed prediction rates
         assert isinstance(rankingScore, RankingScore)
@@ -593,9 +607,24 @@ class PerformanceOrderingsInducedByRankingScores:
         priorNeg = 1.0 - priorPos
 
         importance = rankingScore.importance
+        itn = importance.itn
         ifp = importance.ifp
         ifn = importance.ifn
+        itp = importance.itp
 
+        # The tolerance is relative, as the importance is meaningful up to a scale factor.
+        if not rankingScore.isCanonical() and not math.isclose(
+            priorNeg * priorNeg * itn * ifp, priorPos * priorPos * ifn * itp
+        ):
+            raise ValueError(
+                "The ranking score must be canonical, or put all no-skill performances on an "
+                f"equal footing, got {rankingScore}. Otherwise, no ranking score induces the "
+                "same performance ordering as the corrected score."
+            )
+
+        # When all no-skill performances are put on an equal footing, the ordering is the one of
+        # the given ranking score. The formulas below are also valid in this case, because
+        # itn / itp = ( priorPos^2 ifn ) / ( priorNeg^2 ifp ).
         itn_corrected = priorPos * priorPos * ifn
         itp_corrected = priorNeg * priorNeg * ifp
         importance = Importance(itn_corrected, ifp, ifn, itp_corrected)

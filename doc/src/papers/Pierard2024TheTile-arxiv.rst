@@ -433,7 +433,7 @@ No-skill performances (Sections 4.4 and A.5)
        :meth:`values <sorbetto.ranking.TransformedRankingScore.getCohenCorrected>`
      - The first gives the induced ordering, for fixed class priors. The second gives the
        values, for fixed class priors or prediction rates. The ranking score must be
-       canonical, as in the paper.
+       canonical, as in the paper, or put all no-skill performances on an equal footing.
    * - No-skill operation, in the definition of Cohen's :math:`\kappa`
      - :class:`~sorbetto.performance.OperationNoSkillCohen`
      -
