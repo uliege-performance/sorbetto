@@ -20,7 +20,10 @@ from sorbetto.geometry import (
 )
 from sorbetto.importance import Importance
 from sorbetto.importance._importance import _parse_importance
-from sorbetto.math import LinearFractionalTransformationTwoVariables
+from sorbetto.math import (
+    AbstractFunction,
+    LinearFractionalTransformationTwoVariables,
+)
 from sorbetto.performance import (
     AbstractScore,
     ConstraintFixedClassPriors,
@@ -32,6 +35,9 @@ from sorbetto.performance import (
 # FIXME private import
 from sorbetto.performance._finite_set_of_two_class_classification_performances import (
     _parse_performance,
+)
+from sorbetto.performance_distribution import (
+    AbstractDistributionOfTwoClassClassificationPerformances,
 )
 from sorbetto.performance_operation import (
     AbstractOperationOnTwoClassClassificationPerformances,
@@ -93,6 +99,203 @@ class RankingScore(AbstractScore):
 
 
     """
+
+    class CDF(AbstractFunction):
+        r"""
+        The cumulative distribution function (CDF) of a ranking score :math:`R_I`, for the
+        performances :math:`P` that follow a given distribution:
+
+        .. math::
+            F : \mathbb{R} \rightarrow [0,1] : x \mapsto \Pr[ R_I(P) \le x ]
+
+        For :math:`x\in[0,1)`, this is the probability that a performance is below a hyperplane:
+
+        .. math::
+            R_I(P) \le x \Leftrightarrow (1-x) I(tn) P(\{tn\}) - x I(fp) P(\{fp\})
+            - x I(fn) P(\{fn\}) + (1-x) I(tp) P(\{tp\}) \le 0
+
+        See :meth:`sorbetto.performance_distribution.AbstractDistributionOfTwoClassClassificationPerformances.getProbabilityBelowHyperplane`.
+
+        The performances for which the ranking score is undefined are ignored: the probability is
+        conditional on the score being defined.
+        """
+
+        def __init__(
+            self,
+            rankingScore: "RankingScore",
+            distribution: AbstractDistributionOfTwoClassClassificationPerformances,
+        ):
+            """
+            Args:
+                rankingScore (RankingScore): The ranking score.
+                distribution (AbstractDistributionOfTwoClassClassificationPerformances): The
+                    distribution of the performances.
+
+            Raises:
+                TypeError: if an argument has a wrong type.
+                ValueError: if the ranking score is undefined for all the performances of the
+                    distribution, or if it has a constraint (fixed class priors or fixed
+                    prediction rates) that they do not satisfy. The constraints of other types
+                    are not checked.
+            """
+            if not isinstance(rankingScore, RankingScore):
+                raise TypeError(
+                    f"rankingScore must be an instance of RankingScore, got {type(rankingScore)}"
+                )
+            if not isinstance(
+                distribution, AbstractDistributionOfTwoClassClassificationPerformances
+            ):
+                raise TypeError(
+                    "distribution must be an instance of "
+                    "AbstractDistributionOfTwoClassClassificationPerformances, got "
+                    f"{type(distribution)}"
+                )
+            self._rankingScore = rankingScore
+            self._distribution = distribution
+            self._checkConstraint()
+
+            # The score is undefined when E_P[I] = 0. As E_P[I] >= 0, this is E_P[I] <= 0.
+            importance = rankingScore.importance
+            itn, ifp, ifn, itp = (
+                float(importance.itn),
+                float(importance.ifp),
+                float(importance.ifn),
+                float(importance.itp),
+            )
+            self._values = (itn, ifp, ifn, itp)
+            probability = distribution.getProbabilityBelowHyperplane
+            self._probabilityUndefined = probability(itn, ifp, ifn, itp, 0.0)
+            if self._probabilityUndefined >= 1.0:
+                raise ValueError(
+                    f"The score '{rankingScore.name}' is undefined for all the performances of "
+                    f"the distribution '{distribution.name}'."
+                )
+
+            # The value of the score is the same for all performances only when it is 0, as
+            # E_P[SI] is always zero, or when it is 1, as E_P[(1-S)I] is always zero. This
+            # occurs when a prior or a rate is zero. For example, for a distribution in which
+            # the prior of the positive class is zero, the precision is always zero.
+            self._constant: float | None = None
+            if probability(itn, 0.0, 0.0, itp, 0.0) >= 1.0:
+                self._constant = 0.0
+            elif probability(0.0, ifp, ifn, 0.0, 0.0) >= 1.0:
+                self._constant = 1.0
+
+            AbstractFunction.__init__(
+                self,
+                f"CDF of the score '{rankingScore.name}' for the distribution "
+                f"'{distribution.name}'",
+            )
+
+        def _checkConstraint(self) -> None:
+            constraint = self._rankingScore.constraint
+            if isinstance(constraint, ConstraintFixedClassPriors):
+                coefficients = (0.0, 0.0, 1.0, 1.0)
+                expected = constraint.getPriorPos()
+            elif isinstance(constraint, ConstraintFixedPredictionRates):
+                coefficients = (0.0, 1.0, 0.0, 1.0)
+                expected = constraint.getRatePos()
+            else:
+                return
+            # The constraint has to be satisfied with a probability of 1. The tolerance is the
+            # same as in the constraints.
+            tol = 1e-8
+            probability = self._distribution.getProbabilityBelowHyperplane
+            if not math.isclose(
+                probability(*coefficients, -(expected + tol))
+                - probability(*coefficients, -(expected - tol)),
+                1.0,
+            ):
+                raise ValueError(
+                    f"The score '{self._rankingScore.name}' cannot be used with the "
+                    f"distribution '{self._distribution.name}', because the performances do not "
+                    f"satisfy the constraint of the score ({constraint})."
+                )
+
+        @property
+        def rankingScore(self) -> "RankingScore":
+            """
+            The ranking score.
+            """
+            return self._rankingScore
+
+        @property
+        def distribution(
+            self,
+        ) -> AbstractDistributionOfTwoClassClassificationPerformances:
+            """
+            The distribution of the performances.
+            """
+            return self._distribution
+
+        def __call__(self, x: float) -> float:
+            """
+            Computes the probability that the value taken by the ranking score is less than or
+            equal to a threshold.
+
+            Args:
+                x (float): The threshold. It can be out of [0,1], and infinite.
+
+            Returns:
+                float: The probability, or NaN if the threshold is NaN.
+            """
+            assert isinstance(x, float)
+            if math.isnan(x):
+                return math.nan
+            # The values of ranking scores are in [0,1].
+            if x < 0.0:
+                return 0.0
+            if x >= 1.0:
+                return 1.0
+
+            # When the score is defined, its denominator is positive. So,
+            #     ( itn ptn + itp ptp ) / ( itn ptn + ifp pfp + ifn pfn + itp ptp ) <= x
+            # <=> itn ptn + itp ptp <= x ( itn ptn + ifp pfp + ifn pfn + itp ptp )
+            # <=> (1-x) itn ptn - x ifp pfp - x ifn pfn + (1-x) itp ptp <= 0
+            # When the score is undefined, the last inequality is satisfied, as 0 <= 0. So, we
+            # have to subtract the probability of this case.
+            itn, ifp, ifn, itp = self._values
+            probability = self._distribution.getProbabilityBelowHyperplane(
+                (1.0 - x) * itn, -x * ifp, -x * ifn, (1.0 - x) * itp, 0.0
+            )
+            undefined = self._probabilityUndefined
+            return max(probability - undefined, 0.0) / (1.0 - undefined)
+
+        def isStrictlyIncreasing(
+            self, low: float = -math.inf, hi: float = math.inf
+        ) -> bool:
+            r"""
+            Tests if the function is strictly increasing on the open interval :math:`(low,hi)`.
+            See :meth:`sorbetto.math.AbstractFunction.isStrictlyIncreasing`.
+
+            It is assumed that the distribution covers all performances, or all those with some
+            given class priors or prediction rates, without any performance that has a non-zero
+            probability. This is the case for all the distributions of Sorbetto. The function is
+            then strictly increasing on :math:`(0,1)`, unless the score is constant.
+            """
+            self._checkInterval(low, hi)
+            return self._constant is None and low >= 0.0 and hi <= 1.0
+
+        def isStrictlyDecreasing(
+            self, low: float = -math.inf, hi: float = math.inf
+        ) -> bool:
+            """
+            Tests if the function is strictly decreasing on an open interval. This is never the
+            case for a cumulative distribution function. See
+            :meth:`sorbetto.math.AbstractFunction.isStrictlyDecreasing`.
+            """
+            self._checkInterval(low, hi)
+            return False
+
+        def isContinuous(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+            """
+            Tests if the function is continuous on an open interval. See
+            :meth:`sorbetto.math.AbstractFunction.isContinuous`. The assumption about the
+            distribution is the same as for :meth:`isStrictlyIncreasing`. The function is then
+            continuous, unless the score is constant: there is a step at its value.
+            """
+            self._checkInterval(low, hi)
+            return self._constant is None or not (low < self._constant < hi)
 
     def __init__(
         self,
@@ -715,6 +918,26 @@ class RankingScore(AbstractScore):
         return TransformedRankingScore(
             RankingScore(importance, constraint), linear, name=name
         )
+
+    def getCDF(
+        self, distribution: AbstractDistributionOfTwoClassClassificationPerformances
+    ) -> "RankingScore.CDF":
+        """
+        Returns the cumulative distribution function of this ranking score, for the performances
+        that follow a given distribution. See :class:`RankingScore.CDF`.
+
+        Args:
+            distribution (AbstractDistributionOfTwoClassClassificationPerformances): The
+                distribution of the performances.
+
+        Raises:
+            ValueError: if this ranking score is undefined for all the performances of the
+                distribution, or has a constraint that they do not satisfy.
+
+        Returns:
+            RankingScore.CDF: The cumulative distribution function.
+        """
+        return RankingScore.CDF(self, distribution)
 
     @staticmethod
     def getTrueNegativeRate() -> "RankingScore":
