@@ -36,6 +36,9 @@ from sorbetto.performance_operation import (
     OperationPredictionRatesShift,
 )
 from sorbetto.ranking import RankingScore, TransformedRankingScore
+from sorbetto.ranking._composition_with_operation import (
+    composeWithLinearTransformation,
+)
 
 FixedPriors = UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
 FixedRates = (
@@ -49,6 +52,12 @@ class _Exponential(AbstractFunction):
 
     def __call__(self, x: float) -> float:
         return math.exp(x)
+
+    def isIncreasing(self, low=-math.inf, hi=math.inf) -> bool:
+        return True
+
+    def isDecreasing(self, low=-math.inf, hi=math.inf) -> bool:
+        return False
 
     def isStrictlyIncreasing(self, low=-math.inf, hi=math.inf) -> bool:
         return True
@@ -306,3 +315,13 @@ def test_bad_arguments():
         # The result would be either constant or undefined.
         with pytest.raises(ValueError, match="same value"):
             score.composeWithOperation(OperationFilter(Importance(1.0, 1.0, 1.0, 0.0)))
+
+
+@pytest.mark.parametrize("m", [-2.0, 0.0, 3.0])
+def test_monotonicity_of_function_of_linear_transformation(m):
+    f = composeWithLinearTransformation(_Exponential(), LinearTransformation(m, 1.0))
+    for low, hi in ((-math.inf, math.inf), (0.0, 1.0)):
+        assert f.isIncreasing(low, hi) == (m >= 0.0)
+        assert f.isDecreasing(low, hi) == (m <= 0.0)
+        assert f.isStrictlyIncreasing(low, hi) == (m > 0.0)
+        assert f.isStrictlyDecreasing(low, hi) == (m < 0.0)

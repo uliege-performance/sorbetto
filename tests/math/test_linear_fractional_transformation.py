@@ -39,6 +39,15 @@ def test_monotonicity_with_pole():
         assert not f.isStrictlyDecreasing(low, hi)
         assert not g.isStrictlyDecreasing(low, hi)
         assert not h.isStrictlyIncreasing(low, hi)
+        assert f.isIncreasing(low, hi) == expected
+        assert not f.isDecreasing(low, hi)
+        assert h.isDecreasing(low, hi) == expected
+        assert not h.isIncreasing(low, hi)
+        # On an interval that contains the pole, it is neither monotonic nor constant.
+        assert not f.isConstant(low, hi)
+        for function in (f, g, h):
+            assert function.isMonotonic(low, hi) == expected
+            assert function.isStrictlyMonotonic(low, hi) == expected
 
 
 def test_monotonicity_without_pole():
@@ -60,6 +69,11 @@ def test_monotonicity_of_constant():
         f = LinearFractionalTransformation(a, b, c, d)
         assert not f.isStrictlyIncreasing()
         assert not f.isStrictlyDecreasing()
+        assert f.isIncreasing()
+        assert f.isDecreasing()
+        assert f.isConstant()
+        assert f.isMonotonic()
+        assert not f.isStrictlyMonotonic()
 
 
 def test_monotonicity_on_random_functions():
@@ -73,6 +87,8 @@ def test_monotonicity_on_random_functions():
         decreasing = f.isStrictlyDecreasing(low, hi)
         assert increasing == bool(np.all(differences > 0))
         assert decreasing == bool(np.all(differences < 0))
+        assert f.isIncreasing(low, hi) == bool(np.all(differences >= 0))
+        assert f.isDecreasing(low, hi) == bool(np.all(differences <= 0))
         results.add((increasing, decreasing))
     # All the cases have been tested.
     assert results == {(True, False), (False, True), (False, False)}
@@ -109,6 +125,10 @@ def test_continuity():
 def test_bad_intervals():
     f = LinearFractionalTransformation(1.0, 2.0, 3.0, 4.0)
     for low, hi in ((1.0, 1.0), (2.0, 1.0), (math.nan, 1.0)):
+        with pytest.raises(ValueError):
+            f.isIncreasing(low, hi)
+        with pytest.raises(ValueError):
+            f.isDecreasing(low, hi)
         with pytest.raises(ValueError):
             f.isStrictlyIncreasing(low, hi)
         with pytest.raises(ValueError):

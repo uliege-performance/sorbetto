@@ -111,18 +111,19 @@ class LinearFractionalTransformation(AbstractFunction):
             return None
         return -self._d / self._c
 
-    def _isStrictlyMonotonic(self, low: float, hi: float, sign: float) -> bool:
+    def _hasZeroDeterminant(self) -> bool:
+        # When the determinant is zero, the function is either constant or nowhere defined.
+        # The tolerance is relative, and only there for the rounding errors.
+        return math.isclose(self._a * self._d, self._b * self._c)
+
+    def _isStrictlyMonotonicWithSign(self, low: float, hi: float, sign: float) -> bool:
         # The derivative is ( a d - b c ) / ( c x + d )^2. So, its sign is the one of the
         # determinant a d - b c wherever the function is defined.
         self._checkInterval(low, hi)
 
-        ad = self._a * self._d
-        bc = self._b * self._c
-        # When the determinant is zero, the function is either constant or nowhere defined.
-        # The tolerance is relative, and only there for the rounding errors.
-        if math.isclose(ad, bc):
+        if self._hasZeroDeterminant():
             return False
-        if (ad - bc) * sign < 0.0:
+        if (self._a * self._d - self._b * self._c) * sign < 0.0:
             return False
 
         pole = self.getPole()
@@ -133,6 +134,24 @@ class LinearFractionalTransformation(AbstractFunction):
         # below a/c on its right. It is the opposite if it is decreasing on both sides.
         return not (low < pole < hi)
 
+    def isIncreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+        r"""
+        Tests if this linear fractional transformation is increasing on the open interval
+        :math:`(low,hi)`. This is the case if and only if it is either strictly increasing there,
+        see :meth:`isStrictlyIncreasing`, or constant wherever it is defined, that is when
+        :math:`ad-bc=0`. See :meth:`sorbetto.math.AbstractFunction.isIncreasing`.
+        """
+        return self.isStrictlyIncreasing(low, hi) or self._hasZeroDeterminant()
+
+    def isDecreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+        r"""
+        Tests if this linear fractional transformation is decreasing on the open interval
+        :math:`(low,hi)`. This is the case if and only if it is either strictly decreasing there,
+        see :meth:`isStrictlyDecreasing`, or constant wherever it is defined, that is when
+        :math:`ad-bc=0`. See :meth:`sorbetto.math.AbstractFunction.isDecreasing`.
+        """
+        return self.isStrictlyDecreasing(low, hi) or self._hasZeroDeterminant()
+
     def isStrictlyIncreasing(
         self, low: float = -math.inf, hi: float = math.inf
     ) -> bool:
@@ -142,7 +161,7 @@ class LinearFractionalTransformation(AbstractFunction):
         pole, :math:`x=-\frac{d}{c}`, is not in the interval. There is no pole when
         :math:`c=0`. See :meth:`sorbetto.math.AbstractFunction.isStrictlyIncreasing`.
         """
-        return self._isStrictlyMonotonic(low, hi, 1.0)
+        return self._isStrictlyMonotonicWithSign(low, hi, 1.0)
 
     def isStrictlyDecreasing(
         self, low: float = -math.inf, hi: float = math.inf
@@ -153,7 +172,7 @@ class LinearFractionalTransformation(AbstractFunction):
         pole, :math:`x=-\frac{d}{c}`, is not in the interval. There is no pole when
         :math:`c=0`. See :meth:`sorbetto.math.AbstractFunction.isStrictlyDecreasing`.
         """
-        return self._isStrictlyMonotonic(low, hi, -1.0)
+        return self._isStrictlyMonotonicWithSign(low, hi, -1.0)
 
     def isContinuous(self, low: float = -math.inf, hi: float = math.inf) -> bool:
         r"""

@@ -77,6 +77,24 @@ class _FunctionOfLinearTransformation(AbstractFunction):
     def __call__(self, x: float) -> float:
         return self._function(self._linear(x))
 
+    def isIncreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+        self._checkInterval(low, hi)
+        if self._linear.m == 0.0:
+            return True
+        image = self._getImage(low, hi)
+        if self._linear.m > 0.0:
+            return self._function.isIncreasing(*image)
+        return self._function.isDecreasing(*image)
+
+    def isDecreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+        self._checkInterval(low, hi)
+        if self._linear.m == 0.0:
+            return True
+        image = self._getImage(low, hi)
+        if self._linear.m > 0.0:
+            return self._function.isDecreasing(*image)
+        return self._function.isIncreasing(*image)
+
     def isStrictlyIncreasing(
         self, low: float = -math.inf, hi: float = math.inf
     ) -> bool:

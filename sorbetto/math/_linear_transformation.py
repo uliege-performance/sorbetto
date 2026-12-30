@@ -76,6 +76,24 @@ class LinearTransformation(AbstractFunction):
         assert isinstance(x, (float, np.ndarray))
         return self._m * x + self._p
 
+    def isIncreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+        r"""
+        Tests if this linear transformation is increasing. As the slope is constant, this is the
+        case if and only if :math:`m\ge0`, whatever the interval.
+        See :meth:`sorbetto.math.AbstractFunction.isIncreasing`.
+        """
+        self._checkInterval(low, hi)
+        return self._m >= 0.0
+
+    def isDecreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+        r"""
+        Tests if this linear transformation is decreasing. As the slope is constant, this is the
+        case if and only if :math:`m\le0`, whatever the interval.
+        See :meth:`sorbetto.math.AbstractFunction.isDecreasing`.
+        """
+        self._checkInterval(low, hi)
+        return self._m <= 0.0
+
     def isStrictlyIncreasing(
         self, low: float = -math.inf, hi: float = math.inf
     ) -> bool:

@@ -59,12 +59,35 @@ def test_monotonicity():
         increasing = LinearTransformation(1e-12, 5.0)
         assert increasing.isStrictlyIncreasing(low, hi)
         assert not increasing.isStrictlyDecreasing(low, hi)
+        assert increasing.isIncreasing(low, hi)
+        assert not increasing.isDecreasing(low, hi)
         decreasing = LinearTransformation(-2.0, 5.0)
         assert not decreasing.isStrictlyIncreasing(low, hi)
         assert decreasing.isStrictlyDecreasing(low, hi)
+        assert not decreasing.isIncreasing(low, hi)
+        assert decreasing.isDecreasing(low, hi)
         constant = LinearTransformation(0.0, 5.0)
         assert not constant.isStrictlyIncreasing(low, hi)
         assert not constant.isStrictlyDecreasing(low, hi)
+        assert constant.isIncreasing(low, hi)
+        assert constant.isDecreasing(low, hi)
+        assert constant.isConstant(low, hi)
+        assert constant.isMonotonic(low, hi)
+        assert not constant.isStrictlyMonotonic(low, hi)
+        for f in (increasing, decreasing):
+            assert f.isMonotonic(low, hi)
+            assert f.isStrictlyMonotonic(low, hi)
+        assert not increasing.isConstant(low, hi)
+        assert not decreasing.isConstant(low, hi)
+    for method in (
+        constant.isIncreasing,
+        constant.isDecreasing,
+        constant.isConstant,
+        constant.isMonotonic,
+        constant.isStrictlyMonotonic,
+    ):
+        with pytest.raises(ValueError):
+            method(1.0, 1.0)
 
 
 def test_continuity():
