@@ -19,6 +19,11 @@ from sorbetto.parameterization import (
     ParameterizationDefault,
     ParameterizationFocused,
 )
+from sorbetto.performance import (
+    ConstraintFixedClassPriors,
+    ConstraintFixedPredictionRates,
+    PerformanceOrderingInducedByOneScore,
+)
 from sorbetto.ranking import RankingScore
 
 PARAMETERIZATIONS = [
@@ -52,3 +57,23 @@ def test_canonical_ranking_score(parameterization: AbstractParameterization):
         assert math.isclose(ifp + ifn, 1)
         assert math.isclose(param1, parameterization.getValueParameter1(rankingScore))
         assert math.isclose(param2, parameterization.getValueParameter2(rankingScore))
+
+
+@pytest.mark.parametrize("parameterization", PARAMETERIZATIONS, ids=str)
+@pytest.mark.parametrize(
+    "constraint",
+    [None, ConstraintFixedClassPriors(0.3), ConstraintFixedPredictionRates(0.3)],
+    ids=str,
+)
+def test_assumptions_of_located_points(parameterization, constraint):
+    # The constraint of the score is an assumption of the point, not its name.
+    score = RankingScore(Importance(1.0, 2.0, 5.0, 3.0), constraint=constraint)
+    expected = () if constraint is None else (constraint,)
+    for point in (
+        parameterization.locateRankingScore(score),
+        parameterization.locateOrdering(PerformanceOrderingInducedByOneScore(score)),
+    ):
+        assert point.assumptions == expected
+        assert point.name == "unnamed geometric object"
+        assert point.x == parameterization.getValueParameter1(score)
+        assert point.y == parameterization.getValueParameter2(score)

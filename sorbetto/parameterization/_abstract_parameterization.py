@@ -196,7 +196,7 @@ class AbstractParameterization(ABC, Named):
         param2 = self.getValueParameter2(rankingScore)
         assumption = rankingScore.constraint
         if assumption is not None:
-            return Point(param1, param2, assumption)
+            return Point(param1, param2, None, assumption)
         else:
             return Point(param1, param2)
 
@@ -208,7 +208,7 @@ class AbstractParameterization(ABC, Named):
         param2 = self.getValueParameter2(score)
         assumption = score.constraint
         if assumption is not None:
-            return Point(param1, param2, assumption)
+            return Point(param1, param2, None, assumption)
         else:
             return Point(param1, param2)
 

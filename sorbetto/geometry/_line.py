@@ -123,11 +123,7 @@ class Line(AbstractGeometricObject2D):
         # implementation of Cramer's rule
         # see https://en.wikipedia.org/wiki/Cramer%27s_rule
 
-        all_assumptions = set()
-        for assumption in self.assumptions:
-            all_assumptions.add(assumption)
-        for assumption in other.assumptions:
-            all_assumptions.add(assumption)
+        all_assumptions = self._unionOfAssumptions(self, other)
         name = "intersection between {} and {}".format(self, other)
 
         a1 = self._a

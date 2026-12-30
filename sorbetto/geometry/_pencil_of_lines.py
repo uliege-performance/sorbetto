@@ -127,15 +127,8 @@ class PencilOfLines(AbstractGeometricObject2D):
         """
         return self._line_2
 
-    def _getAllAssumptions(self) -> set:
-        all_assumptions = set()
-        for assumption in self.assumptions:
-            all_assumptions.add(assumption)
-        for assumption in self._line_1.assumptions:
-            all_assumptions.add(assumption)
-        for assumption in self._line_2.assumptions:
-            all_assumptions.add(assumption)
-        return all_assumptions
+    def _getAllAssumptions(self) -> tuple:
+        return self._unionOfAssumptions(self, self._line_1, self._line_2)
 
     def getLine(self, lambda_1: float, lambda_2: float) -> Line:
         r"""
@@ -157,7 +150,7 @@ class PencilOfLines(AbstractGeometricObject2D):
         b = lambda_1 * self._line_1.b + lambda_2 * self._line_2.b
         c = lambda_1 * self._line_1.c + lambda_2 * self._line_2.c
         name = "line ({:g},{:g}) of {}".format(lambda_1, lambda_2, self)
-        return Line(a, b, c, name=name, *all_assumptions)
+        return Line(a, b, c, name, *all_assumptions)
 
     def getVertex(self) -> Point:
         """
