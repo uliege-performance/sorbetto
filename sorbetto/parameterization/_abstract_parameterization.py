@@ -9,6 +9,8 @@ from sorbetto.core import Named
 from sorbetto.geometry import AbstractGeometricObject2D, Point
 from sorbetto.importance import (
     BilinearImportanceSurface,
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
     Importance,
     LinearInterpolationOfImportances,
 )
@@ -114,49 +116,73 @@ class AbstractParameterization(ABC, Named):
         assert min_y < max_y
         return (min_x, max_x, min_y, max_y)
 
-    def getCanonicalImportance(self, param1: float, param2: float) -> Importance:
-        """Returns the canonical importance corresponding to the given parameters.
-
-        Default implementation calls the getCanonicalImportanceVectorized (abstract)
-        method.
+    def getImportance(
+        self,
+        param1: float,
+        param2: float,
+        constraintOnImportances: ConstraintLinearHomogeneousOnImportance,
+    ) -> Importance:
+        """
+        Returns the importance that corresponds to the given parameters and that satisfies the
+        given constraint. See :meth:`getImportanceVectorized`.
 
         Args:
             param1 (float): The first parameter.
             param2 (float): The second parameter.
+            constraintOnImportances (ConstraintLinearHomogeneousOnImportance): The constraint.
+
+        Raises:
+            RuntimeError: if the constraint is not valid, see
+                :meth:`sorbetto.importance.ConstraintLinearHomogeneousOnImportance.isValid`.
 
         Returns:
-            The canonical importance.
+            Importance: The importance.
         """
         assert isinstance(param1, float)
         assert isinstance(param2, float)
-
-        return Importance(
-            *self.getCanonicalImportanceVectorized(
-                np.array([param1]),
-                np.array([param2]),
-            )
+        values = self.getImportanceVectorized(
+            np.array([param1]), np.array([param2]), constraintOnImportances
         )
+        return Importance(*values[0].tolist())
 
     @abstractmethod
-    def getCanonicalImportanceVectorized(
-        self, param1: np.ndarray, param2: np.ndarray
+    def getImportanceVectorized(
+        self,
+        param1: np.ndarray,
+        param2: np.ndarray,
+        constraintOnImportances: ConstraintLinearHomogeneousOnImportance,
     ) -> np.ndarray:
-        """Computes an array of canonical importance values corresponding to
-        the given parameters.
+        r"""
+        Computes the importances that correspond to the given parameters and that satisfy the
+        given constraint.
+
+        All the importances that correspond to given parameters lead to the same performance
+        ordering, but to different values for the ranking scores. The constraint determines
+        which one is chosen, up to a positive scale. Here, the scale is such that the four
+        importance values sum up to 2. So, with :class:`sorbetto.importance.ConstraintCanonical`,
+        :math:`I(tn) + I(tp) = I(fp) + I(fn) = 1`.
 
         This needs to be implemented by subclasses.
 
         Args:
             param1 (np.ndarray): The first parameter array.
-            param2 (np.ndarray): The second parameter array.
+            param2 (np.ndarray): The second parameter array, of the same shape.
+            constraintOnImportances (ConstraintLinearHomogeneousOnImportance): The constraint.
+                For example, :class:`sorbetto.importance.ConstraintImportanceAdaptedToClassPriors`
+                or :class:`sorbetto.importance.ConstraintImportanceAdaptedToPredictionRates`.
+
+        Raises:
+            RuntimeError: if the constraint is not valid, see
+                :meth:`sorbetto.importance.ConstraintLinearHomogeneousOnImportance.isValid`.
 
         Returns:
-            an array of shape (N, 4) where N is the number of elements in param1 and param2.
+            np.ndarray: The importances. The shape is the one of the parameters, with an
+                additional last axis that corresponds to (itn, ifp, ifn, itp).
         """
         ...
 
     def getCanonicalRankingScore(self, param1: float, param2: float) -> RankingScore:
-        importance = self.getCanonicalImportance(param1, param2)
+        importance = self.getImportance(param1, param2, ConstraintCanonical())
         return RankingScore(importance)
 
     @abstractmethod

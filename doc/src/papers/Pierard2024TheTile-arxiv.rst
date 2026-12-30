@@ -141,7 +141,8 @@ Definition and properties (Sections 3.1 and 3.2)
      - :meth:`ParameterizationDefault.getCanonicalRankingScore <sorbetto.parameterization.AbstractParameterization.getCanonicalRankingScore>`,
        :meth:`RankingScore.isCanonical <sorbetto.ranking.RankingScore.isCanonical>`
      - The importance :math:`I_{a,b}` alone is given by
-       :meth:`~sorbetto.parameterization.ParameterizationDefault.getCanonicalImportance`.
+       :meth:`ParameterizationDefault.getImportance <sorbetto.parameterization.AbstractParameterization.getImportance>`,
+       with :class:`~sorbetto.importance.ConstraintCanonical`.
    * - Averaging the importances rather than the scores
      - :class:`~sorbetto.ranking.PerformanceOrderingsInterpolator`
      - For two performance orderings. They must be on the same horizontal or vertical

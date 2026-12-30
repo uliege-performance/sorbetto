@@ -12,7 +12,7 @@ from skimage.measure import find_contours
 
 from sorbetto.core import Named
 from sorbetto.flavor import AbstractSymbolicFlavor
-from sorbetto.importance import Importance
+from sorbetto.importance import ConstraintCanonical, Importance
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
@@ -178,8 +178,8 @@ class SymbolicTile(Tile):
                 col = contour[vertex_idx, 1]
                 x = np.interp(col, vec_col, vec_x)
                 y = np.interp(row, vec_row, vec_y)
-                canonical_importance = self.parameterization.getCanonicalImportance(
-                    x, y
+                canonical_importance = self.parameterization.getImportance(
+                    x, y, ConstraintCanonical()
                 )
                 canonical_importance_contour.append(canonical_importance)
             canonical_importance_contours.append(canonical_importance_contour)

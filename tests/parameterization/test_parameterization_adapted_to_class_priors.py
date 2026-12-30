@@ -3,9 +3,14 @@
 
 import math
 
+import numpy as np
 import pytest
 
 from sorbetto.geometry import Line
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintImportanceAdaptedToClassPriors,
+)
 from sorbetto.parameterization import (
     ParameterizationAdaptedToClassPriors,
     ParameterizationDefault,
@@ -74,3 +79,31 @@ def test_name():
     assert parameterization.name == "adapted to the class priors (0.7, 0.3)"
     parameterization = ParameterizationAdaptedToClassPriors(0.3, name="my name")
     assert parameterization.name == "my name"
+
+
+@pytest.mark.parametrize("priorPos", PRIORS)
+@pytest.mark.parametrize(
+    "constraint",
+    [ConstraintCanonical()]
+    + [ConstraintImportanceAdaptedToClassPriors(p) for p in PRIORS],
+    ids=str,
+)
+def test_importance_vectorized_is_the_same_as_in_the_parent(priorPos, constraint):
+    # This includes the constraints adapted to the same class priors, and to other ones.
+    parameterization = ParameterizationAdaptedToClassPriors(priorPos)
+    x, y = np.meshgrid(np.linspace(0.0, 1.0, 21), np.linspace(0.0, 1.0, 11))
+    actual = parameterization.getImportanceVectorized(x, y, constraint)
+    expected = ParameterizationFocused.getImportanceVectorized(
+        parameterization, x, y, constraint
+    )
+    assert actual.shape == (11, 21, 4)
+    assert np.allclose(actual, expected, rtol=0.0, atol=1e-13)
+
+
+@pytest.mark.parametrize("x, y", [(-0.1, 0.5), (1.1, 0.5), (0.5, -0.1), (0.5, 1.1)])
+def test_adapted_importance_out_of_bounds(x, y):
+    parameterization = ParameterizationAdaptedToClassPriors(0.3)
+    with pytest.raises(AssertionError):
+        parameterization.getImportance(
+            x, y, ConstraintImportanceAdaptedToClassPriors(0.3)
+        )

@@ -100,7 +100,9 @@ class CorrelationTile(NumericTile):
                 for y in np.linspace(best_y - scale_y, best_y + scale_y, 16):
                     if y < min_y or y > max_y:
                         continue
-                    importance = parameterization.getCanonicalImportance(x, y)
+                    importance = parameterization.getImportance(
+                        x, y, ConstraintCanonical()
+                    )
                     val = flavor(importance)
                     if val < best_val_min:
                         best_x_y_min = x, y
@@ -153,7 +155,9 @@ class CorrelationTile(NumericTile):
                 for y in np.linspace(best_y - scale_y, best_y + scale_y, 16):
                     if y < min_y or y > max_y:
                         continue
-                    importance = parameterization.getCanonicalImportance(x, y)
+                    importance = parameterization.getImportance(
+                        x, y, ConstraintCanonical()
+                    )
                     val = flavor(importance)
                     if val > best_val_max:
                         best_x_y_max = x, y

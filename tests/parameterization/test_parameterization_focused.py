@@ -15,6 +15,7 @@ from sorbetto.geometry import (
 )
 from sorbetto.importance import (
     BilinearImportanceSurface,
+    ConstraintCanonical,
     Importance,
     LinearInterpolationOfImportances,
 )
@@ -100,11 +101,11 @@ def test_scale_of_the_focus_does_not_matter():
 def test_canonical_importance():
     parameterization = ParameterizationFocused(FOCUS)
     x, y = np.meshgrid(np.linspace(0.0, 1.0, 11), np.linspace(0.0, 1.0, 11))
-    importances = parameterization.getCanonicalImportanceVectorized(x, y)
+    importances = parameterization.getImportanceVectorized(x, y, ConstraintCanonical())
     assert importances.shape == (11, 11, 4)
     for index in np.ndindex(x.shape):
         px, py = float(x[index]), float(y[index])
-        importance = parameterization.getCanonicalImportance(px, py)
+        importance = parameterization.getImportance(px, py, ConstraintCanonical())
         assert importance.isCanonical()
         assert importance == Importance(*importances[index].tolist())
         assert np.allclose(_getParameters(parameterization, importance), (px, py))
@@ -124,9 +125,9 @@ def test_uniform_focus_gives_the_default_parameterization():
         i1, i2 = _drawImportance(rng), _drawImportance(rng)
         expected = _getParameters(default, i1)
         assert np.allclose(_getParameters(focused, i1), expected)
-        assert focused.getCanonicalImportance(
-            *expected
-        ) == default.getCanonicalImportance(*expected)
+        assert focused.getImportance(
+            *expected, ConstraintCanonical()
+        ) == default.getImportance(*expected, ConstraintCanonical())
 
         segment = LinearInterpolationOfImportances(i1, i2)
         assert focused.locateLinearInterpolationOfImportances(
@@ -200,7 +201,7 @@ def test_curves_are_coherent_with_surfaces(locate, where, args):
     # the Tile, the points of both curves are those of the surface, and vice versa.
     for x in np.linspace(0.0, 1.0, 21).tolist():
         for y in np.linspace(0.0, 1.0, 21).tolist():
-            i = parameterization.getCanonicalImportance(x, y)
+            i = parameterization.getImportance(x, y, ConstraintCanonical())
             value = (
                 surface.coef_tn_fp * i.itn * i.ifp
                 + surface.coef_tn_fn * i.itn * i.ifn

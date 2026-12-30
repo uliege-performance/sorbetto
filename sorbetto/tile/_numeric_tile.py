@@ -15,6 +15,7 @@ from matplotlib.figure import Figure
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 from sorbetto.flavor import AbstractNumericFlavor
+from sorbetto.importance import ConstraintCanonical
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
@@ -106,7 +107,9 @@ class NumericTile(Tile):
 
         def objective(x: np.ndarray):
             assert x.size == 2
-            importance = parameterization.getCanonicalImportance(x[0], x[1])
+            importance = parameterization.getImportance(
+                x[0], x[1], ConstraintCanonical()
+            )
             return scale * self._flavor(importance)
 
         x_min, x_max, y_min, y_max = parameterization.getExtent()
@@ -128,7 +131,7 @@ class NumericTile(Tile):
             logging.warning(message)
         x = output.x[0]
         y = output.x[1]
-        i = parameterization.getCanonicalImportance(x, y)
+        i = parameterization.getImportance(x, y, ConstraintCanonical())
         v = self._flavor(i)
 
         # FIXME v can be np.ndarray for a ranking flavor

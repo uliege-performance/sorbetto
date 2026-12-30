@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from sorbetto.flavor import SkillFlavor
-from sorbetto.importance import Importance
+from sorbetto.importance import ConstraintCanonical, Importance
 from sorbetto.parameterization import ParameterizationDefault
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
@@ -38,7 +38,9 @@ REFERENCES = {
 
 def _getGrid(n: int = 6) -> np.ndarray:
     a, b = np.meshgrid(np.linspace(0.0, 1.0, n), np.linspace(0.0, 1.0, n + 1))
-    return ParameterizationDefault().getCanonicalImportanceVectorized(a, b)
+    return ParameterizationDefault().getImportanceVectorized(
+        a, b, ConstraintCanonical()
+    )
 
 
 @pytest.mark.parametrize("key", REFERENCES)

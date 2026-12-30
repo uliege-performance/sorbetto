@@ -10,7 +10,7 @@ import pytest
 
 from sorbetto.annotation import AnnotationIsovalueCurves, AnnotationText
 from sorbetto.flavor import SkillFlavor, ValueFlavor
-from sorbetto.importance import Importance
+from sorbetto.importance import ConstraintCanonical, Importance
 from sorbetto.parameterization import (
     ParameterizationAdaptedToClassPriors,
     ParameterizationDefault,
@@ -112,7 +112,9 @@ def test_statements_of_explanation_on_all_performances():
     n = 5
     # Contrary to the grid of the Tile, this one includes the borders.
     a, b = np.meshgrid(np.linspace(0.0, 1.0, 41), np.linspace(0.0, 1.0, 41))
-    importances = ParameterizationDefault().getCanonicalImportanceVectorized(a, b)
+    importances = ParameterizationDefault().getImportanceVectorized(
+        a, b, ConstraintCanonical()
+    )
     references = (
         lambda p: None,
         lambda p: ConstraintFixedPredictionRates(p.pfp + p.ptp),
@@ -189,7 +191,9 @@ def test_maximum_skill_on_all_performances(fixed):
     # for all performances on a regular grid. This includes all degenerate cases.
     n = 6
     a, b = np.meshgrid(np.linspace(0.0, 1.0, 41), np.linspace(0.0, 1.0, 41))
-    importances = ParameterizationDefault().getCanonicalImportanceVectorized(a, b)
+    importances = ParameterizationDefault().getImportanceVectorized(
+        a, b, ConstraintCanonical()
+    )
     for tn in range(n + 1):
         for fp in range(n + 1 - tn):
             for fn in range(n + 1 - tn - fp):

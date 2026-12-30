@@ -9,9 +9,16 @@ AbstractParameterization. New parameterizations should be added to the list belo
 import math
 import random
 
+import numpy as np
 import pytest
 
-from sorbetto.importance import Importance
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintImportanceAdaptedToClassPriors,
+    ConstraintImportanceAdaptedToPredictionRates,
+    ConstraintLinearHomogeneousOnImportance,
+    Importance,
+)
 from sorbetto.parameterization import (
     AbstractParameterization,
     ParameterizationAdaptedToClassPriors,
@@ -77,3 +84,105 @@ def test_assumptions_of_located_points(parameterization, constraint):
         assert point.name == "unnamed geometric object"
         assert point.x == parameterization.getValueParameter1(score)
         assert point.y == parameterization.getValueParameter2(score)
+
+
+def _getGrid(parameterization):
+    # The grid includes the borders.
+    return np.meshgrid(
+        np.linspace(*parameterization.getBoundsParameter1(), 6),
+        np.linspace(*parameterization.getBoundsParameter2(), 5),
+    )
+
+
+@pytest.mark.parametrize("parameterization", PARAMETERIZATIONS, ids=str)
+@pytest.mark.parametrize(
+    "constraint",
+    [
+        ConstraintCanonical(),
+        ConstraintImportanceAdaptedToClassPriors(0.2),
+        ConstraintImportanceAdaptedToPredictionRates(0.2),
+        # The same constraint, with the two possible signs.
+        ConstraintLinearHomogeneousOnImportance(1.0, -2.0, -3.0, 4.0),
+        ConstraintLinearHomogeneousOnImportance(-1.0, 2.0, 3.0, -4.0),
+    ],
+    ids=str,
+)
+def test_importance_with_constraint(parameterization, constraint):
+    mat_1, mat_2 = _getGrid(parameterization)
+    importances = parameterization.getImportanceVectorized(mat_1, mat_2, constraint)
+    assert importances.shape == (5, 6, 4)
+    assert np.all(importances >= 0.0)
+    assert np.allclose(np.sum(importances, axis=-1), 2.0)
+
+    for i, j in np.ndindex(mat_1.shape):
+        param1, param2 = float(mat_1[i, j]), float(mat_2[i, j])
+        importance = parameterization.getImportance(param1, param2, constraint)
+        values = [importance.itn, importance.ifp, importance.ifn, importance.itp]
+        assert np.allclose(values, importances[i, j])
+        assert constraint(importance)
+
+        # The performance ordering is the one located there.
+        score = RankingScore(importance)
+        assert math.isclose(
+            parameterization.getValueParameter1(score), param1, abs_tol=1e-9
+        )
+        assert math.isclose(
+            parameterization.getValueParameter2(score), param2, abs_tol=1e-9
+        )
+
+        # Up to the scale, this is what the constraint gives for the canonical importance.
+        expected = constraint.samePerformanceOrdering(
+            parameterization.getImportance(param1, param2, ConstraintCanonical())
+        )
+        expected = [expected.itn, expected.ifp, expected.ifn, expected.itp]
+        assert np.allclose(values, 2.0 * np.array(expected))
+
+
+@pytest.mark.parametrize("parameterization", PARAMETERIZATIONS, ids=str)
+def test_importance_with_canonical_constraint(parameterization):
+    mat_1, mat_2 = _getGrid(parameterization)
+    importances = parameterization.getImportanceVectorized(
+        mat_1, mat_2, ConstraintCanonical()
+    )
+    itn, ifp, ifn, itp = np.moveaxis(importances, -1, 0)
+    assert np.allclose(itn + itp, 1.0)
+    assert np.allclose(ifp + ifn, 1.0)
+
+
+def test_canonical_importance_for_the_default_parameterization():
+    # For given (a, b), the canonical importance is (1-a, 1-b, b, a).
+    parameterization = ParameterizationDefault()
+    a, b = _getGrid(parameterization)
+    assert np.allclose(
+        parameterization.getImportanceVectorized(a, b, ConstraintCanonical()),
+        np.stack([1.0 - a, 1.0 - b, b, a], axis=-1),
+    )
+
+
+def test_importance_with_invalid_constraint():
+    # When a prior is zero, the constraint is not valid.
+    constraint = ConstraintImportanceAdaptedToClassPriors(0.0)
+    with pytest.raises(RuntimeError):
+        ParameterizationDefault().getImportance(0.5, 0.5, constraint)
+
+
+@pytest.mark.parametrize("priorPos", [0.2, 0.5, 0.9])
+def test_importance_adapted_to_class_priors(priorPos):
+    # At the upper-left and lower-right corners, NPV and PPV become SNPV and SPPV.
+    constraint = ConstraintImportanceAdaptedToClassPriors(priorPos)
+    parameterization = ParameterizationDefault()
+    for a, b, score in (
+        (0.0, 0.0, RankingScore.getTrueNegativeRate()),
+        (1.0, 1.0, RankingScore.getTruePositiveRate()),
+        (0.0, 1.0, RankingScore.getStandardizedNegativePredictiveValue(priorPos)),
+        (1.0, 0.0, RankingScore.getStandardizedPositivePredictiveValue(priorPos)),
+    ):
+        i = parameterization.getImportance(a, b, constraint)
+        j = score.importance
+        values = np.array([i.itn, i.ifp, i.ifn, i.itp])
+        expected = np.array([j.itn, j.ifp, j.ifn, j.itp])
+        assert np.allclose(values / np.sum(values), expected / np.sum(expected))
+
+
+def test_importance_vectorized_is_abstract():
+    assert "getImportanceVectorized" in AbstractParameterization.__abstractmethods__

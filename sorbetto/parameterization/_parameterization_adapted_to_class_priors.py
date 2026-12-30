@@ -1,7 +1,13 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
-from sorbetto.importance import Importance
+import numpy as np
+
+from sorbetto.importance import (
+    ConstraintImportanceAdaptedToClassPriors,
+    ConstraintLinearHomogeneousOnImportance,
+    Importance,
+)
 
 from ._parameterization_focused import ParameterizationFocused
 
@@ -62,3 +68,47 @@ class ParameterizationAdaptedToClassPriors(ParameterizationFocused):
 
     def getPriorPos(self):
         return self._priorPos
+
+    def getImportanceVectorized(
+        self,
+        param1: np.ndarray,
+        param2: np.ndarray,
+        constraintOnImportances: ConstraintLinearHomogeneousOnImportance,
+    ) -> np.ndarray:
+        # This method is overridden for performance only. The parent class gives the same
+        # result, up to rounding errors. The optimization is only valid when the constraint
+        # and the parameterization are adapted to the same class priors.
+        if (
+            not isinstance(
+                constraintOnImportances, ConstraintImportanceAdaptedToClassPriors
+            )
+            or constraintOnImportances.getPriorPos() != self._priorPos
+        ):
+            return super().getImportanceVectorized(
+                param1, param2, constraintOnImportances
+            )
+
+        assert isinstance(param1, np.ndarray)
+        assert isinstance(param2, np.ndarray)
+        assert np.all(param1 >= 0.0)
+        assert np.all(param1 <= 1.0)
+        assert np.all(param2 >= 0.0)
+        assert np.all(param2 <= 1.0)
+        assert param1.shape == param2.shape
+
+        # The importance ( I_focus(tn) (1-param1), I_focus(fp) (1-param2),
+        # I_focus(fn) param2, I_focus(tp) param1 ) has the given parameters. It already
+        # satisfies the constraint, as both sides are constant and equal:
+        #     priorNeg I(tn) + priorPos I(tp)
+        #         = priorNeg priorPos (1-param1) + priorPos priorNeg param1
+        #         = priorNeg priorPos
+        #     priorNeg I(fp) + priorPos I(fn)
+        #         = priorNeg priorPos (1-param2) + priorPos priorNeg param2
+        #         = priorNeg priorPos
+        # So, we only have to choose the scale, such that the importance values sum up to 2.
+        itn = self._focus.itn * (1.0 - param1)
+        ifp = self._focus.ifp * (1.0 - param2)
+        ifn = self._focus.ifn * param2
+        itp = self._focus.itp * param1
+        scale = 2.0 / (itn + ifp + ifn + itp)
+        return np.stack([itn * scale, ifp * scale, ifn * scale, itp * scale], axis=-1)

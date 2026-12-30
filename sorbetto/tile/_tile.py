@@ -14,7 +14,10 @@ from matplotlib.figure import Figure
 from sorbetto.annotation import AbstractAnnotation, AnnotationText
 from sorbetto.core import Extent, Named
 from sorbetto.flavor import AbstractFlavor
-from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
+)
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
@@ -132,8 +135,8 @@ class Tile(Named):
 
     @property
     def importances(self):
-        return self.parameterization.getCanonicalImportanceVectorized(
-            self._mat_x, self._mat_y
+        return self.parameterization.getImportanceVectorized(
+            self._mat_x, self._mat_y, ConstraintCanonical()
         )
 
     @property
@@ -189,8 +192,8 @@ class Tile(Named):
         if not isinstance(param2, (np.ndarray)):
             param2 = np.array(param2)
 
-        importance = self.parameterization.getCanonicalImportanceVectorized(
-            param1, param2
+        importance = self.parameterization.getImportanceVectorized(
+            param1, param2, ConstraintCanonical()
         )
 
         if self.flavor is None:

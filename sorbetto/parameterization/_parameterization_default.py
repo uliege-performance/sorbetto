@@ -12,6 +12,8 @@ from sorbetto.geometry import (
 )
 from sorbetto.importance import (
     BilinearImportanceSurface,
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
     Importance,
 )
 from sorbetto.math import LinearFractionalTransformationTwoVariables
@@ -88,28 +90,19 @@ class ParameterizationDefault(ParameterizationFocused):
     def getBoundsParameter2(self) -> tuple[float, float]:
         return 0.0, 1.0
 
-    def getCanonicalImportance(self, param1, param2) -> Importance:
-        assert isinstance(param1, float)
-        assert param1 >= 0.0
-        assert param1 <= 1.0
-
-        assert isinstance(param2, float)
-        assert param2 >= 0.0
-        assert param2 <= 1.0
-
-        a = param1
-        b = param2
-
-        itn = 1.0 - a
-        ifp = 1.0 - b
-        ifn = b
-        itp = a
-
-        return Importance(itn, ifp, ifn, itp)
-
-    def getCanonicalImportanceVectorized(
-        self, param1: np.ndarray, param2: np.ndarray
+    def getImportanceVectorized(
+        self,
+        param1: np.ndarray,
+        param2: np.ndarray,
+        constraintOnImportances: ConstraintLinearHomogeneousOnImportance,
     ) -> np.ndarray:
+        # This method is overridden for performance only. The parent class gives the same
+        # result, up to rounding errors.
+        if not isinstance(constraintOnImportances, ConstraintCanonical):
+            return super().getImportanceVectorized(
+                param1, param2, constraintOnImportances
+            )
+
         assert isinstance(param1, np.ndarray)
         assert isinstance(param2, np.ndarray)
         assert np.all(param1 >= 0.0)
@@ -118,15 +111,11 @@ class ParameterizationDefault(ParameterizationFocused):
         assert np.all(param2 <= 1.0)
         assert param1.shape == param2.shape
 
+        # The focus is uniform. So, ( 1-a, 1-b, b, a ) has the given parameters. It is also
+        # canonical, as I(tn) + I(tp) = I(fp) + I(fn) = 1, and there is nothing to rescale.
         a = param1
         b = param2
-
-        itn = 1.0 - a
-        ifp = 1.0 - b
-        ifn = b
-        itp = a
-
-        return np.stack([itn, ifp, ifn, itp], axis=-1)
+        return np.stack([1.0 - a, 1.0 - b, b, a], axis=-1)
 
     def getValueParameter1(self, rankingScore: RankingScore) -> float:
         assert isinstance(rankingScore, RankingScore)

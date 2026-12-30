@@ -10,6 +10,7 @@ from sorbetto.geometry import (
 )
 from sorbetto.importance import (
     BilinearImportanceSurface,
+    ConstraintLinearHomogeneousOnImportance,
     Importance,
     LinearInterpolationOfImportances,
 )
@@ -84,16 +85,11 @@ class ParameterizationFocused(AbstractParameterization):
     def getBoundsParameter2(self) -> tuple[float, float]:
         return 0.0, 1.0
 
-    def getCanonicalImportance(self, param1: float, param2: float) -> Importance:
-        assert isinstance(param1, float)
-        assert isinstance(param2, float)
-        values = self.getCanonicalImportanceVectorized(
-            np.array([param1]), np.array([param2])
-        )
-        return Importance(*values[0].tolist())
-
-    def getCanonicalImportanceVectorized(
-        self, param1: np.ndarray, param2: np.ndarray
+    def getImportanceVectorized(
+        self,
+        param1: np.ndarray,
+        param2: np.ndarray,
+        constraintOnImportances: ConstraintLinearHomogeneousOnImportance,
     ) -> np.ndarray:
         assert isinstance(param1, np.ndarray)
         assert isinstance(param2, np.ndarray)
@@ -102,6 +98,11 @@ class ParameterizationFocused(AbstractParameterization):
         assert np.all(param2 >= 0.0)
         assert np.all(param2 <= 1.0)
         assert param1.shape == param2.shape
+        assert isinstance(
+            constraintOnImportances, ConstraintLinearHomogeneousOnImportance
+        )
+        if not constraintOnImportances.isValid():
+            raise RuntimeError("Only for valid constraints.")
 
         # The importance ( I_focus(tn) (1-param1), I_focus(fp) (1-param2),
         # I_focus(fn) param2, I_focus(tp) param1 ) has the given parameters.
@@ -110,21 +111,27 @@ class ParameterizationFocused(AbstractParameterization):
         ifn = self._focus.ifn * param2
         itp = self._focus.itp * param1
 
-        # In order to have I(tn) + I(tp) = I(fp) + I(fn) = 1 (i.e., to obtain
-        # the canonical importance), we have to scale ( I(tn), I(tp) ) and
-        # ( I(fp), I(fn) ) separately.
-        sum_satisfying = itn + itp
-        sum_unsatisfying = ifp + ifn
-
-        return np.stack(
+        # The performance ordering does not change when ( I(tn), I(tp) ) and ( I(fp), I(fn) )
+        # are scaled separately. The constraint is
+        #     l_tn I(tn) + l_tp I(tp) = - ( l_fp I(fp) + l_fn I(fn) )
+        # As it is valid, l_tn and l_tp have the same sign, and l_fp and l_fn have the other
+        # one. So, the constraint is
+        #     |l_tn| I(tn) + |l_tp| I(tp) = |l_fp| I(fp) + |l_fn| I(fn)
+        # and it is satisfied after dividing ( I(tn), I(tp) ) by the left-hand side, and
+        # ( I(fp), I(fn) ) by the right-hand side. Both are positive, for all importances.
+        l_tn, l_fp, l_fn, l_tp = (abs(c) for c in constraintOnImportances.components)
+        satisfying = l_tn * itn + l_tp * itp
+        unsatisfying = l_fp * ifp + l_fn * ifn
+        importances = np.stack(
             [
-                itn / sum_satisfying,
-                ifp / sum_unsatisfying,
-                ifn / sum_unsatisfying,
-                itp / sum_satisfying,
+                itn / satisfying,
+                ifp / unsatisfying,
+                ifn / unsatisfying,
+                itp / satisfying,
             ],
             axis=-1,
         )
+        return 2.0 * importances / np.sum(importances, axis=-1, keepdims=True)
 
     def _computeParameter1(self, importance: Importance) -> float:
         u = importance.itp * self._focus.itn

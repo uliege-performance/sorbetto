@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from sorbetto.flavor import ValueFlavor
+from sorbetto.importance import ConstraintCanonical
 from sorbetto.parameterization import ParameterizationDefault
 from sorbetto.performance import TwoClassClassificationPerformance
 from sorbetto.tile import ValueTile
@@ -19,7 +20,9 @@ def _computeMeanValue(tile: ValueTile) -> float:
     nodes = (nodes + 1.0) / 2.0
     weights = weights / 2.0
     a, b = np.meshgrid(nodes, nodes)
-    importances = tile.parameterization.getCanonicalImportanceVectorized(a, b)
+    importances = tile.parameterization.getImportanceVectorized(
+        a, b, ConstraintCanonical()
+    )
     values = np.asarray(tile.flavor(importances)).reshape(a.shape)
     return float(weights @ values @ weights)
 

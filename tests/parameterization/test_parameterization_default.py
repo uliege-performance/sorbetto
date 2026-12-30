@@ -7,10 +7,20 @@ performance only. These tests check that ParameterizationDefault returns the sam
 conic (up to equality) as the methods of AbstractParameterization.
 """
 
+import numpy as np
 import pytest
 
 from sorbetto.geometry import BilinearCurve, Conic, Line
-from sorbetto.parameterization import AbstractParameterization, ParameterizationDefault
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintImportanceAdaptedToClassPriors,
+    ConstraintLinearHomogeneousOnImportance,
+)
+from sorbetto.parameterization import (
+    AbstractParameterization,
+    ParameterizationDefault,
+    ParameterizationFocused,
+)
 
 PROBABILITIES = [0.01, 0.1, 0.3, 0.5, 0.8, 0.99]
 
@@ -66,3 +76,30 @@ def test_relative_importance_satisfying(itn, itp):
 @pytest.mark.parametrize("ifp, ifn", IMPORTANCES)
 def test_relative_importance_unsatisfying(ifp, ifn):
     _checkSameConicAsAbstract("locateRelativeImportanceUnsatisfying", ifp, ifn)
+
+
+@pytest.mark.parametrize(
+    "constraint",
+    [
+        ConstraintCanonical(),
+        # Equivalent to the canonical constraint, but of another class.
+        ConstraintLinearHomogeneousOnImportance(1.0, -1.0, -1.0, 1.0),
+        ConstraintImportanceAdaptedToClassPriors(0.2),
+    ],
+    ids=str,
+)
+def test_importance_vectorized_is_the_same_as_in_the_parent(constraint):
+    parameterization = ParameterizationDefault()
+    a, b = np.meshgrid(np.linspace(0.0, 1.0, 21), np.linspace(0.0, 1.0, 11))
+    actual = parameterization.getImportanceVectorized(a, b, constraint)
+    expected = ParameterizationFocused.getImportanceVectorized(
+        parameterization, a, b, constraint
+    )
+    assert actual.shape == (11, 21, 4)
+    assert np.allclose(actual, expected, rtol=0.0, atol=1e-14)
+
+
+@pytest.mark.parametrize("a, b", [(-0.1, 0.5), (1.1, 0.5), (0.5, -0.1), (0.5, 1.1)])
+def test_canonical_importance_out_of_bounds(a, b):
+    with pytest.raises(AssertionError):
+        ParameterizationDefault().getImportance(a, b, ConstraintCanonical())
