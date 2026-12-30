@@ -304,17 +304,49 @@ class DirichletDistributionOfTwoClassClassificationPerformances(
         Otherwise, some performances occur several times. This is the case of the vertices of the
         performance space. They are kept, so that the three samplings have the same weight.
 
+        **Number of performances.** For a grid of size :math:`n`, there are
+
+        .. math::
+            \begin{cases}
+                \frac{(n+1)(n+2)(n+3)}{6} & \text{if this distribution is uniform} \\
+                \frac{(n+1)(n+2)(n+3)}{2} & \text{otherwise}
+            \end{cases}
+
+        performances, including the repetitions.
+
+        The minimal size of the grid to obtain a given number of performances is
+
+        .. list-table:: Minimal size of the grid
+            :header-rows: 1
+
+            * - At least
+              - :math:`n`, if uniform
+              - :math:`n`, otherwise
+            * - 100 performances
+              - 7
+              - 4
+            * - 1,000 performances
+              - 17
+              - 11
+            * - 10,000 performances
+              - 38
+              - 26
+            * - 100,000 performances
+              - 83
+              - 57
+            * - 1,000,000 performances
+              - 180
+              - 124
+
         The performances of the regular grid that are on the boundary of the performance space
         stay on it.
 
         Args:
-            grid_size (int): The size of the regular grid. The probabilities are multiples of
+            grid_size (int): The size of the regular grid, :math:`n`. The probabilities are multiples of
                 `1/grid_size` before the transformation.
 
         Returns:
-            FiniteSetOfTwoClassClassificationPerformances: The (multi)set of the performances. It
-                is three times as large as the regular grid, except when this distribution is
-                uniform, in which case it has the same size.
+            FiniteSetOfTwoClassClassificationPerformances: The (multi)set of the performances.
         """
         # Imported here to avoid a cycle, because the uniform distribution is a child class.
         from ._uniform_distribution_of_two_class_classification_performances import (

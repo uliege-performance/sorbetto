@@ -169,12 +169,33 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
     def sampleOnRegularGrid(
         self, gridSize: int, open: bool = False
     ) -> FiniteSetOfTwoClassClassificationPerformances:
-        """
+        r"""
         Sample the rectangle of two-class classification performances corresponding
         to the fixed class priors on a regular grid of size `gridSize`.
 
+        **Number of performances.** For a grid of size :math:`n`, there are :math:`n^2`
+        performances, whether the borders are excluded or not.
+
+        The minimal size of the grid to obtain a given number of performances is
+
+        .. list-table:: Minimal size of the grid
+            :header-rows: 1
+
+            * - At least
+              - :math:`n`
+            * - 100 performances
+              - 10
+            * - 1,000 performances
+              - 32
+            * - 10,000 performances
+              - 100
+            * - 100,000 performances
+              - 317
+            * - 1,000,000 performances
+              - 1000
+
         Args:
-            gridSize (_type_): The size of the grid.
+            gridSize (int): The size of the grid, :math:`n`.
             open (bool, optional): Whether the borders are excluded. Defaults to False.
 
         Returns:

@@ -145,6 +145,32 @@ class UniformDistributionOfTwoClassClassificationPerformances(
         is the size of the grid. This includes performances on the boundary of the performance
         space, such as its vertices.
 
+        **Number of performances.** For a grid of size :math:`n`, there are
+
+        .. math::
+            \binom{n+3}{3} = \frac{(n+1)(n+2)(n+3)}{6}
+
+        performances. This is the number of ways to write :math:`n` as the sum of four
+        non-negative integers, whose order matters.
+
+        The minimal size of the grid to obtain a given number of performances is
+
+        .. list-table:: Minimal size of the grid
+            :header-rows: 1
+
+            * - At least
+              - :math:`n`
+            * - 100 performances
+              - 7
+            * - 1,000 performances
+              - 17
+            * - 10,000 performances
+              - 38
+            * - 100,000 performances
+              - 83
+            * - 1,000,000 performances
+              - 180
+
         The result is the same as with the implementation of the parent class. This method is not
         overridden for efficiency, but because the implementation of the parent class calls it: it
         transforms this grid for the distributions that are not uniform.
@@ -157,8 +183,7 @@ class UniformDistributionOfTwoClassClassificationPerformances(
             RuntimeError: if the size of the grid is too large.
 
         Returns:
-            FiniteSetOfTwoClassClassificationPerformances: The
-                :math:`\frac{(n+1)(n+2)(n+3)}{6}` performances.
+            FiniteSetOfTwoClassClassificationPerformances: The performances.
         """
 
         assert isinstance(grid_size, int)
