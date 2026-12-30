@@ -14,6 +14,10 @@ from sorbetto.performance import (
 from ._abstract_distribution_of_two_class_classification_performances import (
     AbstractDistributionOfTwoClassClassificationPerformances,
 )
+from ._probability_below_hyperplane import (
+    checkCoefficients,
+    getProbabilityOnTetrahedron,
+)
 
 
 class UniformDistributionOfTwoClassClassificationPerformances(
@@ -76,6 +80,23 @@ class UniformDistributionOfTwoClassClassificationPerformances(
         ptp = 0.25
         name = 'mean of distribution "{}"'.format(self.name)
         return TwoClassClassificationPerformance(ptn, pfp, pfn, ptp, name=name)
+
+    def getProbabilityBelowHyperplane(
+        self, ktn: float, kfp: float, kfn: float, ktp: float, k0: float
+    ) -> float:
+        r"""
+        Computes the probability that
+        :math:`k_{tn} P(\{tn\}) + k_{fp} P(\{fp\}) + k_{fn} P(\{fn\}) + k_{tp} P(\{tp\}) + k_0 \le 0`.
+        The result is exact: it is the fraction of the volume of the tetrahedron of all
+        performances for which the inequality is satisfied.
+
+        See
+        :meth:`sorbetto.performance_distribution.AbstractDistributionOfTwoClassClassificationPerformances.getProbabilityBelowHyperplane`
+        for the meaning of the arguments.
+        """
+        checkCoefficients(ktn, kfp, kfn, ktp, k0)
+
+        return getProbabilityOnTetrahedron(ktn, kfp, kfn, ktp, k0)
 
     def sampleOnRegularGrid(
         self, grid_size: int

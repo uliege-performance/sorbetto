@@ -14,6 +14,10 @@ from sorbetto.performance import (
 from ._abstract_distribution_of_two_class_classification_performances import (
     AbstractDistributionOfTwoClassClassificationPerformances,
 )
+from ._probability_below_hyperplane import (
+    checkCoefficients,
+    getProbabilityOnRectangle,
+)
 
 
 class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors(
@@ -137,6 +141,30 @@ class UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors
         ptp = mean_tpr * self.priorPos
         name = 'mean of distribution "{}"'.format(self.name)
         return TwoClassClassificationPerformance(ptn, pfp, pfn, ptp, name=name)
+
+    def getProbabilityBelowHyperplane(
+        self, ktn: float, kfp: float, kfn: float, ktp: float, k0: float
+    ) -> float:
+        r"""
+        Computes the probability that
+        :math:`k_{tn} P(\{tn\}) + k_{fp} P(\{fp\}) + k_{fn} P(\{fn\}) + k_{tp} P(\{tp\}) + k_0 \le 0`.
+        The result is exact: it is the fraction of the area of the rectangle of the performances
+        with these class priors for which the inequality is satisfied.
+
+        See
+        :meth:`sorbetto.performance_distribution.AbstractDistributionOfTwoClassClassificationPerformances.getProbabilityBelowHyperplane`
+        for the meaning of the arguments.
+        """
+        checkCoefficients(ktn, kfp, kfn, ktp, k0)
+
+        # The probabilities are functions of TNR and TPR, which are independent and uniformly
+        # distributed over [0,1]:
+        #    PTN = priorNeg TNR, PFP = priorNeg (1-TNR), PFN = priorPos (1-TPR), PTP = priorPos TPR
+        priorNeg = self.priorNeg
+        priorPos = self.priorPos
+        return getProbabilityOnRectangle(
+            priorNeg * kfp, priorNeg * ktn, priorPos * kfn, priorPos * ktp, k0
+        )
 
     def sampleOnRegularGrid(
         self, gridSize: int, open: bool = False
