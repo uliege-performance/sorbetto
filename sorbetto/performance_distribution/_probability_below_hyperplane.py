@@ -8,6 +8,8 @@ Helpers for the implementations of the method
 
 import math
 
+import numpy as np
+
 
 def checkCoefficients(
     ktn: float, kfp: float, kfn: float, ktp: float, k0: float
@@ -107,3 +109,77 @@ def getProbabilityOnRectangle(
         return (t - 0.5 * b) / a
     # Its complement is a right triangle with legs (a+b-t)/a and (a+b-t)/b.
     return 1.0 - 0.5 * (remaining / a) * (remaining / b)
+
+
+def getProbabilityForDirichletDistribution(
+    alphas: list[float], ktn: float, kfp: float, kfn: float, ktp: float, k0: float
+) -> float:
+    r"""
+    Computes the probability that
+    :math:`k_{tn} P(\{tn\}) + k_{fp} P(\{fp\}) + k_{fn} P(\{fn\}) + k_{tp} P(\{tp\}) + k_0 \le 0`
+    when :math:`P` follows the Dirichlet distribution with the given concentration parameters.
+    """
+    # As in getProbabilityOnTetrahedron, we use the values of the expression at the vertices.
+    scale = max(abs(ktn), abs(kfp), abs(kfn), abs(ktp), abs(k0))
+    values = [_roundToZero(k + k0, scale) for k in (ktn, kfp, kfn, ktp)]
+    if max(values) <= 0.0:
+        return 1.0
+    if min(values) >= 0.0:
+        # The expression is zero only on a part of the boundary, whose probability is zero.
+        return 0.0
+
+    # A random vector that follows the Dirichlet distribution can be obtained by dividing
+    # independent variables G_i, that follow the gamma distributions of shapes alpha_i and
+    # scale 1, by their sum. As this sum is positive, we need the probability that
+    #    Q = sum_i v_i G_i <= 0
+    # The characteristic function of Q is prod_i ( 1 - j v_i u )^(-alpha_i). Its argument and
+    # modulus are theta(u) and 1/rho(u), with
+    #    theta(u) = sum_i alpha_i atan( v_i u )
+    #    log rho(u) = sum_i alpha_i/2 log( 1 + v_i^2 u^2 )
+    # The inversion formula of Gil-Pelaez gives
+    #    P(Q<=0) = 1/2 - 1/pi int_0^inf sin(theta(u)) / ( u rho(u) ) du
+    # and, with the change of variable u = exp(x),
+    #    P(Q<=0) = 1/2 - 1/pi int_-inf^inf sin(theta(exp(x))) / rho(exp(x)) dx
+    largest = max(abs(value) for value in values)
+    pairs = [(a, value / largest) for a, value in zip(alphas, values) if value != 0.0]
+    a = np.array([pair[0] for pair in pairs])[:, np.newaxis]
+    v = np.array([pair[1] for pair in pairs])[:, np.newaxis]
+
+    def getTheta(x: np.ndarray) -> np.ndarray:
+        return np.sum(a * np.arctan(v * np.exp(x)), axis=0)
+
+    def getLogRho(x: np.ndarray) -> np.ndarray:
+        return np.sum(0.5 * a * np.log1p((v * np.exp(x)) ** 2), axis=0)
+
+    # Lower bound: the integrand is negligible on its left, because |theta(u)| <= sum_i alpha_i
+    # |v_i| u. Upper bound: we have there atan( v_i u ) = +- pi/2 and 1 + v_i^2 u^2 = v_i^2 u^2,
+    # up to the numerical precision, for all i.
+    x_min = min(0.0, -math.log(float(np.sum(a * np.abs(v))))) - 40.0
+    x_max = -math.log(float(np.min(np.abs(v)))) + 40.0
+
+    # The integral on the right of the upper bound is thus the one of an exponential.
+    end = np.array([x_max])
+    tail = math.sin(float(getTheta(end)[0])) * math.exp(-float(getLogRho(end)[0]))
+    tail /= float(np.sum(a))
+
+    # Between the bounds, we use the Gauss-Legendre quadrature on small intervals. They are
+    # smaller where the integrand oscillates faster, except where it is negligible.
+    x = np.linspace(x_min, x_max, 4001)
+    u = np.exp(x)
+    speed = np.sum(a * np.abs(v) * u / (1.0 + (v * u) ** 2), axis=0)
+    density = 1.0 + np.where(getLogRho(x) < 45.0, speed, 0.0)
+    cumulative = np.concatenate(
+        ([0.0], np.cumsum(0.5 * (density[1:] + density[:-1]) * np.diff(x)))
+    )
+    num_intervals = math.ceil(cumulative[-1])
+    bounds = np.interp(
+        np.linspace(0.0, cumulative[-1], num_intervals + 1), cumulative, x
+    )
+    nodes, weights = np.polynomial.legendre.leggauss(20)
+    centers = 0.5 * (bounds[1:] + bounds[:-1])
+    halves = 0.5 * np.diff(bounds)
+    x = (centers[:, np.newaxis] + halves[:, np.newaxis] * nodes).ravel()
+    w = (halves[:, np.newaxis] * weights).ravel()
+    integral = float(np.sum(w * np.sin(getTheta(x)) * np.exp(-getLogRho(x)))) + tail
+
+    return min(max(0.5 - integral / math.pi, 0.0), 1.0)

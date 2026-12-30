@@ -1,8 +1,11 @@
-# Copyright (c) 2025-2025, Sebastien Pierard et al.
+# Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from ._abstract_distribution_of_two_class_classification_performances import (
     AbstractDistributionOfTwoClassClassificationPerformances,
+)
+from ._dirichlet_distribution_of_two_class_classification_performances import (
+    DirichletDistributionOfTwoClassClassificationPerformances,
 )
 from ._uniform_distribution_of_two_class_classification_performances import (
     UniformDistributionOfTwoClassClassificationPerformances,
@@ -16,6 +19,7 @@ from ._uniform_distribution_of_two_class_classification_performances_for_fixed_p
 
 __all__ = [
     "AbstractDistributionOfTwoClassClassificationPerformances",
+    "DirichletDistributionOfTwoClassClassificationPerformances",
     "UniformDistributionOfTwoClassClassificationPerformances",
     "UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors",
     "UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates",
