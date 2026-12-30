@@ -218,7 +218,8 @@ class AnnotationText(AbstractAnnotation):
         is either an Importance object or a RankingScore object. Note, however, that there is
         no compatibility issue when the location is PerformanceOrderingInducedByOneScore object,
         as the ordering is the same for a whole bunch of importances. This is also the case for
-        a TransformedRankingScore object, as only its ordering determines the location.
+        a TransformedRankingScore object, as only its ordering determines the location. A Point
+        object is compatible, unless it has been computed for a different constraint.
 
         Args:
             constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
@@ -240,7 +241,8 @@ class AnnotationText(AbstractAnnotation):
         ):
             return True
         elif isinstance(location, Point):
-            return True
+            own_constraint = self.getConstraintOnImportances()
+            return own_constraint is None or own_constraint == constraint
         else:
             assert False  # This should never happen
 

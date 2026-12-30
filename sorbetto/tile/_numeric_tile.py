@@ -3,7 +3,7 @@
 
 import logging
 import math
-from typing import Any, cast
+from typing import cast
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -15,10 +15,11 @@ from matplotlib.figure import Figure
 from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 from sorbetto.flavor import AbstractNumericFlavor
-from sorbetto.importance import ConstraintCanonical
+from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
+from sorbetto.ranking import RankingScore
 
 from ._tile import Tile
 
@@ -35,7 +36,8 @@ class NumericTile(Tile):
         name: str = "Numeric Tile",
         resolution: int = 1001,
         colorbar_mode: str = "default",
-        base_constraint_on_importances: Any = None,
+        base_constraint_on_importances: ConstraintLinearHomogeneousOnImportance
+        | None = None,
     ):
         assert isinstance(parameterization, AbstractParameterization)
         assert isinstance(flavor, AbstractNumericFlavor)
@@ -104,12 +106,11 @@ class NumericTile(Tile):
         assert precision > 0.0
 
         parameterization = self._parameterization
+        constraint = self._getConstraintForValues()
 
         def objective(x: np.ndarray):
             assert x.size == 2
-            importance = parameterization.getImportance(
-                x[0], x[1], ConstraintCanonical()
-            )
+            importance = parameterization.getImportance(x[0], x[1], constraint)
             return scale * self._flavor(importance)
 
         x_min, x_max, y_min, y_max = parameterization.getExtent()
@@ -131,7 +132,7 @@ class NumericTile(Tile):
             logging.warning(message)
         x = output.x[0]
         y = output.x[1]
-        i = parameterization.getImportance(x, y, ConstraintCanonical())
+        i = parameterization.getImportance(x, y, constraint)
         v = self._flavor(i)
 
         # FIXME v can be np.ndarray for a ranking flavor
@@ -141,6 +142,37 @@ class NumericTile(Tile):
         assert isinstance(v, float)
 
         return x, y, v
+
+    def _getRankingScoresAtCorners(self) -> list[tuple[float, float, RankingScore]]:
+        r"""
+        Returns the ranking scores that satisfy the constraint on importances of this Tile and
+        that rank as TNR, TPR, NPV, and PPV, with their coordinates on the Tile. The values of
+        all the ranking scores that satisfy the constraint are bounded by the values of these
+        four ones, for any performance.
+        """
+        # A valid constraint is, for some positive weights,
+        #     w_tn I(tn) + w_tp I(tp) = w_fp I(fp) + w_fn I(fn) = K
+        # So, R_I(P) = S / ( S + U ), where
+        #     S / K = ( I(tn) P(tn) + I(tp) P(tp) ) / ( w_tn I(tn) + w_tp I(tp) )
+        #     U / K = ( I(fp) P(fp) + I(fn) P(fn) ) / ( w_fp I(fp) + w_fn I(fn) )
+        # are weighted arithmetic means of P(tn)/w_tn and P(tp)/w_tp, and of P(fp)/w_fp and
+        # P(fn)/w_fn. The weights depend only on the first (second) parameter of the default
+        # parameterization for S (for U). As R_I(P) increases with S and decreases with U, its
+        # extreme values are reached when I(tn) or I(tp) is zero, and I(fp) or I(fn) is zero.
+        # The corresponding performance orderings are those of TNR, TPR, NPV, and PPV.
+        constraint = self._getConstraintForValues()
+        corners = []
+        for score in (
+            RankingScore.getTrueNegativeRate(),
+            RankingScore.getTruePositiveRate(),
+            RankingScore.getNegativePredictiveValue(),
+            RankingScore.getPositivePredictiveValue(),
+        ):
+            x = self.parameterization.getValueParameter1(score)
+            y = self.parameterization.getValueParameter2(score)
+            importance = constraint.samePerformanceOrdering(score.importance)
+            corners.append((x, y, RankingScore(importance)))
+        return corners
 
     def minimize(self, precision: float = 1e-6) -> tuple[float, float, float]:
         """

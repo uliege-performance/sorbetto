@@ -7,7 +7,10 @@ import numpy as np
 
 from sorbetto.flavor import ValueFlavor
 from sorbetto.geometry import Line, PencilOfLines
-from sorbetto.importance import ConstraintCanonical
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
+)
 from sorbetto.parameterization import (
     AbstractParameterization,
     ParameterizationDefault,
@@ -61,6 +64,15 @@ def _vut_default_param(ptn, pfp, pfn, ptp):
 
 
 class ValueTile(NumericTile):
+    """
+    The *Value Tile* shows the values taken, for a given performance, by ranking scores. At each
+    point, there is an infinity of ranking scores that induce the same performance ordering, but
+    that take different values. The one that is shown is the one that satisfies the constraint on
+    importances of the Tile. By default, it is the canonical one.
+
+    See :cite:t:`Pierard2024TheTile-arxiv`.
+    """
+
     def __init__(
         self,
         parameterization: AbstractParameterization,
@@ -68,12 +80,31 @@ class ValueTile(NumericTile):
         name: str = "Value Tile",
         resolution: int = 1001,
         colorbar_mode: str = "default",
+        base_constraint_on_importances: ConstraintLinearHomogeneousOnImportance
+        | None = None,
     ):
+        """
+        Args:
+            parameterization (AbstractParameterization): The parameterization of the Tile.
+            flavor (ValueFlavor): The flavor.
+            name (str, optional): The name of the Tile. Defaults to "Value Tile".
+            resolution (int, optional): The resolution of the Tile. Defaults to 1001.
+            colorbar_mode (str, optional): What to do with the colorbar, see
+                :class:`NumericTile`. Defaults to "default".
+            base_constraint_on_importances (ConstraintLinearHomogeneousOnImportance | None, optional):
+                The constraint that determines which ranking score is shown at each point, among
+                all those that induce the same performance ordering. For example,
+                :class:`sorbetto.importance.ConstraintImportanceAdaptedToClassPriors`. If it is
+                None, the canonical ranking scores are shown. Defaults to None.
+        """
         assert isinstance(parameterization, AbstractParameterization)
         assert isinstance(flavor, ValueFlavor)
         assert isinstance(name, str)
         assert isinstance(resolution, int)
         assert resolution > 0
+
+        if base_constraint_on_importances is None:
+            base_constraint_on_importances = ConstraintCanonical()
 
         super().__init__(
             parameterization=parameterization,
@@ -81,7 +112,7 @@ class ValueTile(NumericTile):
             name=name,
             resolution=resolution,
             colorbar_mode=colorbar_mode,
-            base_constraint_on_importances=ConstraintCanonical(),
+            base_constraint_on_importances=base_constraint_on_importances,
         )
         self._performance = self.flavor.performance
 
@@ -95,6 +126,9 @@ class ValueTile(NumericTile):
     @property
     def performance(self) -> TwoClassClassificationPerformance:
         return self._performance
+
+    def _showsCanonicalRankingScores(self) -> bool:
+        return self._getConstraintForValues() == ConstraintCanonical()
 
     def getVUT(self) -> float:
         """
@@ -110,8 +144,13 @@ class ValueTile(NumericTile):
             float: The Volume Under Tile.
 
         Raises:
-            NotImplementedError: if the parameterization is not the default one.
+            NotImplementedError: if the parameterization is not the default one, or if the
+                constraint on importances is not the canonical one.
         """
+        if not self._showsCanonicalRankingScores():
+            raise NotImplementedError(
+                "VUT is only implemented for the canonical ranking scores."
+            )
         if isinstance(self.parameterization, ParameterizationDefault):
             return _vut_default_param(
                 self._performance.ptn,
@@ -128,6 +167,12 @@ class ValueTile(NumericTile):
         if not isinstance(self.parameterization, ParameterizationDefault):
             raise NotImplementedError(
                 "`getLineForValue` requires a default parameterization."
+            )
+
+        if not self._showsCanonicalRankingScores():
+            # In general, the isovalue curves are not lines for the other constraints.
+            raise NotImplementedError(
+                "`getLineForValue` is only implemented for the canonical ranking scores."
             )
 
         ptn = self._performance.ptn
@@ -170,8 +215,6 @@ class ValueTile(NumericTile):
         assert isinstance(precision, float)
         assert precision >= 0.0
 
-        parameterization = self.parameterization
-
         # With the default parameterization, it has been demonstrated in
         # :cite:t:`Pierard2024TheTile-arxiv` that the values taken by the
         # canonical ranking scores on horizontal and vertical lines
@@ -181,6 +224,8 @@ class ValueTile(NumericTile):
         # to look at the four corners. This can be generalized to all
         # parameterizations: the value taken by any canonical ranking score
         # is bounded by TNR, TPR, NPV, and PPV.
+        # This also holds for the other constraints on importances, with the
+        # scores satisfying them, see `_getRankingScoresAtCorners`.
 
         # This is also correct when the value is undefined at some corners. These corners are
         # ignored, because the result of a comparison with NaN is always False, and the
@@ -198,9 +243,7 @@ class ValueTile(NumericTile):
         best_y = math.nan
         best_val = math.inf
 
-        def update_for_min(ranking_score):
-            x = parameterization.getValueParameter1(ranking_score)
-            y = parameterization.getValueParameter2(ranking_score)
+        def update_for_min(x, y, ranking_score):
             val = ranking_score(self._performance)
 
             nonlocal best_x
@@ -212,18 +255,14 @@ class ValueTile(NumericTile):
                 best_y = y
                 best_val = val
 
-        update_for_min(RankingScore.getTrueNegativeRate())
-        update_for_min(RankingScore.getTruePositiveRate())
-        update_for_min(RankingScore.getNegativePredictiveValue())
-        update_for_min(RankingScore.getPositivePredictiveValue())
+        for x, y, ranking_score in self._getRankingScoresAtCorners():
+            update_for_min(x, y, ranking_score)
 
         return best_x, best_y, best_val
 
     def maximize(self, precision: float = 1e-6) -> tuple[float, float, float]:
         assert isinstance(precision, float)
         assert precision >= 0.0
-
-        parameterization = self.parameterization
 
         # With the default parameterization, it has been demonstrated in
         # :cite:t:`Pierard2024TheTile-arxiv` that the values taken by the
@@ -234,6 +273,8 @@ class ValueTile(NumericTile):
         # to look at the four corners. This can be generalized to all
         # parameterizations: the value taken by any canonical ranking score
         # is bounded by TNR, TPR, NPV, and PPV.
+        # This also holds for the other constraints on importances, with the
+        # scores satisfying them, see `_getRankingScoresAtCorners`.
 
         # This is also correct when the value is undefined at some corners. These corners are
         # ignored, because the result of a comparison with NaN is always False, and the
@@ -251,9 +292,7 @@ class ValueTile(NumericTile):
         best_y = math.nan
         best_val = -math.inf
 
-        def update_for_max(ranking_score):
-            x = parameterization.getValueParameter1(ranking_score)
-            y = parameterization.getValueParameter2(ranking_score)
+        def update_for_max(x, y, ranking_score):
             val = ranking_score(self._performance)
 
             nonlocal best_x
@@ -265,10 +304,8 @@ class ValueTile(NumericTile):
                 best_y = y
                 best_val = val
 
-        update_for_max(RankingScore.getTrueNegativeRate())
-        update_for_max(RankingScore.getTruePositiveRate())
-        update_for_max(RankingScore.getNegativePredictiveValue())
-        update_for_max(RankingScore.getPositivePredictiveValue())
+        for x, y, ranking_score in self._getRankingScoresAtCorners():
+            update_for_max(x, y, ranking_score)
 
         return best_x, best_y, best_val
 
@@ -284,6 +321,9 @@ class ValueTile(NumericTile):
         parameterization = self.parameterization
         min_x, max_x, min_y, max_y = parameterization.getExtent()
         explanation = f"This Tile displays the flavor '{flavor_name}' for the performance '{performance_name}' (probabilities of a true negative, false positive, false negative, and true positive of, respectively, {ptn}, {pfp}, {pfn}, {ptp}), with the parameterization '{parameterization.name}'."
+
+        if not self._showsCanonicalRankingScores():
+            return explanation + self._explainForNonCanonicalConstraint()
 
         no_horizontal_gradient = math.isclose(ptn, ptp, abs_tol=1e-6)
         no_vertical_gradient = math.isclose(pfp, pfn, abs_tol=1e-6)
@@ -428,4 +468,58 @@ class ValueTile(NumericTile):
                 # TODO: how can we have an explanation for another parameterization?
                 pass
 
+        return explanation
+
+    def _explainForNonCanonicalConstraint(self) -> str:
+        performance = self.flavor.performance
+        constraint = self._getConstraintForValues()
+        scores = "ranking scores that satisfy this constraint"
+        explanation = (
+            " The importances of the ranking scores shown on this Tile satisfy a constraint that "
+            f"is not the canonical one ({constraint})."
+        )
+
+        if performance.ptn == 0.0 and performance.ptp == 0.0:
+            return explanation + (
+                "\nThis Tile is constant. This is because all decisions are incorrect: the value "
+                f"taken by all {scores} is 0, wherever they are defined."
+            )
+        if performance.pfp == 0.0 and performance.pfn == 0.0:
+            return explanation + (
+                "\nThis Tile is constant. This is because all decisions are correct: the value "
+                f"taken by all {scores} is 1, wherever they are defined."
+            )
+
+        _, _, min_val = self.minimize()
+        _, _, max_val = self.maximize()
+
+        # See the comments in _getRankingScoresAtCorners. The value depends on the first
+        # parameter through a weighted mean of P(tn)/w_tn and P(tp)/w_tp, and on the second one
+        # through a weighted mean of P(fp)/w_fp and P(fn)/w_fn.
+        w_tn, w_fp, w_fn, w_tp = (abs(c) for c in constraint.components)
+        tn = performance.ptn / w_tn
+        fp = performance.pfp / w_fp
+        fn = performance.pfn / w_fn
+        tp = performance.ptp / w_tp
+        no_horizontal_gradient = math.isclose(tn, tp, rel_tol=1e-6)
+        no_vertical_gradient = math.isclose(fp, fn, rel_tol=1e-6)
+
+        if no_horizontal_gradient and no_vertical_gradient:
+            return explanation + (
+                f"\nThis Tile is constant. The value taken by all {scores} is {max_val}."
+            )
+
+        explanation += (
+            f" The value taken by the {scores} is between {min_val} and {max_val}.\n"
+        )
+        if no_horizontal_gradient:
+            explanation += "This Tile does not show any horizontal variation."
+        else:
+            side = "right" if tn < tp else "left"
+            explanation += f"The values increase towards the {side} of the Tile."
+        if no_vertical_gradient:
+            explanation += " This Tile does not show any vertical variation."
+        else:
+            side = "bottom" if fp < fn else "top"
+            explanation += f" The values increase towards the {side} of the Tile."
         return explanation

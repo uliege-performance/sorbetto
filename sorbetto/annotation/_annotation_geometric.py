@@ -60,16 +60,19 @@ class AnnotationGeometric(AbstractAnnotation):
         self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
-        There are no known compatibility issues.
+        Checks if this Annotation is compatible with the given constraint on importances. There
+        is a compatibility issue only when the geometric object is valid under the assumption of
+        a different constraint on importances.
 
         Args:
             constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
-            bool: True
+            bool: True if this Annotation is compatible with the given constraint, False otherwise.
         """
         assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
-        return True
+        own_constraint = self.getConstraintOnImportances()
+        return own_constraint is None or own_constraint == constraint
 
     def isCompatibleWithConstraintOnClassPriors(
         self, constraint: ConstraintFixedClassPriors

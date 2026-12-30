@@ -5,14 +5,16 @@ import math
 from typing import override
 
 from sorbetto.flavor import BestValueFlavor
-from sorbetto.importance import ConstraintCanonical
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
+)
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
 from sorbetto.performance import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from sorbetto.ranking import RankingScore
 
 from ._numeric_tile import NumericTile
 
@@ -29,12 +31,31 @@ class BestValueTile(NumericTile):
         name: str = "Best Value Tile",
         resolution: int = 1001,
         colorbar_mode: str = "default",
+        base_constraint_on_importances: ConstraintLinearHomogeneousOnImportance
+        | None = None,
     ):
+        """
+        Args:
+            parameterization (AbstractParameterization): The parameterization of the Tile.
+            flavor (BestValueFlavor): The flavor.
+            name (str, optional): The name of the Tile. Defaults to "Best Value Tile".
+            resolution (int, optional): The resolution of the Tile. Defaults to 1001.
+            colorbar_mode (str, optional): What to do with the colorbar, see
+                :class:`NumericTile`. Defaults to "default".
+            base_constraint_on_importances (ConstraintLinearHomogeneousOnImportance | None, optional):
+                The constraint that determines which ranking score is shown at each point, among
+                all those that induce the same performance ordering. For example,
+                :class:`sorbetto.importance.ConstraintImportanceAdaptedToClassPriors`. If it is
+                None, the canonical ranking scores are shown. Defaults to None.
+        """
         assert isinstance(parameterization, AbstractParameterization)
         assert isinstance(flavor, BestValueFlavor)
         assert isinstance(name, str)
         assert isinstance(resolution, int)
         assert resolution > 0
+
+        if base_constraint_on_importances is None:
+            base_constraint_on_importances = ConstraintCanonical()
 
         super().__init__(
             parameterization=parameterization,
@@ -42,7 +63,7 @@ class BestValueTile(NumericTile):
             name=name,
             resolution=resolution,
             colorbar_mode=colorbar_mode,
-            base_constraint_on_importances=ConstraintCanonical(),
+            base_constraint_on_importances=base_constraint_on_importances,
         )
 
     @property
@@ -61,8 +82,6 @@ class BestValueTile(NumericTile):
         assert isinstance(precision, float)
         assert precision >= 0.0
 
-        parameterization = self.parameterization
-
         # With the default parameterization, it has been demonstrated in
         # :cite:t:`Pierard2024TheTile-arxiv` that the values taken by the
         # canonical ranking scores on horizontal and vertical lines
@@ -72,6 +91,8 @@ class BestValueTile(NumericTile):
         # to look at the four corners. This can be generalized to all
         # parameterizations: the value taken by any canonical ranking score
         # is bounded by TNR, TPR, NPV, and PPV.
+        # This also holds for the other constraints on importances, with the
+        # scores satisfying them, see `_getRankingScoresAtCorners`.
 
         # This is also correct when the value is undefined at some corners. These corners are
         # ignored, because the result of a comparison with NaN is always False, and the
@@ -90,24 +111,20 @@ class BestValueTile(NumericTile):
         best_y = math.nan
         best_val = -math.inf
 
-        def update_for_max(ranking_score):
+        def update_for_max(x, y, ranking_score):
             nonlocal best_x
             nonlocal best_y
             nonlocal best_val
 
             for performance in self.flavor.performances:
-                x = parameterization.getValueParameter1(ranking_score)
-                y = parameterization.getValueParameter2(ranking_score)
                 val = ranking_score(performance)
                 if val > best_val:
                     best_x = x
                     best_y = y
                     best_val = val
 
-        update_for_max(RankingScore.getTrueNegativeRate())
-        update_for_max(RankingScore.getTruePositiveRate())
-        update_for_max(RankingScore.getNegativePredictiveValue())
-        update_for_max(RankingScore.getPositivePredictiveValue())
+        for x, y, ranking_score in self._getRankingScoresAtCorners():
+            update_for_max(x, y, ranking_score)
 
         return best_x, best_y, best_val
 

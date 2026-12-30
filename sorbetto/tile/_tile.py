@@ -4,7 +4,7 @@
 import io
 import logging
 import math
-from typing import Any, Iterator, SupportsIndex, cast
+from typing import Iterator, SupportsIndex, cast
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -44,7 +44,8 @@ class Tile(Named):
         flavor: AbstractFlavor | None = None,
         name: str = "Tile",
         resolution: int = 1001,
-        base_constraint_on_importances: Any = None,
+        base_constraint_on_importances: ConstraintLinearHomogeneousOnImportance
+        | None = None,
         # TODO : should we have a parameter "axis_mode" ?
     ):
         """
@@ -53,10 +54,11 @@ class Tile(Named):
             flavor (AbstractFlavor | None, optional): The flavor to use. Defaults to None.
             name (str | None, optional): Name of the tile. Defaults to None.
             resolution (int, optional): Resolution of the tile. Defaults to 1001.
-            base_constraint_on_importances (Any, optional): The base (that is the one without any annotation) constraint on the importance values. Defaults to None.
+            base_constraint_on_importances (ConstraintLinearHomogeneousOnImportance | None, optional): The base (that is the one without any annotation) constraint on the importance values. It determines the importances that are given to the flavor. If it is None, the canonical importances are used. This is suitable for the flavors that depend on the importances only through the performance orderings. Defaults to None.
 
         Raises:
             TypeError: If the types of the arguments are incorrect.
+            ValueError: If the constraint is not valid, see :meth:`sorbetto.importance.ConstraintLinearHomogeneousOnImportance.isValid`.
         """
 
         if not isinstance(parameterization, AbstractParameterization):
@@ -85,6 +87,17 @@ class Tile(Named):
 
         self._annotations: list[AbstractAnnotation] = list()
 
+        if base_constraint_on_importances is not None:
+            if not isinstance(
+                base_constraint_on_importances, ConstraintLinearHomogeneousOnImportance
+            ):
+                raise TypeError(
+                    f"base_constraint_on_importances must be an instance of ConstraintLinearHomogeneousOnImportance or None, got {type(base_constraint_on_importances)}"
+                )
+            if not base_constraint_on_importances.isValid():
+                raise ValueError(
+                    f"base_constraint_on_importances is not valid, got {base_constraint_on_importances}"
+                )
         self._base_constraint_on_importances = base_constraint_on_importances
 
         Named.__init__(self, "unnamed Tile", name)
@@ -136,8 +149,17 @@ class Tile(Named):
     @property
     def importances(self):
         return self.parameterization.getImportanceVectorized(
-            self._mat_x, self._mat_y, ConstraintCanonical()
+            self._mat_x, self._mat_y, self._getConstraintForValues()
         )
+
+    def _getConstraintForValues(self) -> ConstraintLinearHomogeneousOnImportance:
+        """
+        Returns the constraint satisfied by the importances that are given to the flavor. The
+        constraints of the annotations have no effect on the values shown.
+        """
+        if self._base_constraint_on_importances is None:
+            return ConstraintCanonical()
+        return self._base_constraint_on_importances
 
     @property
     def flavor(self) -> AbstractFlavor | None:
@@ -193,7 +215,7 @@ class Tile(Named):
             param2 = np.array(param2)
 
         importance = self.parameterization.getImportanceVectorized(
-            param1, param2, ConstraintCanonical()
+            param1, param2, self._getConstraintForValues()
         )
 
         if self.flavor is None:
@@ -213,8 +235,12 @@ class Tile(Named):
 
         ok = True
 
+        # When the Tile has a base constraint on importances, it is sufficient to check, here
+        # after, that the annotation is compatible with it. For example, on a Tile adapted to
+        # class priors, there can be a text at TNR and another one at the standardized PPV,
+        # although I(tn)+I(tp) and I(fp)+I(fn) are in different ratios for these scores.
         constraint = annotation.getConstraintOnImportances()
-        if constraint is not None:
+        if constraint is not None and self._base_constraint_on_importances is None:
             if not self.isCompatibleWithConstraintOnImportances(constraint):
                 message = 'The Tile "{}" is not compatible with the constraint "{}" on importances that the annotation "{}" has.'.format(
                     self.name, constraint, annotation
@@ -427,12 +453,16 @@ class Tile(Named):
         """Returns the global constraint on the importance values, or None if
         there is no such constraint. The global constraint includes the base
         constraint related to the flavor and how it is used, as well as all
-        constraints related to the annotations.
+        constraints related to the annotations. When there is a base constraint,
+        it is the global one, because only the annotations that are compatible
+        with it can be appended.
 
         Returns:
             Any: The constraint.
         """
-        global_constraint = self._base_constraint_on_importances
+        if self._base_constraint_on_importances is not None:
+            return self._base_constraint_on_importances
+        global_constraint = None
         # Note that the flavor has no getConstraintOnImportances() method.
         for annotation in self._annotations:
             constraint = annotation.getConstraintOnImportances()

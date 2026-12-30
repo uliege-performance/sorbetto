@@ -133,6 +133,10 @@ Framework (Section 3)
    * - Fixed class priors
      - :class:`~sorbetto.performance.ConstraintFixedClassPriors`
      -
+   * - Ranking scores adapted to the class priors (Figure 2, second row)
+     - :class:`~sorbetto.importance.ConstraintImportanceAdaptedToClassPriors`
+     - To show their values, give this constraint, as ``base_constraint_on_importances``, to
+       :class:`~sorbetto.tile.ValueTile` or :class:`~sorbetto.tile.BestValueTile`.
    * - Curve on which the non-informative performances are on an equal footing (Corollary 1)
      - :class:`~sorbetto.annotation.AnnotationCurveFixedClassPriors`
      - As a geometric object:
@@ -300,9 +304,6 @@ What is not implemented
 * **The expected value ratio scores in general (Section A.1.7).**
 * **The skill tile for several methods (Figure 3).** :class:`~sorbetto.flavor.SkillFlavor` is
   for one performance. It does not give the largest skill among several ones.
-* **The value tiles for ranking scores adapted to the class priors (Figure 2, second row).**
-  The flavors apply to the canonical importances given by the parameterization. The notebook
-  about Figure 2 shows how to extend them.
 * **The skill scores as weighted harmonic means (Theorem 14).** The skill scores themselves are
   available, but there is no method for this interpolation.
 * **The gradients of the skill (Figure 10).**

@@ -7,7 +7,10 @@ import math
 import numpy as np
 
 from sorbetto.flavor import CorrelationFlavor
-from sorbetto.importance import ConstraintCanonical
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
+)
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
@@ -23,17 +26,36 @@ class CorrelationTile(NumericTile):
         name: str = "Correlation Tile",
         resolution: int = 1001,
         colorbar_mode: str = "default",
+        base_constraint_on_importances: ConstraintLinearHomogeneousOnImportance
+        | None = None,
     ):
+        """
+        Args:
+            parameterization (AbstractParameterization): The parameterization of the Tile.
+            flavor (CorrelationFlavor): The flavor.
+            name (str, optional): The name of the Tile. Defaults to "Correlation Tile".
+            resolution (int, optional): The resolution of the Tile. Defaults to 1001.
+            colorbar_mode (str, optional): What to do with the colorbar, see
+                :class:`NumericTile`. Defaults to "default".
+            base_constraint_on_importances (ConstraintLinearHomogeneousOnImportance | None, optional):
+                The constraint that determines which ranking score is shown at each point, among
+                all those that induce the same performance ordering. It has an effect only for the
+                linear correlation (Pearson's r). For example,
+                :class:`sorbetto.importance.ConstraintImportanceAdaptedToClassPriors`. If it is
+                None, the canonical ranking scores are used. Defaults to None.
+        """
         assert isinstance(parameterization, AbstractParameterization)
         assert isinstance(flavor, CorrelationFlavor)
         assert isinstance(name, str)
         assert isinstance(resolution, int)
         assert resolution > 0
 
-        if flavor.correlation_coefficient == "pearson_r":
+        # The rank correlations depend on the importances only through the performance orderings.
+        if (
+            base_constraint_on_importances is None
+            and flavor.correlation_coefficient == "pearson_r"
+        ):
             base_constraint_on_importances = ConstraintCanonical()
-        else:
-            base_constraint_on_importances = None
 
         super().__init__(
             parameterization=parameterization,
@@ -75,6 +97,7 @@ class CorrelationTile(NumericTile):
         """
 
         parameterization = self.parameterization
+        constraint = self._getConstraintForValues()
         flavor = self.flavor
         assert flavor is not None
 
@@ -100,9 +123,7 @@ class CorrelationTile(NumericTile):
                 for y in np.linspace(best_y - scale_y, best_y + scale_y, 16):
                     if y < min_y or y > max_y:
                         continue
-                    importance = parameterization.getImportance(
-                        x, y, ConstraintCanonical()
-                    )
+                    importance = parameterization.getImportance(x, y, constraint)
                     val = flavor(importance)
                     if val < best_val_min:
                         best_x_y_min = x, y
@@ -130,6 +151,7 @@ class CorrelationTile(NumericTile):
         """
 
         parameterization = self.parameterization
+        constraint = self._getConstraintForValues()
         flavor = self.flavor
         assert flavor is not None
 
@@ -155,9 +177,7 @@ class CorrelationTile(NumericTile):
                 for y in np.linspace(best_y - scale_y, best_y + scale_y, 16):
                     if y < min_y or y > max_y:
                         continue
-                    importance = parameterization.getImportance(
-                        x, y, ConstraintCanonical()
-                    )
+                    importance = parameterization.getImportance(x, y, constraint)
                     val = flavor(importance)
                     if val > best_val_max:
                         best_x_y_max = x, y

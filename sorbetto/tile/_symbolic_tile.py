@@ -1,7 +1,6 @@
 # Copyright (c) 2025-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
-from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,7 +11,11 @@ from skimage.measure import find_contours
 
 from sorbetto.core import Named
 from sorbetto.flavor import AbstractSymbolicFlavor
-from sorbetto.importance import ConstraintCanonical, Importance
+from sorbetto.importance import (
+    ConstraintCanonical,
+    ConstraintLinearHomogeneousOnImportance,
+    Importance,
+)
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
@@ -32,7 +35,8 @@ class SymbolicTile(Tile):
         name: str = "Symbolic Tile",
         resolution: int = 1001,
         legend_mode: str = "default",  # legend is outside, on the right, and the labels are cut at 30 characters.
-        base_constraint_on_importances: Any = None,
+        base_constraint_on_importances: ConstraintLinearHomogeneousOnImportance
+        | None = None,
     ):
         assert isinstance(parameterization, AbstractParameterization)
         assert isinstance(flavor, AbstractSymbolicFlavor)

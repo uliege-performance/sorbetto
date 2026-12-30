@@ -6,7 +6,7 @@ import math
 import numpy as np
 
 from sorbetto.flavor import SkillFlavor
-from sorbetto.importance import ConstraintCanonical, Importance
+from sorbetto.importance import Importance
 from sorbetto.parameterization import (
     AbstractParameterization,
     ParameterizationFocused,
@@ -326,7 +326,7 @@ class SkillTile(NumericTile):
         values = np.asarray(
             self.flavor(
                 self.parameterization.getImportanceVectorized(
-                    mat_x, mat_y, ConstraintCanonical()
+                    mat_x, mat_y, self._getConstraintForValues()
                 )
             )
         )
