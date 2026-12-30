@@ -37,6 +37,7 @@ Contents
    :maxdepth: 1
 
    src/install
+   src/hello_sorbetto
    src/tutorial
    src/examples
    src/demos
