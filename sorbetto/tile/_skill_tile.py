@@ -15,6 +15,7 @@ from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     FiniteSetOfTwoClassClassificationPerformances,
+    MaximumSkillScore,
     TwoClassClassificationPerformance,
 )
 from sorbetto.ranking import RankingScore, SkillScore
@@ -117,7 +118,8 @@ class SkillTile(NumericTile):
         achievable performance is perfect. The maximum is then :math:`-1`, or NaN if the
         performance is also perfect, because the skill is then undefined for all preferences.
 
-        See :cite:t:`Pierard2026Skill-arxiv`, Theorem 15.
+        See :class:`sorbetto.performance.MaximumSkillScore`, and
+        :cite:t:`Pierard2026Skill-arxiv`, Theorem 15.
 
         Returns:
             float: The maximum skill, in :math:`[-1,1]`, or NaN if the skill is undefined for
@@ -129,40 +131,21 @@ class SkillTile(NumericTile):
         """
         performance = self.performance
         reference = self.flavor.reference
-        if isinstance(reference, ConstraintFixedClassPriors):
-            is_degenerate = (
-                performance.pfn + performance.ptp == 0.0
-                or performance.ptn + performance.pfp == 0.0
-            )
-            # The preferences corresponding to NPV and PPV.
-            candidates = (
-                Importance(itn=1.0, ifp=0.0, ifn=1.0, itp=0.0),
-                Importance(itn=0.0, ifp=1.0, ifn=0.0, itp=1.0),
-            )
-        elif isinstance(reference, ConstraintFixedPredictionRates):
-            is_degenerate = (
-                performance.pfp + performance.ptp == 0.0
-                or performance.ptn + performance.pfn == 0.0
-            )
+        if isinstance(reference, ConstraintFixedPredictionRates):
             # Swapping the ground-truth and predicted classes swaps the false positives and
-            # the false negatives. So, NPV and PPV become TNR and TPR.
-            candidates = (
-                Importance(itn=1.0, ifp=1.0, ifn=0.0, itp=0.0),
-                Importance(itn=0.0, ifp=0.0, ifn=1.0, itp=1.0),
+            # the false negatives, and the class priors and the prediction rates.
+            performance = TwoClassClassificationPerformance(
+                ptn=performance.ptn,
+                pfp=performance.pfn,
+                pfn=performance.pfp,
+                ptp=performance.ptp,
             )
-        else:
+        elif not isinstance(reference, ConstraintFixedClassPriors):
             raise NotImplementedError(
                 "The maximum skill is not implemented when the trivially achievable "
                 "performances are given by a finite set."
             )
-
-        if is_degenerate:
-            is_perfect = performance.pfp == 0.0 and performance.pfn == 0.0
-            return math.nan if is_perfect else -1.0
-
-        # The skill can be undefined for one of the two candidates, for example for NPV when
-        # the predicted class is always positive. Contrary to max, np.fmax ignores NaN.
-        return float(np.fmax(*(self.flavor(candidate) for candidate in candidates)))
+        return MaximumSkillScore()(performance)
 
     def getExplanation(self) -> str:
         r"""

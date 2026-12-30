@@ -99,6 +99,10 @@ Figures of the paper
      - Notebook
    * - Figure 2: toy example for the skill tile
      - :doc:`Notebook </src/examples/Pierard2026Skill-arxiv/Pierard2026Skill_Figure2_toyExample>`
+   * - Figure 6: four skill scores in ROC
+     - :doc:`Notebook </src/examples/Pierard2026Skill-arxiv/Pierard2026Skill_Figure6_skillScoresInROC>`
+   * - Figure 11: maximal skill in ROC
+     - :doc:`Notebook </src/examples/Pierard2026Skill-arxiv/Pierard2026Skill_Figure11_maximalSkill>`
 
 There is no notebook for the other figures.
 
@@ -215,6 +219,10 @@ The skill scores (Section 5)
    * - :math:`\varphi` (Definition 7)
      - :meth:`SkillScore.getPhi <sorbetto.ranking.SkillScore.getPhi>`
      - Orders like :math:`F_1` and the IoU.
+   * - Skill scores in ROC (Figure 6)
+     - :meth:`SkillScore.drawInROC <sorbetto.ranking.TransformedRankingScore.drawInROC>`
+     - Inherited from :class:`~sorbetto.ranking.TransformedRankingScore`. So, Cohen's
+       :math:`\kappa` can also be drawn.
    * - Standardized predictive values SNPV and SPPV (Theorem 12)
      - :meth:`RankingScore.getStandardizedNegativePredictiveValue <sorbetto.ranking.RankingScore.getStandardizedNegativePredictiveValue>`,
        :meth:`RankingScore.getStandardizedPositivePredictiveValue <sorbetto.ranking.RankingScore.getStandardizedPositivePredictiveValue>`
@@ -255,8 +263,10 @@ The Tiles (Section 6)
      - :class:`~sorbetto.tile.SkillTile`, :class:`~sorbetto.flavor.SkillFlavor`
      - The method :meth:`~sorbetto.tile.SkillTile.getExplanation` describes it with a text.
    * - Maximal skill (Theorem 15)
-     - :meth:`SkillTile.getMaximumSkill <sorbetto.tile.SkillTile.getMaximumSkill>`
-     - Also for fixed prediction rates, but not for a finite set of trivially achievable
+     - :class:`~sorbetto.performance.MaximumSkillScore`,
+       :meth:`SkillTile.getMaximumSkill <sorbetto.tile.SkillTile.getMaximumSkill>`
+     - The first one is a score, that can be drawn in ROC (Figure 11) with
+       :meth:`~sorbetto.performance.MaximumSkillScore.drawInROC`. The second one works also for fixed prediction rates, but not for a finite set of trivially achievable
        performances.
    * - Baseline value tile
      - :class:`~sorbetto.tile.BestValueTile`, :class:`~sorbetto.flavor.BestValueFlavor`
@@ -293,12 +303,9 @@ What is not implemented
 * **The value tiles for ranking scores adapted to the class priors (Figure 2, second row).**
   The flavors apply to the canonical importances given by the parameterization. The notebook
   about Figure 2 shows how to extend them.
-* **The skill scores in ROC (Figure 6).** Only the ranking scores can be drawn, with
-  :meth:`RankingScore.drawInROC <sorbetto.ranking.RankingScore.drawInROC>`.
 * **The skill scores as weighted harmonic means (Theorem 14).** The skill scores themselves are
   available, but there is no method for this interpolation.
-* **The gradients of the skill (Figure 10), and the maximal skill in ROC (Figure 11).** The
-  maximal skill is available for one performance, but there is no method to draw it in ROC.
+* **The gradients of the skill (Figure 10).**
 
 
 Differences between the paper and the library

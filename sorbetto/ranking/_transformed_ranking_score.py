@@ -4,6 +4,11 @@
 import math
 from collections.abc import Callable
 
+import numpy as np
+from matplotlib.axes import Axes
+from matplotlib.figure import Figure
+
+from sorbetto.core.matplotlib_utils import _drawValuesInROC, _setupROC
 from sorbetto.importance import Importance
 from sorbetto.math import (
     AbstractFunction,
@@ -311,6 +316,148 @@ class TransformedRankingScore(AbstractScore):
             name = f"{self.name} after {operation.name}"
         return TransformedRankingScore(
             RankingScore(importance, constraint), transformation, name=name
+        )
+
+    # How to draw the values in ROC. The children classes can change this.
+    _COLORMAP_IN_ROC = "bone"
+    _COLOR_ISO_VALUE_LINES_IN_ROC = "cornflowerblue"
+
+    def _getBoundsInROC(self) -> tuple[float, float]:
+        """
+        Gives the values of the score for the first and last colors, when it is drawn in ROC.
+        """
+        values = np.array(
+            [self._transform(x) for x in np.linspace(0, 1, 1001).tolist()]
+        )
+        if not np.all(np.isfinite(values)):
+            # For example, the likelihood ratios are unbounded. So, we ignore the extreme
+            # values of the ranking score.
+            values = values[50:-50]
+            values = values[np.isfinite(values)]
+            if len(values) == 0:
+                return 0.0, 1.0
+        vmin, vmax = float(np.min(values)), float(np.max(values))
+        if math.isclose(vmin, vmax, abs_tol=1e-9):
+            return vmin - 0.5, vmax + 0.5
+        return vmin, vmax
+
+    def drawInROC(
+        self,
+        fig: Figure,
+        ax: Axes,
+        priorPos: float | None = None,
+        resolution: int = 1001,
+        show_values_map: bool = True,
+        show_iso_value_lines: bool = True,
+        show_colorbar: bool = True,
+        show_no_skills: bool = True,
+        show_priors: bool = True,
+        show_unbiased: bool = True,
+        show_opposite_unbiased: bool = True,
+    ) -> None:
+        r"""
+        Displays the score in the ROC space, for given class priors.
+        See https://en.wikipedia.org/wiki/Receiver_operating_characteristic
+
+        The colors cover all the values that the score can take, unless it is unbounded or
+        undefined for some values of the ranking score. In this case, the lowest and highest 5%
+        of the values of the ranking score are ignored to choose the colors.
+
+        Args:
+            fig (Figure): The matplotlib.pyplot Figure to use for drawing.
+            ax (Axes): The matplotlib.pyplot Axes to use for drawing.
+            priorPos (float | None, optional): prior of the positive class
+                :math:`\pi_+ \in (0,1)`. Defaults to None, in which case it is given by the
+                constraint of this score, that must be for fixed class priors.
+            resolution (int, optional): number of values of FPR and of TPR for which the score
+                is computed. Defaults to 1001.
+            show_values_map (bool, optional): show values map. Defaults to True.
+            show_iso_value_lines (bool, optional): show iso value lines. Defaults to True.
+            show_colorbar (bool, optional): show the colorbar. Defaults to True.
+            show_no_skills (bool, optional): show the diagonal on which the performances are
+                non-informative. Defaults to True.
+            show_priors (bool, optional): show the priors point in ROC. Defaults to True.
+            show_unbiased (bool, optional): show unbiased point in ROC. Defaults to True.
+            show_opposite_unbiased (bool, optional): show opposite unbiased point in ROC. Defaults to True.
+
+        Raises:
+            ValueError: if `priorPos` is None and this score is not for fixed class priors, if
+                `priorPos` is not the prior for which this score can be used, or if this score
+                has another type of constraint, such as fixed prediction rates.
+        """
+        assert isinstance(fig, Figure)
+        assert isinstance(ax, Axes)
+        assert isinstance(resolution, int)
+        assert resolution > 1
+        assert resolution <= 10000
+
+        constraint = self._constraint
+        if isinstance(constraint, ConstraintFixedClassPriors):
+            expected = constraint.getPriorPos()
+            if priorPos is None:
+                priorPos = expected
+            elif not math.isclose(priorPos, expected, abs_tol=1e-8):
+                raise ValueError(
+                    f"The score {self.name} can be used only when the prior of the positive "
+                    f"class is {expected}, got {priorPos}"
+                )
+        elif constraint is not None:
+            # For example, when the class priors and the prediction rates are fixed, the
+            # performances are on a line in ROC.
+            raise ValueError(
+                f"The score {self.name} cannot be drawn in ROC, because of its constraint on "
+                f"performances ({constraint})."
+            )
+        elif priorPos is None:
+            raise ValueError(
+                f"The score {self.name} is not specific to some class priors. You should "
+                "specify priorPos."
+            )
+        assert isinstance(priorPos, float)
+        assert 0.0 < priorPos < 1.0
+        priorNeg = 1.0 - priorPos
+
+        rates = np.linspace(0, 1, num=resolution)
+        mat_fpr, mat_tpr = np.meshgrid(rates, rates, indexing="xy")
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mat_values = RankingScore._compute(
+                itn=self._rankingScore.importance.itn,
+                ifp=self._rankingScore.importance.ifp,
+                ifn=self._rankingScore.importance.ifn,
+                itp=self._rankingScore.importance.itp,
+                ptn=(1 - mat_fpr) * priorNeg,
+                pfp=mat_fpr * priorNeg,
+                pfn=(1 - mat_tpr) * priorPos,
+                ptp=mat_tpr * priorPos,
+            )
+        # The transformation is not necessarily able to process arrays.
+        mat_values = np.array(
+            [self._transform(value) for value in np.ravel(mat_values).tolist()]
+        ).reshape(mat_values.shape)
+
+        vmin, vmax = self._getBoundsInROC()
+        _drawValuesInROC(
+            fig,
+            ax,
+            mat_values,
+            vmin=vmin,
+            vmax=vmax,
+            label=self.longLabel,
+            colormap=self._COLORMAP_IN_ROC,
+            color_iso_value_lines=self._COLOR_ISO_VALUE_LINES_IN_ROC,
+            show_values_map=show_values_map,
+            show_iso_value_lines=show_iso_value_lines,
+            show_colorbar=show_colorbar,
+        )
+
+        _setupROC(
+            fig,
+            ax,
+            priorPos=priorPos,
+            show_no_skills=show_no_skills,
+            show_priors=show_priors,
+            show_unbiased=show_unbiased,
+            show_opposite_unbiased=show_opposite_unbiased,
         )
 
     def __str__(self) -> str:

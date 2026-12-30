@@ -11,6 +11,7 @@ from ._constraint_linear_on_two_class_classification_performance import (
 from ._finite_set_of_two_class_classification_performances import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
+from ._maximum_skill_score import MaximumSkillScore
 from ._performance_ordering_induced_by_one_score import (
     PerformanceOrderingInducedByOneScore,
 )
@@ -23,6 +24,7 @@ __all__ = [
     "ConstraintFixedPredictionRates",
     "ConstraintLinearOnTwoClassClassificationPerformance",
     "FiniteSetOfTwoClassClassificationPerformances",
+    "MaximumSkillScore",
     "PerformanceOrderingInducedByOneScore",
     "TwoClassClassificationPerformance",
 ]

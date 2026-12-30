@@ -5,6 +5,7 @@ import logging
 import math
 from collections.abc import Container
 
+import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.colors import hsv_to_rgb
@@ -12,6 +13,8 @@ from matplotlib.figure import Figure
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 from matplotlib.text import Text
+from matplotlib.ticker import MaxNLocator
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 
 def _filter_properties(
@@ -106,7 +109,7 @@ def _setupROC(
         ax.text(
             0.5,
             0.5,
-            r"no-skill: $P(Y,\hat{Y}) = P(Y) P(\hat{Y})$",
+            r"non-informative: $P(Y,\hat{Y}) = P(Y) P(\hat{Y})$",
             ha="center",
             va="baseline",
             rotation=45,
@@ -131,7 +134,7 @@ def _setupROC(
         ax.text(
             x,
             y,
-            r"unbiased\n$P(\{fp\}) = P(\{fn\})$",
+            "unbiased\n" r"$P(\{fp\}) = P(\{fn\})$",
             ha="center",
             va="top" if priorPos >= 0.5 else "baseline",
             rotation=a,
@@ -150,7 +153,7 @@ def _setupROC(
         ax.text(
             x,
             y,
-            r"opposite unbiased\n$P(\{tn\}) = P(\{tp\})$",
+            "opposite unbiased\n" r"$P(\{tn\}) = P(\{tp\})$",
             ha="center",
             va="top" if priorPos < 0.5 else "baseline",
             rotation=a,
@@ -167,6 +170,89 @@ def _setupROC(
         ax.set_title("ROC space")
     else:
         ax.set_title(r"ROC space for $\pi_+={:g}$".format(priorPos))
+
+
+def _drawValuesInROC(
+    fig: Figure,
+    ax: Axes,
+    mat_values: np.ndarray,
+    vmin: float,
+    vmax: float,
+    label: str,
+    colormap: str,
+    color_iso_value_lines: str,
+    show_values_map: bool = True,
+    show_iso_value_lines: bool = True,
+    show_colorbar: bool = True,
+) -> None:
+    """
+    Draws the values of a score in ROC.
+
+    Args:
+        fig (Figure): The Figure to use for drawing.
+        ax (Axes): The Axes to use for drawing.
+        mat_values (np.ndarray): The values, on a regular grid that includes the borders of
+            ROC. The rows are for TPR, and the columns for FPR, both in increasing order. NaN
+            is for the undefined values.
+        vmin (float): The value for the first color. The color is the same below.
+        vmax (float): The value for the last color. The color is the same above.
+        label (str): The label of the colorbar.
+        colormap (str): The name of the colormap.
+        color_iso_value_lines (str): The color of the iso value lines.
+        show_values_map (bool, optional): show values map. Defaults to True.
+        show_iso_value_lines (bool, optional): show iso value lines. Defaults to True.
+        show_colorbar (bool, optional): show the colorbar. Defaults to True.
+    """
+    assert isinstance(show_values_map, bool)
+    assert isinstance(show_iso_value_lines, bool)
+    assert isinstance(show_colorbar, bool)
+
+    if np.all(np.isnan(mat_values)):
+        return
+    lowest, highest = np.nanmin(mat_values), np.nanmax(mat_values)
+
+    if show_values_map:
+        im = ax.imshow(
+            np.clip(mat_values, vmin, vmax),  # there can be infinite values
+            extent=(0, 1, 0, 1),
+            origin="lower",
+            interpolation="bilinear",
+            cmap=plt.get_cmap(colormap),
+            vmin=vmin,
+            vmax=vmax,
+        )
+
+        if show_colorbar:
+            tol = 1e-9 * (vmax - vmin)
+            is_below, is_above = lowest < vmin - tol, highest > vmax + tol
+            extend = {
+                (False, False): "neither",
+                (True, False): "min",
+                (False, True): "max",
+                (True, True): "both",
+            }[bool(is_below), bool(is_above)]
+            divider = make_axes_locatable(ax)
+            cax = divider.append_axes("right", size="5%", pad="5%")
+            fig.colorbar(im, cax, label=label, extend=extend)
+
+    if show_iso_value_lines:
+        # We keep only the levels for which there is something to draw, because matplotlib
+        # complains when there is nothing.
+        levels = MaxNLocator(20).tick_values(vmin, vmax)
+        levels = levels[(levels > max(vmin, lowest)) & (levels < min(vmax, highest))]
+        if len(levels) > 0:
+            vec_fpr = np.linspace(0, 1, num=mat_values.shape[1])
+            vec_tpr = np.linspace(0, 1, num=mat_values.shape[0])
+            cs = ax.contour(
+                vec_fpr,
+                vec_tpr,
+                np.ma.masked_invalid(mat_values),
+                levels=levels,
+                colors=color_iso_value_lines,
+                linestyles="solid",
+                linewidths=0.8,
+            )
+            ax.clabel(cs, inline=True, fontsize=8)
 
 
 # TODO rename for clarity

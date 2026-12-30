@@ -3,6 +3,7 @@
 
 import math
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 
@@ -28,6 +29,7 @@ from sorbetto.performance_operation import OperationNoSkillCohen
 from sorbetto.ranking import (
     PerformanceOrderingsInducedByRankingScores,
     RankingScore,
+    SkillScore,
     TransformedRankingScore,
 )
 
@@ -464,3 +466,57 @@ def test_likelihood_ratios():
         values = np.array([score(p) for p in performances])
         original_values = np.array([original(p) for p in performances])
         assert np.array_equal(np.argsort(values), np.argsort(sign * original_values))
+
+
+@pytest.mark.filterwarnings("error")
+@pytest.mark.parametrize(
+    "score",
+    [
+        TransformedRankingScore.getCohenKappa(priorPos=0.3),
+        TransformedRankingScore.getYoudenJ(0.3),
+        TransformedRankingScore.getErrorRate(),
+        TransformedRankingScore.getFalsePositiveRate(),
+        TransformedRankingScore.getPositiveLikelihoodRatio(0.3),
+        TransformedRankingScore.getNegativeLikelihoodRatio(0.3),
+        SkillScore.getAlpha(0.3),
+        SkillScore.getPhi(0.3),
+        # The reference value is 1: the skill is either -1 or undefined.
+        SkillScore(
+            RankingScore.getTrueNegativeRate().importance,
+            ConstraintFixedClassPriors(0.3),
+        ),
+    ],
+    ids=lambda score: score.name,
+)
+def test_draw_in_ROC(score):
+    fig, ax = plt.subplots()
+    score.drawInROC(fig, ax, priorPos=0.3, resolution=101)
+    image = ax.images[0]
+    vmin, vmax = image.get_clim()
+    # The rows are for TPR, and the columns for FPR.
+    for i, j in ((40, 10), (10, 40), (75, 50)):
+        fpr, tpr = j / 100, i / 100
+        performance = TwoClassClassificationPerformance(
+            0.7 * (1.0 - fpr), 0.7 * fpr, 0.3 * (1.0 - tpr), 0.3 * tpr
+        )
+        expected = min(max(score(performance), vmin), vmax)
+        assert math.isclose(image.get_array()[i, j], expected, abs_tol=1e-9)
+    if isinstance(score, SkillScore):
+        assert (vmin, vmax) == (-1.0, 1.0)
+    plt.close(fig)
+
+
+def test_draw_in_ROC_priors():
+    fig, ax = plt.subplots()
+    # The prior is given by the constraint of the score.
+    SkillScore.getAlpha(0.3).drawInROC(fig, ax, resolution=11)
+    assert "0.3" in ax.get_title()
+    with pytest.raises(ValueError):
+        SkillScore.getAlpha(0.3).drawInROC(fig, ax, priorPos=0.4)
+    with pytest.raises(ValueError):
+        TransformedRankingScore.getErrorRate().drawInROC(fig, ax)
+    with pytest.raises(ValueError):
+        TransformedRankingScore.getCohenKappa(ratePos=0.3).drawInROC(
+            fig, ax, priorPos=0.3
+        )
+    plt.close(fig)

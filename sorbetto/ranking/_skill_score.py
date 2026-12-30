@@ -196,6 +196,13 @@ class SkillScore(TransformedRankingScore):
             )
         return max(values)
 
+    # Red for a negative skill, yellow for no skill, and green for a positive skill.
+    _COLORMAP_IN_ROC = "RdYlGn"
+    _COLOR_ISO_VALUE_LINES_IN_ROC = "black"
+
+    def _getBoundsInROC(self) -> tuple[float, float]:
+        return -1.0, 1.0
+
     @property
     def importance(self) -> Importance:
         """
