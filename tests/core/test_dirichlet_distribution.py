@@ -1,13 +1,15 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+import itertools
 import math
 
 import numpy as np
 import pytest
+from scipy.optimize import linear_sum_assignment
+from scipy.spatial.distance import cdist
 from scipy.stats import beta, dirichlet, kstest
 
-from sorbetto.performance import TwoClassClassificationPerformance
 from sorbetto.performance_distribution import (
     AbstractDistributionOfTwoClassClassificationPerformances,
     DirichletDistributionOfTwoClassClassificationPerformances,
@@ -131,34 +133,60 @@ def test_grid(alphas):
     uniform = UniformDistributionOfTwoClassClassificationPerformances()
     regular = _toArray(uniform.sampleOnRegularGrid(n))
     grid = _toArray(Dirichlet(*alphas).sampleOnRegularGrid(n))
-    assert grid.shape == regular.shape
+    assert grid.shape == (3 * len(regular), 4)
     assert np.all(grid >= 0.0)
     assert np.allclose(grid.sum(axis=1), 1.0)
-    # The boundary is preserved.
-    assert np.all(grid[regular == 0.0] <= 1e-15)
-    # The performances with the same class priors still have the same class priors.
-    before = np.round(n * (regular[:, 2] + regular[:, 3]))
-    after = grid[:, 2] + grid[:, 3]
-    for value in range(n + 1):
-        assert np.ptp(after[before == value]) < 1e-12
+    # The three samplings are for the prior, for the prediction rate, and for the accuracy.
+    for sampling, pair in zip(np.split(grid, 3), ([2, 3], [1, 3], [0, 3])):
+        # The boundary is preserved.
+        assert np.all(sampling[regular == 0.0] <= 1e-15)
+        # The performances with, for example, the same class priors still have the same class
+        # priors.
+        before = np.round(n * regular[:, pair].sum(axis=1))
+        after = sampling[:, pair].sum(axis=1)
+        for value in range(n + 1):
+            assert np.ptp(after[before == value]) < 1e-12
 
 
 def test_grid_for_uniform_distribution():
     uniform = UniformDistributionOfTwoClassClassificationPerformances()
     expected = _toArray(uniform.sampleOnRegularGrid(12))
     actual = _toArray(Dirichlet(1.0, 1.0, 1.0, 1.0).sampleOnRegularGrid(12))
-    assert np.allclose(actual, expected, rtol=0.0, atol=1e-10)
+    for sampling in np.split(actual, 3):
+        assert np.allclose(sampling, expected, rtol=0.0, atol=1e-10)
+
+
+@pytest.mark.parametrize("permutation", itertools.permutations(range(4)))
+def test_grid_is_symmetric(permutation):
+    # Permuting the outcomes gives the same multiset, in another order.
+    alphas = (7.0, 1.5, 0.3, 2.0)
+    permutation = list(permutation)
+    grid = _toArray(Dirichlet(*alphas).sampleOnRegularGrid(6))[:, permutation]
+    other = Dirichlet(*[alphas[i] for i in permutation]).sampleOnRegularGrid(6)
+    distances = cdist(grid, _toArray(other))
+    rows, columns = linear_sum_assignment(distances)
+    assert np.max(distances[rows, columns]) < 1e-9
 
 
 UNIFORM = [1.0] * 4
 
 
 @pytest.mark.parametrize("alphas", ALPHAS[:3] + ALPHAS[5:7])
-def test_transformations_of_distributions(alphas):
+@pytest.mark.parametrize(
+    "permutation",
+    [
+        Dirichlet._PERMUTATION_PRIOR_POS,
+        Dirichlet._PERMUTATION_RATE_POS,
+        Dirichlet._PERMUTATION_ACCURACY,
+    ],
+)
+def test_transformations_of_distributions(alphas, permutation):
     n = 20000
     rng = np.random.default_rng(0)
     for source, target in (UNIFORM, alphas), (alphas, UNIFORM):
-        mat = Dirichlet._transform(rng.dirichlet(source, size=n), source, target)
+        mat = Dirichlet._transform(
+            rng.dirichlet(source, size=n), source, target, permutation
+        )
         total = sum(target)
         for subset in (0,), (1,), (2,), (3,), (0, 3), (1, 3):
             a = sum(target[i] for i in subset)
@@ -167,66 +195,3 @@ def test_transformations_of_distributions(alphas):
         expected = dirichlet(target).cov()
         atol = 0.05 * expected.max()
         assert np.allclose(np.cov(mat.T), expected, rtol=0.0, atol=atol)
-
-
-@pytest.mark.parametrize("alphas", ALPHAS[:3] + ALPHAS[5:7])
-def test_from_uniform_and_to_uniform_are_inverse(alphas):
-    np.random.seed(0)
-    distribution = Dirichlet(*alphas)
-    uniform = UniformDistributionOfTwoClassClassificationPerformances()
-    for _ in range(50):
-        p = uniform.drawOneAtRandom()
-        assert distribution.toUniform(distribution.fromUniform(p)).isClose(p, 1e-7)
-        p = distribution.drawOneAtRandom()
-        assert distribution.fromUniform(distribution.toUniform(p)).isClose(p, 1e-7)
-
-
-def test_from_uniform_formula():
-    tn, fp, fn, tp = 7.0, 1.5, 0.3, 2.0
-    distribution = Dirichlet(tn, fp, fn, tp)
-    p = TwoClassClassificationPerformance(0.42, 0.18, 0.1, 0.3, name="A")
-    result = distribution.fromUniform(p)
-    prior_pos = beta.ppf(3 * 0.4**2 - 2 * 0.4**3, fn + tp, tn + fp)
-    tnr = beta.ppf(0.7, tn, fp)
-    tpr = beta.ppf(0.75, tp, fn)
-    assert np.isclose(result.ptn, (1 - prior_pos) * tnr)
-    assert np.isclose(result.pfp, (1 - prior_pos) * (1 - tnr))
-    assert np.isclose(result.pfn, prior_pos * (1 - tpr))
-    assert np.isclose(result.ptp, prior_pos * tpr)
-    assert result.name == "A (from uniform)"
-    assert distribution.toUniform(p).name == "A (to uniform)"
-
-
-@pytest.mark.parametrize("alphas", ALPHAS)
-def test_transformations_of_the_boundary(alphas):
-    distribution = Dirichlet(*alphas)
-    for i in range(4):
-        # The vertices do not move, although either TNR or TPR is undefined there.
-        probabilities = [0.0] * 4
-        probabilities[i] = 1.0
-        vertex = TwoClassClassificationPerformance(*probabilities)
-        assert distribution.fromUniform(vertex).isClose(vertex)
-        assert distribution.toUniform(vertex).isClose(vertex)
-        # The faces are preserved.
-        probabilities = [0.2, 0.3, 0.4, 0.1]
-        probabilities[(i + 1) % 4] += probabilities[i]
-        probabilities[i] = 0.0
-        p = TwoClassClassificationPerformance(*probabilities)
-        for result in distribution.fromUniform(p), distribution.toUniform(p):
-            assert result.getMassFunction()[i] == 0.0
-
-
-def test_transformations_for_uniform_distribution():
-    distribution = Dirichlet(*UNIFORM)
-    p = TwoClassClassificationPerformance(0.2, 0.3, 0.4, 0.1)
-    assert distribution.fromUniform(p).isClose(p)
-    assert distribution.toUniform(p).isClose(p)
-
-
-def test_transformations_reject_other_types():
-    distribution = Dirichlet(*UNIFORM)
-    for argument in None, [0.25] * 4, distribution.drawAtRandom(3):
-        with pytest.raises(AssertionError):
-            distribution.fromUniform(argument)
-        with pytest.raises(AssertionError):
-            distribution.toUniform(argument)
