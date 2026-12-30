@@ -327,7 +327,9 @@ run this command in the root directory of Sorbetto:
     pytest
 
 Please check that all tests are passing before submitting a new contribution.
-Also, it is best to create new tests if you implement a new functionality.
+Also, it is best to create new tests if you implement a new functionality. There is one
+folder per subpackage: put them in the one of the subpackage that you are testing. The
+names of the test files must be unique, even in different folders.
 Check the `pytest documentation <https://docs.pytest.org/en/stable/>`__ if you
 need more information on how to write tests.
 
