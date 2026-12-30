@@ -7,10 +7,12 @@ import pytest
 from sorbetto.importance import Importance
 from sorbetto.performance import (
     FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+from sorbetto.performance_operation import (
     OperationClassPriorsShift,
     OperationFilter,
     OperationPredictionRatesShift,
-    TwoClassClassificationPerformance,
 )
 
 

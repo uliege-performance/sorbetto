@@ -17,6 +17,14 @@ from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     ConstraintLinearOnTwoClassClassificationPerformance,
+    TwoClassClassificationPerformance,
+)
+from sorbetto.performance_distribution import (
+    UniformDistributionOfTwoClassClassificationPerformances,
+    UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors,
+    UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates,
+)
+from sorbetto.performance_operation import (
     LinearOperationOnTwoClassClassificationPerformances,
     OperationClassesSwap,
     OperationClassPriorsShift,
@@ -26,12 +34,6 @@ from sorbetto.performance import (
     OperationNoSkillCohen,
     OperationPredictedClassChange,
     OperationPredictionRatesShift,
-    TwoClassClassificationPerformance,
-)
-from sorbetto.performance_distribution import (
-    UniformDistributionOfTwoClassClassificationPerformances,
-    UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors,
-    UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates,
 )
 from sorbetto.ranking import RankingScore, TransformedRankingScore
 

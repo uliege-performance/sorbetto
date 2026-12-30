@@ -9,10 +9,11 @@ import numpy as np
 import pytest
 
 from sorbetto.importance import Importance
-from sorbetto.performance import OperationFilter, TwoClassClassificationPerformance
+from sorbetto.performance import TwoClassClassificationPerformance
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
 )
+from sorbetto.performance_operation import OperationFilter
 from sorbetto.ranking import RankingScore
 
 
@@ -82,7 +83,13 @@ def test_invalid_arguments():
 
 
 @pytest.mark.parametrize(
-    "module_name", ["sorbetto.performance", "sorbetto.importance", "sorbetto.ranking"]
+    "module_name",
+    [
+        "sorbetto.performance",
+        "sorbetto.performance_operation",
+        "sorbetto.importance",
+        "sorbetto.ranking",
+    ],
 )
 def test_no_import_cycle(module_name: str):
     # A cycle can remain hidden, depending on what is imported first. So, a new
@@ -90,11 +97,11 @@ def test_no_import_cycle(module_name: str):
     code = (
         f"import {module_name}\n"
         "from sorbetto.importance import Importance\n"
-        "from sorbetto.performance import OperationFilter\n"
+        "from sorbetto.performance_operation import OperationFilter\n"
         "OperationFilter(Importance(1, 1, 1, 1))\n"
-        "from sorbetto.performance import OperationClassPriorsShift\n"
+        "from sorbetto.performance_operation import OperationClassPriorsShift\n"
         "OperationClassPriorsShift(0.5, 0.2)\n"
-        "from sorbetto.performance import OperationPredictionRatesShift\n"
+        "from sorbetto.performance_operation import OperationPredictionRatesShift\n"
         "OperationPredictionRatesShift(0.5, 0.2)\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)

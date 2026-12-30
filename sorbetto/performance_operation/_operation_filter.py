@@ -1,21 +1,16 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
-from typing import TYPE_CHECKING
+from sorbetto.importance import Importance
+from sorbetto.performance import (
+    FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
 
 from ._abstract_operation_on_two_class_classification_performances import (
     AbstractOperationOnTwoClassClassificationPerformances,
     PerformanceOrFiniteSet,
 )
-from ._finite_set_of_two_class_classification_performances import (
-    FiniteSetOfTwoClassClassificationPerformances,
-)
-from ._two_class_classification_performance import TwoClassClassificationPerformance
-
-if TYPE_CHECKING:
-    # The package `sorbetto.importance` imports `sorbetto.performance`. So, importing it
-    # here at runtime would create a cycle.
-    from sorbetto.importance import Importance
 
 
 class OperationFilter(AbstractOperationOnTwoClassClassificationPerformances):
@@ -75,9 +70,6 @@ class OperationFilter(AbstractOperationOnTwoClassClassificationPerformances):
         Raises:
             TypeError: if `importance` is not an Importance.
         """
-        # Imported here to avoid a cycle, see above.
-        from sorbetto.importance import Importance
-
         if not isinstance(importance, Importance):
             raise TypeError(
                 f"importance must be an instance of Importance, got {type(importance)}"
@@ -158,9 +150,6 @@ class OperationFilter(AbstractOperationOnTwoClassClassificationPerformances):
         Returns:
             OperationFilter: The inverse operation, :math:`filter_{1/I}`.
         """
-        # Imported here to avoid a cycle, see above.
-        from sorbetto.importance import Importance
-
         itn = self._importance.itn
         ifp = self._importance.ifp
         ifn = self._importance.ifn

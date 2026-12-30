@@ -1,15 +1,17 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from sorbetto.importance import Importance
+from sorbetto.performance import (
+    ConstraintFixedClassPriors,
+    FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+
 from ._abstract_operation_on_two_class_classification_performances import (
     PerformanceOrFiniteSet,
 )
-from ._constraint_fixed_class_priors import ConstraintFixedClassPriors
-from ._finite_set_of_two_class_classification_performances import (
-    FiniteSetOfTwoClassClassificationPerformances,
-)
 from ._operation_filter import OperationFilter
-from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
 class OperationClassPriorsShift(OperationFilter):
@@ -34,7 +36,7 @@ class OperationClassPriorsShift(OperationFilter):
     the prediction rates, :math:`NPV`, and :math:`PPV` are affected in general.
 
     **This is a filtering.** This operation is the particular case of
-    :class:`sorbetto.performance.OperationFilter` in which the importance depends only
+    :class:`sorbetto.performance_operation.OperationFilter` in which the importance depends only
     on the ground-truth class:
 
     * :math:`I(tn) = I(fp) = \frac{ \pi_-' }{ \pi_- }`
@@ -121,9 +123,6 @@ class OperationClassPriorsShift(OperationFilter):
         self._dst_prior_pos = dst_prior_pos
         self._strict = strict
         self._constraint = ConstraintFixedClassPriors(src_prior_pos)
-
-        # Imported here to avoid a cycle, as in `OperationFilter`.
-        from sorbetto.importance import Importance
 
         ratio_neg = (1.0 - dst_prior_pos) / (1.0 - src_prior_pos)
         ratio_pos = dst_prior_pos / src_prior_pos

@@ -17,15 +17,17 @@ from sorbetto.math import (
     LinearTransformation,
 )
 from sorbetto.performance import (
-    AbstractOperationOnTwoClassClassificationPerformances,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     ConstraintLinearOnTwoClassClassificationPerformance,
+    TwoClassClassificationPerformance,
+)
+from sorbetto.performance_operation import (
+    AbstractOperationOnTwoClassClassificationPerformances,
     LinearOperationOnTwoClassClassificationPerformances,
     OperationClassPriorsShift,
     OperationFilter,
     OperationPredictionRatesShift,
-    TwoClassClassificationPerformance,
 )
 
 Constraint = Callable[[TwoClassClassificationPerformance], bool]

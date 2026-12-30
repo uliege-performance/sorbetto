@@ -7,15 +7,17 @@ import pytest
 from sorbetto.importance import Importance
 from sorbetto.performance import (
     FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+from sorbetto.performance_distribution import (
+    UniformDistributionOfTwoClassClassificationPerformances,
+)
+from sorbetto.performance_operation import (
     LinearOperationOnTwoClassClassificationPerformances,
     OperationClassesSwap,
     OperationGroundtruthAndPredictedClassesSwap,
     OperationGroundtruthClassChange,
     OperationPredictedClassChange,
-    TwoClassClassificationPerformance,
-)
-from sorbetto.performance_distribution import (
-    UniformDistributionOfTwoClassClassificationPerformances,
 )
 from sorbetto.ranking import RankingScore
 

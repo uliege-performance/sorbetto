@@ -16,7 +16,6 @@ from sorbetto.performance import (
     AbstractScore,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-    OperationNoSkillCohen,
     PerformanceOrderingInducedByOneScore,
     TwoClassClassificationPerformance,
 )
@@ -25,6 +24,7 @@ from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors,
     UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates,
 )
+from sorbetto.performance_operation import OperationNoSkillCohen
 from sorbetto.ranking import (
     PerformanceOrderingsInducedByRankingScores,
     RankingScore,

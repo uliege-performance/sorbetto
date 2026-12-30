@@ -5,15 +5,15 @@ import numpy as np
 import pytest
 
 from sorbetto.importance import Importance
-from sorbetto.performance import (
+from sorbetto.performance import TwoClassClassificationPerformance
+from sorbetto.performance_distribution import (
+    UniformDistributionOfTwoClassClassificationPerformances,
+)
+from sorbetto.performance_operation import (
     AbstractOperationOnTwoClassClassificationPerformances,
     OperationClassPriorsShift,
     OperationFilter,
     OperationPredictionRatesShift,
-    TwoClassClassificationPerformance,
-)
-from sorbetto.performance_distribution import (
-    UniformDistributionOfTwoClassClassificationPerformances,
 )
 
 

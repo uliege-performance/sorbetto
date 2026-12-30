@@ -1,14 +1,15 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from sorbetto.performance import (
+    FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+
 from ._abstract_operation_on_two_class_classification_performances import (
     AbstractOperationOnTwoClassClassificationPerformances,
     PerformanceOrFiniteSet,
 )
-from ._finite_set_of_two_class_classification_performances import (
-    FiniteSetOfTwoClassClassificationPerformances,
-)
-from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
 class OperationNoSkillScottFleiss(
@@ -42,7 +43,7 @@ class OperationNoSkillScottFleiss(
     .. math::
         \frac{ A - A \circ noskill }{ 1 - A \circ noskill }
 
-    **Difference with Cohen.** In :class:`sorbetto.performance.OperationNoSkillCohen`, the
+    **Difference with Cohen.** In :class:`sorbetto.performance_operation.OperationNoSkillCohen`, the
     class priors and the prediction rates are unchanged. The two operations give the same
     result if and only if the class priors of :math:`P` are equal to its prediction rates,
     that is if :math:`P(\{fp\})=P(\{fn\})`.

@@ -8,15 +8,12 @@ import pytest
 
 from sorbetto.importance import Importance
 from sorbetto.parameterization import ParameterizationDefault
-from sorbetto.performance import (
-    OperationClassPriorsShift,
-    OperationFilter,
-    TwoClassClassificationPerformance,
-)
+from sorbetto.performance import TwoClassClassificationPerformance
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
     UniformDistributionOfTwoClassClassificationPerformancesForFixedClassPriors,
 )
+from sorbetto.performance_operation import OperationClassPriorsShift, OperationFilter
 from sorbetto.ranking import RankingScore
 
 SRC, DST = 0.3, 0.8

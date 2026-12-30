@@ -22,7 +22,6 @@ from sorbetto.importance import Importance
 from sorbetto.importance._importance import _parse_importance
 from sorbetto.math import LinearFractionalTransformationTwoVariables
 from sorbetto.performance import (
-    AbstractOperationOnTwoClassClassificationPerformances,
     AbstractScore,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -33,6 +32,9 @@ from sorbetto.performance import (
 # FIXME private import
 from sorbetto.performance._finite_set_of_two_class_classification_performances import (
     _parse_performance,
+)
+from sorbetto.performance_operation import (
+    AbstractOperationOnTwoClassClassificationPerformances,
 )
 
 if TYPE_CHECKING:

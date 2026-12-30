@@ -22,8 +22,8 @@ class OperationClassesSwap(LinearOperationOnTwoClassClassificationPerformances):
 
     The two class priors are exchanged, and so are the two prediction rates. This operation
     is the composition, in any order, of
-    :class:`sorbetto.performance.OperationGroundtruthClassChange` and
-    :class:`sorbetto.performance.OperationPredictedClassChange`.
+    :class:`sorbetto.performance_operation.OperationGroundtruthClassChange` and
+    :class:`sorbetto.performance_operation.OperationPredictedClassChange`.
 
     **Link with the ranking scores.** For all importances :math:`I`,
     :math:`R_I \circ swap_{-\leftrightarrow+} = R_{I'}`, where

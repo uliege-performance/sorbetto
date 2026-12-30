@@ -3,14 +3,15 @@
 
 import numpy as np
 
+from sorbetto.performance import (
+    FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+
 from ._abstract_operation_on_two_class_classification_performances import (
     AbstractOperationOnTwoClassClassificationPerformances,
     PerformanceOrFiniteSet,
 )
-from ._finite_set_of_two_class_classification_performances import (
-    FiniteSetOfTwoClassClassificationPerformances,
-)
-from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
 class LinearOperationOnTwoClassClassificationPerformances(
@@ -54,7 +55,7 @@ class LinearOperationOnTwoClassClassificationPerformances(
         \end{pmatrix}
 
     **Difference with the filtering.** In a filtering
-    (:class:`sorbetto.performance.OperationFilter`), the outcomes are kept or discarded,
+    (:class:`sorbetto.performance_operation.OperationFilter`), the outcomes are kept or discarded,
     but never replaced by other ones. As the probabilities are then divided by their sum, a
     filtering is not a linear operation in general.
     """

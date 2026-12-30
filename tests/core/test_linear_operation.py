@@ -5,15 +5,17 @@ import numpy as np
 import pytest
 
 from sorbetto.performance import (
-    AbstractOperationOnTwoClassClassificationPerformances,
     FiniteSetOfTwoClassClassificationPerformances,
-    LinearOperationOnTwoClassClassificationPerformances,
-    OperationClassesSwap,
-    OperationPredictedClassChange,
     TwoClassClassificationPerformance,
 )
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
+)
+from sorbetto.performance_operation import (
+    AbstractOperationOnTwoClassClassificationPerformances,
+    LinearOperationOnTwoClassClassificationPerformances,
+    OperationClassesSwap,
+    OperationPredictedClassChange,
 )
 
 

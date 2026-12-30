@@ -6,13 +6,15 @@ import pytest
 from scipy.stats.contingency import expected_freq
 
 from sorbetto.performance import (
-    AbstractOperationOnTwoClassClassificationPerformances,
     FiniteSetOfTwoClassClassificationPerformances,
-    OperationNoSkillCohen,
     TwoClassClassificationPerformance,
 )
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
+)
+from sorbetto.performance_operation import (
+    AbstractOperationOnTwoClassClassificationPerformances,
+    OperationNoSkillCohen,
 )
 
 

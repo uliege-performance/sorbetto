@@ -5,11 +5,10 @@ from abc import ABC, abstractmethod
 from typing import TypeVar
 
 from sorbetto.core import Named
-
-from ._finite_set_of_two_class_classification_performances import (
+from sorbetto.performance import (
     FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
 )
-from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 # The result of an operation is of the same type as its argument.
 PerformanceOrFiniteSet = TypeVar(

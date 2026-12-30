@@ -1,14 +1,15 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from sorbetto.performance import (
+    FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+
 from ._abstract_operation_on_two_class_classification_performances import (
     AbstractOperationOnTwoClassClassificationPerformances,
     PerformanceOrFiniteSet,
 )
-from ._finite_set_of_two_class_classification_performances import (
-    FiniteSetOfTwoClassClassificationPerformances,
-)
-from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
 class OperationNoSkillCohen(AbstractOperationOnTwoClassClassificationPerformances):

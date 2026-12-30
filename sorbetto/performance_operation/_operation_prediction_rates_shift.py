@@ -1,15 +1,17 @@
 # Copyright (c) 2026-2026, Sebastien Pierard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from sorbetto.importance import Importance
+from sorbetto.performance import (
+    ConstraintFixedPredictionRates,
+    FiniteSetOfTwoClassClassificationPerformances,
+    TwoClassClassificationPerformance,
+)
+
 from ._abstract_operation_on_two_class_classification_performances import (
     PerformanceOrFiniteSet,
 )
-from ._constraint_fixed_prediction_rates import ConstraintFixedPredictionRates
-from ._finite_set_of_two_class_classification_performances import (
-    FiniteSetOfTwoClassClassificationPerformances,
-)
 from ._operation_filter import OperationFilter
-from ._two_class_classification_performance import TwoClassClassificationPerformance
 
 
 class OperationPredictionRatesShift(OperationFilter):
@@ -17,7 +19,7 @@ class OperationPredictionRatesShift(OperationFilter):
     The *prediction rates shift* operation, :math:`shift_{\tau\rightarrow\tau'}`, transforms
     a performance :math:`P` with the prediction rates :math:`(\tau_-,\tau_+)` into another
     performance :math:`P'` with the prediction rates :math:`(\tau_-',\tau_+')`. It is the
-    counterpart of :class:`sorbetto.performance.OperationClassPriorsShift`, with the
+    counterpart of :class:`sorbetto.performance_operation.OperationClassPriorsShift`, with the
     predicted class instead of the ground-truth class.
 
     The probability of each element of the sample space is multiplied by the ratio
@@ -37,7 +39,7 @@ class OperationPredictionRatesShift(OperationFilter):
     would then remain the same.
 
     **This is a filtering.** This operation is the particular case of
-    :class:`sorbetto.performance.OperationFilter` in which the importance depends only
+    :class:`sorbetto.performance_operation.OperationFilter` in which the importance depends only
     on the predicted class:
 
     * :math:`I(tn) = I(fn) = \frac{ \tau_-' }{ \tau_- }`
@@ -121,9 +123,6 @@ class OperationPredictionRatesShift(OperationFilter):
         self._dst_rate_pos = dst_rate_pos
         self._strict = strict
         self._constraint = ConstraintFixedPredictionRates(src_rate_pos)
-
-        # Imported here to avoid a cycle, as in `OperationFilter`.
-        from sorbetto.importance import Importance
 
         ratio_neg = (1.0 - dst_rate_pos) / (1.0 - src_rate_pos)
         ratio_pos = dst_rate_pos / src_rate_pos

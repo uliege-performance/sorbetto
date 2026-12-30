@@ -7,15 +7,15 @@ import numpy as np
 import pytest
 
 from sorbetto.importance import Importance
-from sorbetto.performance import (
-    OperationClassPriorsShift,
-    OperationFilter,
-    OperationPredictionRatesShift,
-    TwoClassClassificationPerformance,
-)
+from sorbetto.performance import TwoClassClassificationPerformance
 from sorbetto.performance_distribution import (
     UniformDistributionOfTwoClassClassificationPerformances,
     UniformDistributionOfTwoClassClassificationPerformancesForFixedPredictionRates,
+)
+from sorbetto.performance_operation import (
+    OperationClassPriorsShift,
+    OperationFilter,
+    OperationPredictionRatesShift,
 )
 from sorbetto.ranking import RankingScore
 

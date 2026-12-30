@@ -11,11 +11,13 @@ from sorbetto.math import (
     LinearTransformation,
 )
 from sorbetto.performance import (
-    AbstractOperationOnTwoClassClassificationPerformances,
     AbstractScore,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
     TwoClassClassificationPerformance,
+)
+from sorbetto.performance_operation import (
+    AbstractOperationOnTwoClassClassificationPerformances,
 )
 
 from ._composition_with_operation import (
@@ -1255,7 +1257,7 @@ class TransformedRankingScore(AbstractScore):
             X = \frac{ R_I - R_I \circ noskill }{ 1 - R_I \circ noskill }
 
         where :math:`noskill` is the operation
-        :class:`sorbetto.performance.OperationNoSkillCohen`.
+        :class:`sorbetto.performance_operation.OperationNoSkillCohen`.
 
         **When the ranking score is canonical.**
 

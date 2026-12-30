@@ -130,7 +130,7 @@ Definition and properties (Sections 3.1 and 3.2)
        :math:`I(fp)+I(fn)\ne0`.
    * - Property 1: composition with a target/prior shift
      - :meth:`RankingScore.composeWithOperation <sorbetto.ranking.RankingScore.composeWithOperation>`,
-       :class:`~sorbetto.performance.OperationClassPriorsShift`
+       :class:`~sorbetto.performance_operation.OperationClassPriorsShift`
      - The first gives the ranking score :math:`R_{I'}`, the second applies the shift to a
        performance.
    * - Property 2: insensitivity of the ordering to some scalings of the importance
@@ -208,23 +208,23 @@ Canonical ranking scores on the Tile (Sections 4.1 and A.2)
      - :meth:`~sorbetto.parameterization.AbstractParameterization.locateRelativeImportanceSatisfying`
      - With the arguments ``0.5, 0.5``.
    * - Changing the predicted class (Lemma 1)
-     - :class:`~sorbetto.performance.OperationPredictedClassChange`,
+     - :class:`~sorbetto.performance_operation.OperationPredictedClassChange`,
        :meth:`~sorbetto.parameterization.AbstractParameterization.locateOrderingsInvertedWithOpChangePredictedClass`
      - The first is the operation, the second gives the axis of the flip, that is the
        rising diagonal.
    * - Changing the ground-truth class (Lemma 2)
-     - :class:`~sorbetto.performance.OperationGroundtruthClassChange`,
+     - :class:`~sorbetto.performance_operation.OperationGroundtruthClassChange`,
        :meth:`~sorbetto.parameterization.AbstractParameterization.locateOrderingsInvertedWithOpChangeGroundtruthClass`
      - The first is the operation, the second gives the axis of the flip, that is the
        falling diagonal.
    * - Swapping the predicted and ground-truth classes (Lemma 3)
-     - :class:`~sorbetto.performance.OperationGroundtruthAndPredictedClassesSwap`
+     - :class:`~sorbetto.performance_operation.OperationGroundtruthAndPredictedClassesSwap`
      -
    * - Swapping the negative and positive classes (Lemma 4)
-     - :class:`~sorbetto.performance.OperationClassesSwap`
+     - :class:`~sorbetto.performance_operation.OperationClassesSwap`
      -
    * - Target/prior shift (Lemma 5), shown as a grid (Section A.2.2)
-     - :class:`~sorbetto.performance.OperationClassPriorsShift`,
+     - :class:`~sorbetto.performance_operation.OperationClassPriorsShift`,
        :class:`~sorbetto.annotation.AnnotationGridShiftClassPriors`
      - The first applies the shift to a performance, the second draws the grid. For the
        grid of the paper, the old prior is ``0.5``.
@@ -435,10 +435,10 @@ No-skill performances (Sections 4.4 and A.5)
        values, for fixed class priors or prediction rates. The ranking score must be
        canonical, as in the paper, or put all no-skill performances on an equal footing.
    * - No-skill operation, in the definition of Cohen's :math:`\kappa`
-     - :class:`~sorbetto.performance.OperationNoSkillCohen`
+     - :class:`~sorbetto.performance_operation.OperationNoSkillCohen`
      -
    * - Counterpart of Scott and Fleiss for the no-skill operation
-     - :class:`~sorbetto.performance.OperationNoSkillScottFleiss`
+     - :class:`~sorbetto.performance_operation.OperationNoSkillScottFleiss`
      -
    * - Scott's :math:`\pi` and Fleiss's :math:`\kappa`
      - Not implemented
@@ -496,6 +496,6 @@ Differences between the paper and the library
   Sorbetto also does it for fixed prediction rates, for example with
   :meth:`~sorbetto.ranking.PerformanceOrderingsInducedByRankingScores.getMarkedness`.
   Likewise, the counterpart of the target/prior shift is
-  :class:`~sorbetto.performance.OperationPredictionRatesShift`.
+  :class:`~sorbetto.performance_operation.OperationPredictionRatesShift`.
 * **Likelihood ratios.** The orderings induced by NLR and PLR are correct only when the
   class priors are fixed, but Sorbetto does not check it when they are used.
