@@ -14,7 +14,7 @@ from scipy import stats
 from tqdm import tqdm
 
 from sorbetto.importance import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    ConstraintLinearHomogeneousOnImportance,
     Importance,
 )
 from sorbetto.performance import (
@@ -168,20 +168,18 @@ class CorrelationFlavor(AbstractNumericFlavor):
         return 1.0
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         There are no known compatibility issues.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True
         """
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         return True
 
     def isCompatibleWithConstraintOnClassPriors(

@@ -14,7 +14,7 @@ from matplotlib.figure import Figure
 from sorbetto.annotation import AbstractAnnotation, AnnotationText
 from sorbetto.core import Extent, Named
 from sorbetto.flavor import AbstractFlavor
-from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
+from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
 from sorbetto.parameterization import (
     AbstractParameterization,
 )
@@ -420,7 +420,7 @@ class Tile(Named):
 
     def getGlobalConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None:
+    ) -> ConstraintLinearHomogeneousOnImportance | None:
         """Returns the global constraint on the importance values, or None if
         there is no such constraint. The global constraint includes the base
         constraint related to the flavor and how it is used, as well as all
@@ -471,11 +471,9 @@ class Tile(Named):
         return global_constraint
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         if self.flavor is not None:
             if not self.flavor.isCompatibleWithConstraintOnImportances(constraint):
                 return False

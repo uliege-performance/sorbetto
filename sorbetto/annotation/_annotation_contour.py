@@ -7,7 +7,7 @@ import numpy as np
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
+from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -66,7 +66,7 @@ class AnnotationContour(AbstractAnnotation):
             ax.plot(xs, ys, **self._plt_kwargs)
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         return self._src_tile.isCompatibleWithConstraintOnImportances(constraint)
 
@@ -82,7 +82,7 @@ class AnnotationContour(AbstractAnnotation):
 
     def getConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None:
+    ) -> ConstraintLinearHomogeneousOnImportance | None:
         return None
         # return self._src_tile.getConstraintOnImportances()
 

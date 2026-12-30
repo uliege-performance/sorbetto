@@ -12,6 +12,7 @@ from sorbetto.core.matplotlib_utils import (
 )
 from sorbetto.geometry import Point
 from sorbetto.importance import (
+    ConstraintLinearHomogeneousOnImportance,
     ConstraintRelativeImportanceSatisfyingUnsatisfying,
     Importance,
 )
@@ -209,7 +210,7 @@ class AnnotationText(AbstractAnnotation):
         )
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         Checks if this Annotation is compatible with the given constraint on importances. There
@@ -220,14 +221,12 @@ class AnnotationText(AbstractAnnotation):
         a TransformedRankingScore object, as only its ordering determines the location.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True if this Annotation is compatible with the given constraint, False otherwise.
         """
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         location = self._location
         if isinstance(location, Importance):
             importance = location
@@ -294,7 +293,7 @@ class AnnotationText(AbstractAnnotation):
 
     def getConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None:
+    ) -> ConstraintLinearHomogeneousOnImportance | None:
         if isinstance(self._location, RankingScore):
             rankingScore = self._location
             importance = rankingScore.importance
@@ -309,9 +308,7 @@ class AnnotationText(AbstractAnnotation):
             point = self._location
             constraint = None
             for assumption in point.assumptions:
-                if isinstance(
-                    assumption, ConstraintRelativeImportanceSatisfyingUnsatisfying
-                ):
+                if isinstance(assumption, ConstraintLinearHomogeneousOnImportance):
                     constraint = self._unionOfConstraints(constraint, assumption)
             return constraint
         else:

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
+from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -40,13 +40,13 @@ class AbstractAnnotation(ABC, Named):
 
     @abstractmethod
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         Checks if this Annotation is compatible with the given constraint on importances.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True if this Annotation is compatible with the given constraint, False otherwise.
@@ -86,7 +86,7 @@ class AbstractAnnotation(ABC, Named):
     @abstractmethod
     def getConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None: ...
+    ) -> ConstraintLinearHomogeneousOnImportance | None: ...
 
     @abstractmethod
     def getConstraintOnClassPriors(self) -> ConstraintFixedClassPriors | None: ...

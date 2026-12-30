@@ -16,7 +16,7 @@ from sorbetto.flavor._ranking_flavor import RankingFlavor
 from sorbetto.flavor._value_flavor import ValueFlavor
 from sorbetto.flavor._worst_value_flavor import WorstValueFlavor
 from sorbetto.importance._constraint_relative_importance_satisfying_unsatisfying import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    ConstraintLinearHomogeneousOnImportance,
 )
 from sorbetto.parameterization._parameterization_default import ParameterizationDefault
 from sorbetto.performance import (
@@ -487,20 +487,18 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
             raise NotImplementedError()
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         There are no known compatibility issues.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True
         """
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         return True
 
     def isCompatibleWithConstraintOnClassPriors(
@@ -535,7 +533,7 @@ class AnnotationNegativeSkillZonesFixedClassPriors(AbstractAnnotation):
 
     def getConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None:
+    ) -> ConstraintLinearHomogeneousOnImportance | None:
         return None
 
     def getConstraintOnClassPriors(self) -> ConstraintFixedClassPriors | None:

@@ -10,7 +10,7 @@ from scipy.ndimage import generate_binary_structure, label
 
 from sorbetto.core import Named
 from sorbetto.core.matplotlib_utils import filter_properties_for_text
-from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
+from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
@@ -111,20 +111,18 @@ class AnnotationSymbols(AbstractAnnotation):
                     ax.text(x, y, text, **options_for_text_bis)
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         There are no known compatibility issues.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True
         """
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         return True
 
     def isCompatibleWithConstraintOnClassPriors(
@@ -159,7 +157,7 @@ class AnnotationSymbols(AbstractAnnotation):
 
     def getConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None:
+    ) -> ConstraintLinearHomogeneousOnImportance | None:
         return None
 
     def getConstraintOnClassPriors(self) -> ConstraintFixedClassPriors | None:

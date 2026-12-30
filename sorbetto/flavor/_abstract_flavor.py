@@ -8,7 +8,7 @@ import numpy as np
 
 from sorbetto.core import Named
 from sorbetto.importance import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    ConstraintLinearHomogeneousOnImportance,
     Importance,
 )
 from sorbetto.performance import (
@@ -64,7 +64,7 @@ class AbstractFlavor(ABC, Named):
 
     @abstractmethod
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool: ...
 
     @abstractmethod

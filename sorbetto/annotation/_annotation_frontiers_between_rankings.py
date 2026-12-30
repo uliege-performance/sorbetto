@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
-from sorbetto.importance import ConstraintRelativeImportanceSatisfyingUnsatisfying
+from sorbetto.importance import ConstraintLinearHomogeneousOnImportance
 from sorbetto.parameterization import ParameterizationDefault
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
@@ -61,20 +61,18 @@ class AnnotationFrontiersBetweenRankings(AbstractAnnotation):
             logging.warning(message)
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         There are no known compatibility issues.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True
         """
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         return True
 
     def isCompatibleWithConstraintOnClassPriors(
@@ -131,7 +129,7 @@ class AnnotationFrontiersBetweenRankings(AbstractAnnotation):
 
     def getConstraintOnImportances(
         self,
-    ) -> ConstraintRelativeImportanceSatisfyingUnsatisfying | None:
+    ) -> ConstraintLinearHomogeneousOnImportance | None:
         return None
 
     def getConstraintOnClassPriors(self) -> ConstraintFixedClassPriors | None:

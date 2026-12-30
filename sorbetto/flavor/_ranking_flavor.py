@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from sorbetto.importance import (
-    ConstraintRelativeImportanceSatisfyingUnsatisfying,
+    ConstraintLinearHomogeneousOnImportance,
     Importance,
 )
 from sorbetto.performance import (
@@ -100,20 +100,18 @@ class RankingFlavor(AbstractNumericFlavor):
         return float(self._nb_entities)
 
     def isCompatibleWithConstraintOnImportances(
-        self, constraint: ConstraintRelativeImportanceSatisfyingUnsatisfying
+        self, constraint: ConstraintLinearHomogeneousOnImportance
     ) -> bool:
         """
         There are no known compatibility issues.
 
         Args:
-            constraint (ConstraintRelativeImportanceSatisfyingUnsatisfying): a constraint on importances.
+            constraint (ConstraintLinearHomogeneousOnImportance): a constraint on importances.
 
         Returns:
             bool: True
         """
-        assert isinstance(
-            constraint, ConstraintRelativeImportanceSatisfyingUnsatisfying
-        )
+        assert isinstance(constraint, ConstraintLinearHomogeneousOnImportance)
         return True
 
     def isCompatibleWithConstraintOnClassPriors(
