@@ -257,6 +257,8 @@ shows at each point. A flavor is either numeric or symbolic.
   set of performances?
 - :class:`~sorbetto.flavor.RankingFlavor`: what is the rank of a given entity?
 - :class:`~sorbetto.flavor.EntityFlavor`: which entity has a given rank? (symbolic)
+- :class:`~sorbetto.flavor.SkillFlavor`: how much better is a given performance than what is
+  trivially achievable?
 - :class:`~sorbetto.flavor.CorrelationFlavor`: how much are the ranking score and another
   score correlated?
 
@@ -303,7 +305,8 @@ tile: everything together
 :mod:`sorbetto.tile` is the top of the pile. A :class:`~sorbetto.tile.Tile` combines a
 parameterization (the axes), a flavor (the colors), and annotations (drawn in the order in
 which they were added). There is one class per type of flavor, for example
-:class:`~sorbetto.tile.ValueTile`, :class:`~sorbetto.tile.RankingTile`,
+:class:`~sorbetto.tile.ValueTile`, :class:`~sorbetto.tile.SkillTile`,
+:class:`~sorbetto.tile.RankingTile`,
 :class:`~sorbetto.tile.EntityTile`, and :class:`~sorbetto.tile.CorrelationTile`. Some of
 them have additional methods, such as
 :meth:`ValueTile.getVUT <sorbetto.tile.ValueTile.getVUT>`, the average value over the Tile.

@@ -126,6 +126,47 @@ class SkillScore(TransformedRankingScore):
         )
 
     @staticmethod
+    def _getReferencePerformances(
+        reference: FiniteSetOfTwoClassClassificationPerformances
+        | ConstraintFixedClassPriors
+        | ConstraintFixedPredictionRates,
+    ) -> list[TwoClassClassificationPerformance]:
+        """
+        Gives trivially achievable performances that are sufficient to compute the reference
+        value, for all importances: it is the maximum of the ranking score on them, ignoring
+        those for which it is undefined.
+        """
+        # For fixed class priors, the non-informative performances are on a line segment in the
+        # space of performances, whose endpoints are the performances of the classifiers always
+        # predicting the same class. On it, the numerator and the denominator of R_I are affine
+        # functions of ratePos. So, R_I is monotonic, and its maximum is at an endpoint. If R_I
+        # is undefined at one endpoint, its numerator and denominator are both zero there, and
+        # proportional elsewhere on the segment: R_I is constant, and we can ignore this
+        # endpoint. For fixed prediction rates, the same holds with priorPos instead of ratePos.
+        if isinstance(reference, ConstraintFixedClassPriors):
+            return [
+                TwoClassClassificationPerformance.getNonInformative(
+                    priorPos=reference.getPriorPos(), ratePos=ratePos
+                )
+                for ratePos in (0.0, 1.0)
+            ]
+        elif isinstance(reference, ConstraintFixedPredictionRates):
+            return [
+                TwoClassClassificationPerformance.getNonInformative(
+                    priorPos=priorPos, ratePos=reference.getRatePos()
+                )
+                for priorPos in (0.0, 1.0)
+            ]
+        elif isinstance(reference, FiniteSetOfTwoClassClassificationPerformances):
+            return list(reference)
+        else:
+            raise TypeError(
+                "reference must be a float, or an instance of either "
+                "FiniteSetOfTwoClassClassificationPerformances, ConstraintFixedClassPriors, "
+                f"or ConstraintFixedPredictionRates, got {type(reference)}"
+            )
+
+    @staticmethod
     def _computeReferenceValue(
         rankingScore: RankingScore,
         reference: float
@@ -145,36 +186,7 @@ class SkillScore(TransformedRankingScore):
                 )
             return float(reference)
 
-        # For fixed class priors, the non-informative performances are on a line segment in the
-        # space of performances, whose endpoints are the performances of the classifiers always
-        # predicting the same class. On it, the numerator and the denominator of R_I are affine
-        # functions of ratePos. So, R_I is monotonic, and its maximum is at an endpoint. If R_I
-        # is undefined at one endpoint, its numerator and denominator are both zero there, and
-        # proportional elsewhere on the segment: R_I is constant, and we can ignore this
-        # endpoint. For fixed prediction rates, the same holds with priorPos instead of ratePos.
-        if isinstance(reference, ConstraintFixedClassPriors):
-            performances = [
-                TwoClassClassificationPerformance.getNonInformative(
-                    priorPos=reference.getPriorPos(), ratePos=ratePos
-                )
-                for ratePos in (0.0, 1.0)
-            ]
-        elif isinstance(reference, ConstraintFixedPredictionRates):
-            performances = [
-                TwoClassClassificationPerformance.getNonInformative(
-                    priorPos=priorPos, ratePos=reference.getRatePos()
-                )
-                for priorPos in (0.0, 1.0)
-            ]
-        elif isinstance(reference, FiniteSetOfTwoClassClassificationPerformances):
-            performances = reference
-        else:
-            raise TypeError(
-                "reference must be a float, or an instance of either "
-                "FiniteSetOfTwoClassClassificationPerformances, ConstraintFixedClassPriors, "
-                f"or ConstraintFixedPredictionRates, got {type(reference)}"
-            )
-
+        performances = SkillScore._getReferencePerformances(reference)
         values = [float(rankingScore(performance)) for performance in performances]
         values = [value for value in values if not math.isnan(value)]
         if not values:
