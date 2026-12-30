@@ -23,10 +23,22 @@ from ._abstract_numeric_flavor import AbstractNumericFlavor
 # TODO: This seems to be a very particular case of a "MinimumFlavor" that
 # could be implemented in such a way to operate on a list of AbstractNumericFlavor.
 class WorstValueFlavor(AbstractNumericFlavor):
-    """
-    TODO actual description
+    r"""
+    For a given finite set of performances :math:`\mathbb{P}`, the *Worst Value Flavor* is
+    the mathematical function that gives, to any importance :math:`I` (that is, some
+    application-specific preferences), the lowest value taken by the Ranking Score
+    :math:`R_I` corresponding to this importance:
 
-    Example of Worst Value Flavor: the Baseline Flavor.
+    .. math::
+
+        I \mapsto \min_{P \in \mathbb{P}} R_I(P)
+
+    The worst performance is thus not necessarily the same for all importances. To know
+    which one it is, see :class:`EntityFlavor`.
+
+    Example of Worst Value Flavor: the Baseline Flavor, when the performances are those of
+    the methods to compare with. It is the flavor of the *Baseline Value Tile* of
+    :cite:t:`Halin2024AHitchhikers-arxiv`, Definition 4.
     """
 
     def __init__(

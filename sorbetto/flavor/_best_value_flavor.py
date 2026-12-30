@@ -23,10 +23,22 @@ from ._abstract_numeric_flavor import AbstractNumericFlavor
 # TODO: This seems to be a very particular case of a "MaximumFlavor" that
 # could be implemented in such a way to operate on a list of AbstractNumericFlavor.
 class BestValueFlavor(AbstractNumericFlavor):
-    """
-    TODO actual description
+    r"""
+    For a given finite set of performances :math:`\mathbb{P}`, the *Best Value Flavor* is
+    the mathematical function that gives, to any importance :math:`I` (that is, some
+    application-specific preferences), the highest value taken by the Ranking Score
+    :math:`R_I` corresponding to this importance:
 
-    Example of Best Value Flavor: the SOTA Flavor.
+    .. math::
+
+        I \mapsto \max_{P \in \mathbb{P}} R_I(P)
+
+    The best performance is thus not necessarily the same for all importances. To know
+    which one it is, see :class:`EntityFlavor`.
+
+    Example of Best Value Flavor: the SOTA Flavor, when the performances are those of
+    the state-of-the-art methods. It is the flavor of the *State-of-the-Art Value Tile* of
+    :cite:t:`Halin2024AHitchhikers-arxiv`, Definition 5.
     """
 
     def __init__(
