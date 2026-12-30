@@ -18,9 +18,6 @@ from ._probability_below_hyperplane import (
     checkCoefficients,
     getProbabilityForDirichletDistribution,
 )
-from ._uniform_distribution_of_two_class_classification_performances import (
-    UniformDistributionOfTwoClassClassificationPerformances,
-)
 
 
 class DirichletDistributionOfTwoClassClassificationPerformances(
@@ -35,7 +32,7 @@ class DirichletDistributionOfTwoClassClassificationPerformances(
 
     where :math:`\alpha_{tn}`, :math:`\alpha_{fp}`, :math:`\alpha_{fn}`, and
     :math:`\alpha_{tp}` are the concentration parameters, all strictly positive. When they are
-    all equal to one, this is the uniform distribution, see
+    all equal to one, this is the uniform distribution, for which there is a child class,
     :class:`sorbetto.performance_distribution.UniformDistributionOfTwoClassClassificationPerformances`.
     The larger their sum, the more the distribution is concentrated around its mean.
 
@@ -110,6 +107,19 @@ class DirichletDistributionOfTwoClassClassificationPerformances(
 
     def _getConcentrationParameters(self) -> list[float]:
         return [self._alpha_tn, self._alpha_fp, self._alpha_fn, self._alpha_tp]
+
+    def isUniform(self) -> bool:
+        """
+        Tests if this is the uniform distribution over the whole performance space, that is if
+        the four concentration parameters are equal to 1.
+
+        Returns:
+            bool: True if this distribution is uniform, up to a small tolerance.
+        """
+        # The tolerance is only there for the rounding errors.
+        return all(
+            math.isclose(alpha, 1.0) for alpha in self._getConcentrationParameters()
+        )
 
     def _drawArrayAtRandom(self, numPerformances: int) -> np.ndarray:
         """
@@ -288,9 +298,11 @@ class DirichletDistributionOfTwoClassClassificationPerformances(
         permuting the concentration parameters amounts to permuting the probabilities of the
         outcomes in the result.
 
-        Some performances occur several times. This is the case of the vertices of the performance
-        space, and even of all performances when the concentration parameters are all equal to 1.
-        They are kept, so that the three samplings have the same weight.
+        When this distribution is uniform (see :meth:`isUniform`), the three samplings are the
+        same, and equal to the regular grid. The result is then this grid, without repetition.
+
+        Otherwise, some performances occur several times. This is the case of the vertices of the
+        performance space. They are kept, so that the three samplings have the same weight.
 
         The performances of the regular grid that are on the boundary of the performance space
         stay on it.
@@ -301,10 +313,19 @@ class DirichletDistributionOfTwoClassClassificationPerformances(
 
         Returns:
             FiniteSetOfTwoClassClassificationPerformances: The (multi)set of the performances. It
-                is three times as large as the regular grid.
+                is three times as large as the regular grid, except when this distribution is
+                uniform, in which case it has the same size.
         """
+        # Imported here to avoid a cycle, because the uniform distribution is a child class.
+        from ._uniform_distribution_of_two_class_classification_performances import (
+            UniformDistributionOfTwoClassClassificationPerformances,
+        )
+
         uniform = UniformDistributionOfTwoClassClassificationPerformances()
         grid = uniform.sampleOnRegularGrid(grid_size)
+        if self.isUniform():
+            return grid
+
         mat = np.stack([grid.ptn, grid.pfp, grid.pfn, grid.ptp], axis=-1)
         samplings = [
             self._transform(

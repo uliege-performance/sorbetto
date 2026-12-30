@@ -226,10 +226,18 @@ def test_finite_set(variant):
     assert [p.name for p in performances] == ["A", "B", "A"]
 
 
+def test_uniform_distribution():
+    uniform = UniformDistributionOfTwoClassClassificationPerformances()
+    p = TwoClassClassificationPerformance(0.5, 0.2, 0.1, 0.2)
+    for variant in VARIANTS:
+        result = Operation(uniform, Dirichlet(*A), variant)(p)
+        assert result.isClose(Operation(Dirichlet(*UNIFORM), Dirichlet(*A), variant)(p))
+        assert Operation(Dirichlet(*A), uniform, variant)(result).isClose(p, 1e-9)
+
+
 def test_invalid_arguments():
     dirichlet = Dirichlet(*A)
-    uniform = UniformDistributionOfTwoClassClassificationPerformances()
-    for other in None, A, uniform:
+    for other in None, A, "uniform":
         with pytest.raises(TypeError, match="target"):
             Operation(dirichlet, other)
         with pytest.raises(TypeError, match="source"):

@@ -11,8 +11,8 @@ from sorbetto.performance import (
     TwoClassClassificationPerformance,
 )
 
-from ._abstract_distribution_of_two_class_classification_performances import (
-    AbstractDistributionOfTwoClassClassificationPerformances,
+from ._dirichlet_distribution_of_two_class_classification_performances import (
+    DirichletDistributionOfTwoClassClassificationPerformances,
 )
 from ._probability_below_hyperplane import (
     checkCoefficients,
@@ -21,24 +21,36 @@ from ._probability_below_hyperplane import (
 
 
 class UniformDistributionOfTwoClassClassificationPerformances(
-    AbstractDistributionOfTwoClassClassificationPerformances
+    DirichletDistributionOfTwoClassClassificationPerformances
 ):
     """
     All instances of this class represent the uniform distribution of two-class classification performances,
-    over the whole performance space. This is equivalent to a Dirichlet distribution with all concentration
+    over the whole performance space. This is the Dirichlet distribution with all concentration
     parameters set to one.
+
+    Compared to the parent class, the methods are overridden for efficiency only, except
+    :meth:`sampleOnRegularGrid`, on which the implementation of the parent class relies.
 
     See https://en.wikipedia.org/wiki/Continuous_uniform_distribution
     See https://en.wikipedia.org/wiki/Dirichlet_distribution
     """
 
     def __init__(self, name: str | None = None):
-        super().__init__(name)
+        """
+        Args:
+            name (str | None, optional): The name of this distribution. Defaults to None, in
+                which case a default name is used.
+        """
+        super().__init__(1.0, 1.0, 1.0, 1.0, name)
 
     def drawOneAtRandom(self) -> TwoClassClassificationPerformance:
         """
         Draw a two-class classification performance at random,
         uniformly, in the set of all performances.
+
+        This method is overridden for efficiency only: the performance follows the same
+        distribution as with the implementation of the parent class. However, for a given state
+        of the random number generator, the performance that is drawn is different.
 
         Returns:
             TwoClassClassificationPerformance: the performance.
@@ -60,6 +72,20 @@ class UniformDistributionOfTwoClassClassificationPerformances(
     def drawAtRandom(
         self, numPerformances: int
     ) -> FiniteSetOfTwoClassClassificationPerformances:
+        """
+        Draws several two-class classification performances at random, independently and
+        uniformly, in the set of all performances.
+
+        This method is overridden for efficiency only: the performances follow the same
+        distribution as with the implementation of the parent class. However, for a given state
+        of the random number generator, the performances that are drawn are different.
+
+        Args:
+            numPerformances (int): The number of performances to draw. It must be positive.
+
+        Returns:
+            FiniteSetOfTwoClassClassificationPerformances: The (multi)set of the performances.
+        """
         concentration_parameters = [1, 1, 1, 1]  # for uniform
         mat = np.random.dirichlet(concentration_parameters, size=numPerformances)
         # ptn = mat [ :, 0 ]
@@ -72,7 +98,14 @@ class UniformDistributionOfTwoClassClassificationPerformances(
 
     def getMean(self) -> TwoClassClassificationPerformance:
         """
-        Computes the mean of the distribution.
+        Computes the mean of the distribution. It gives the same probability to the true
+        negatives, false positives, false negatives, and true positives.
+
+        This method is overridden for efficiency only: the result is the same as with the
+        implementation of the parent class.
+
+        Returns:
+            TwoClassClassificationPerformance: The mean performance.
         """
         ptn = 0.25
         pfp = 0.25
@@ -90,6 +123,10 @@ class UniformDistributionOfTwoClassClassificationPerformances(
         The result is exact: it is the fraction of the volume of the tetrahedron of all
         performances for which the inequality is satisfied.
 
+        This method is overridden for efficiency only: the result is the same as with the
+        implementation of the parent class, up to the numerical errors. An exact formula is used
+        here, instead of a numerical integration.
+
         See
         :meth:`sorbetto.performance_distribution.AbstractDistributionOfTwoClassClassificationPerformances.getProbabilityBelowHyperplane`
         for the meaning of the arguments.
@@ -101,13 +138,27 @@ class UniformDistributionOfTwoClassClassificationPerformances(
     def sampleOnRegularGrid(
         self, grid_size: int
     ) -> FiniteSetOfTwoClassClassificationPerformances:
-        """_summary_
+        r"""
+        Samples the set of all performances on a regular grid. The result contains all the
+        performances for which the probabilities of :math:`\{tn\}`, :math:`\{fp\}`,
+        :math:`\{fn\}`, and :math:`\{tp\}` are multiples of :math:`\frac{1}{n}`, where :math:`n`
+        is the size of the grid. This includes performances on the boundary of the performance
+        space, such as its vertices.
+
+        The result is the same as with the implementation of the parent class. This method is not
+        overridden for efficiency, but because the implementation of the parent class calls it: it
+        transforms this grid for the distributions that are not uniform.
 
         Args:
-            grid_size (int): _description_
+            grid_size (int): The size of the grid, :math:`n`. It must be positive, and lower than
+                300.
+
+        Raises:
+            RuntimeError: if the size of the grid is too large.
 
         Returns:
-            FiniteSetOfTwoClassClassificationPerformances: _description_
+            FiniteSetOfTwoClassClassificationPerformances: The
+                :math:`\frac{(n+1)(n+2)(n+3)}{6}` performances.
         """
 
         assert isinstance(grid_size, int)

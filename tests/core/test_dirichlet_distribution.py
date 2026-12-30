@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from scipy.optimize import linear_sum_assignment
 from scipy.spatial.distance import cdist
-from scipy.stats import beta, dirichlet, kstest
+from scipy.stats import beta, dirichlet, ks_2samp, kstest
 
 from sorbetto.performance_distribution import (
     AbstractDistributionOfTwoClassClassificationPerformances,
@@ -127,7 +127,7 @@ def test_invalid_arguments():
             distribution.getProbabilityBelowHyperplane(1.0, 1.0, 1.0, 1.0, value)
 
 
-@pytest.mark.parametrize("alphas", ALPHAS)
+@pytest.mark.parametrize("alphas", ALPHAS[1:])
 def test_grid(alphas):
     n = 12
     uniform = UniformDistributionOfTwoClassClassificationPerformances()
@@ -149,11 +149,53 @@ def test_grid(alphas):
 
 
 def test_grid_for_uniform_distribution():
+    # There is no repetition.
     uniform = UniformDistributionOfTwoClassClassificationPerformances()
     expected = _toArray(uniform.sampleOnRegularGrid(12))
-    actual = _toArray(Dirichlet(1.0, 1.0, 1.0, 1.0).sampleOnRegularGrid(12))
-    for sampling in np.split(actual, 3):
-        assert np.allclose(sampling, expected, rtol=0.0, atol=1e-10)
+    for alpha in 1.0, sum([0.1] * 10):
+        actual = Dirichlet(alpha, 1.0, 1.0, 1.0).sampleOnRegularGrid(12)
+        assert np.array_equal(_toArray(actual), expected)
+    assert len(np.unique(expected, axis=0)) == len(expected)
+
+
+def test_is_uniform():
+    assert UniformDistributionOfTwoClassClassificationPerformances().isUniform()
+    assert Dirichlet(1.0, 1.0, 1.0, 1.0).isUniform()
+    # With rounding errors.
+    assert Dirichlet(sum([0.1] * 10), 1.0, 1.0, 1.0).isUniform()
+    # Symmetric, but not uniform.
+    assert not Dirichlet(2.0, 2.0, 2.0, 2.0).isUniform()
+    for i in range(4):
+        for alpha in 0.5, 0.999, 1.001, 3.0:
+            alphas = [1.0] * 4
+            alphas[i] = alpha
+            assert not Dirichlet(*alphas).isUniform()
+
+
+def test_uniform_distribution_is_a_dirichlet_distribution():
+    uniform = UniformDistributionOfTwoClassClassificationPerformances(name="U")
+    assert isinstance(uniform, Dirichlet)
+    assert uniform.name == "U"
+    assert UniformDistributionOfTwoClassClassificationPerformances().name
+    for alpha in uniform.alpha_tn, uniform.alpha_fp, uniform.alpha_fn, uniform.alpha_tp:
+        assert alpha == 1.0
+    # The methods that are overridden for efficiency only.
+    assert uniform.getMean() == Dirichlet.getMean(uniform)
+    k = (0.3, -0.7, 0.2, 0.9, -0.1)
+    assert np.isclose(
+        uniform.getProbabilityBelowHyperplane(*k),
+        Dirichlet.getProbabilityBelowHyperplane(uniform, *k),
+    )
+    np.random.seed(0)
+    a = _toArray(uniform.drawAtRandom(5000))
+    b = _toArray(Dirichlet.drawAtRandom(uniform, 5000))
+    for i in range(4):
+        assert ks_2samp(a[:, i], b[:, i]).pvalue > 1e-3
+    # The one on which the parent class relies.
+    n = 6
+    size = (n + 1) * (n + 2) * (n + 3) // 6
+    assert len(uniform.sampleOnRegularGrid(n)) == size
+    assert len(Dirichlet.sampleOnRegularGrid(uniform, n)) == size
 
 
 @pytest.mark.parametrize("permutation", itertools.permutations(range(4)))

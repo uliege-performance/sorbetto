@@ -77,8 +77,9 @@ class OperationFromDirichletToDirichlet(
     For all variants, the performances on the boundary of the performance space stay on it, and
     the operation is defined for all performances.
 
-    To transform from (or to) the uniform distribution, use a source (or a target) whose
-    concentration parameters are all equal to 1.
+    The source and the target can be uniform distributions, as
+    :class:`sorbetto.performance_distribution.UniformDistributionOfTwoClassClassificationPerformances`
+    is a particular case of Dirichlet distribution.
     """
 
     PRIOR_POS = "prior of the positive class"
