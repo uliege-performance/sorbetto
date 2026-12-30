@@ -125,7 +125,12 @@ def _check(score, formula, performances):
 
 
 def test_all_getters_are_tested():
-    getters = {name for name in vars(TRS) if name.startswith("get")}
+    # The methods that give a score are static, contrary to getCDF.
+    getters = {
+        name
+        for name, member in vars(TRS).items()
+        if name.startswith("get") and isinstance(member, staticmethod)
+    }
     tested = {
         *WITHOUT_CONSTRAINT,
         *FIXED_PRIORS,
@@ -366,6 +371,12 @@ class _Function(AbstractFunction):
 
     def __call__(self, x: float) -> float:
         return self._function(x)
+
+    def isIncreasing(self, low=-math.inf, hi=math.inf) -> bool:
+        return self.isStrictlyIncreasing(low, hi)
+
+    def isDecreasing(self, low=-math.inf, hi=math.inf) -> bool:
+        return self.isStrictlyDecreasing(low, hi)
 
     def isStrictlyIncreasing(self, low=-math.inf, hi=math.inf) -> bool:
         return self._sign > 0 and low >= 0.0 and hi <= 1.0

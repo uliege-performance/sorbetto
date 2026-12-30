@@ -97,6 +97,17 @@ def test_function(distribution, score):
     assert not cdf.isStrictlyIncreasing(-0.1, 0.5)
     assert not cdf.isStrictlyIncreasing(0.5, 1.1)
     assert not cdf.isStrictlyDecreasing(0.0, 1.0)
+    assert cdf.isIncreasing()
+    assert not cdf.isDecreasing()
+    assert not cdf.isDecreasing(0.9, 1.1)
+    # The function is constant below 0 and above 1.
+    assert cdf.isDecreasing(-1.0, 0.0)
+    assert cdf.isDecreasing(1.0, 2.0)
+    assert cdf.isConstant(-1.0, 0.0)
+    assert not cdf.isConstant()
+    assert cdf.isMonotonic()
+    assert not cdf.isStrictlyMonotonic()
+    assert cdf.isStrictlyMonotonic(0.0, 1.0)
     assert cdf.isContinuous()
 
 
@@ -117,6 +128,10 @@ def test_constant_scores():
     assert not cdf.isContinuous()
     assert cdf.isContinuous(0.0, 1.0)
     assert not cdf.isStrictlyIncreasing(0.0, 1.0)
+    assert cdf.isIncreasing()
+    assert not cdf.isDecreasing()
+    assert cdf.isDecreasing(-1.0, 0.0)
+    assert cdf.isDecreasing(0.0, 1.0)
     cdf = ppv.getCDF(FixedPriors(1.0))
     assert [cdf(x) for x in (-0.1, 0.0, 0.5, 1.0)] == [0.0, 0.0, 0.0, 1.0]
     assert not cdf.isContinuous()

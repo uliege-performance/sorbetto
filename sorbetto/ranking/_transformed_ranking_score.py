@@ -21,6 +21,9 @@ from sorbetto.performance import (
     ConstraintFixedPredictionRates,
     TwoClassClassificationPerformance,
 )
+from sorbetto.performance_distribution import (
+    AbstractDistributionOfTwoClassClassificationPerformances,
+)
 from sorbetto.performance_operation import (
     AbstractOperationOnTwoClassClassificationPerformances,
 )
@@ -29,7 +32,11 @@ from ._composition_with_operation import (
     composeRankingScoreWithOperation,
     composeWithLinearTransformation,
 )
-from ._ranking_score import RankingScore, _getMessageConstraintNotSatisfied
+from ._ranking_score import (
+    RankingScore,
+    _checkConstraintOnDistribution,
+    _getMessageConstraintNotSatisfied,
+)
 
 
 def _parsePriorOrRate(
@@ -96,6 +103,218 @@ class TransformedRankingScore(AbstractScore):
     :math:`\pi_-` and :math:`\pi_+` are the class priors, and :math:`\tau_-` and
     :math:`\tau_+` are the prediction rates.
     """
+
+    class CDF(AbstractFunction):
+        r"""
+        The cumulative distribution function (CDF) of a transformed ranking score
+        :math:`X = f \circ R_I`, for the performances :math:`P` that follow a given distribution:
+
+        .. math::
+            F_X : \mathbb{R} \rightarrow [0,1] : x \mapsto \Pr[ X(P) \le x ]
+
+        It is computed with the one of the ranking score, :math:`F_{R_I}`, see
+        :class:`sorbetto.ranking.RankingScore.CDF`. For the values :math:`x` that can be taken by
+        :math:`X`:
+
+        * when :math:`f` is strictly increasing, :math:`F_X(x) = F_{R_I}(f^{-1}(x))`;
+        * when :math:`f` is strictly decreasing, :math:`F_X(x) = 1 - F_{R_I}(f^{-1}(x))`.
+
+        When either :math:`f` or :math:`R_I` is constant, so is :math:`X`, and :math:`F_X` is a
+        step. The other transformations are not supported.
+
+        The performances for which the score is undefined are ignored: the probability is
+        conditional on the score being defined.
+        """
+
+        def __init__(
+            self,
+            transformedRankingScore: "TransformedRankingScore",
+            distribution: AbstractDistributionOfTwoClassClassificationPerformances,
+        ):
+            """
+            Args:
+                transformedRankingScore (TransformedRankingScore): The score.
+                distribution (AbstractDistributionOfTwoClassClassificationPerformances): The
+                    distribution of the performances.
+
+            Raises:
+                TypeError: if an argument has a wrong type.
+                ValueError: if the score is undefined for all the performances of the
+                    distribution, or if it has a constraint (fixed class priors or fixed
+                    prediction rates) that they do not satisfy. The constraints of other types
+                    are not checked.
+                NotImplementedError: if the transformation is neither constant, nor continuous
+                    and strictly monotonic on the open interval (0,1).
+            """
+            if not isinstance(transformedRankingScore, TransformedRankingScore):
+                raise TypeError(
+                    "transformedRankingScore must be an instance of TransformedRankingScore, "
+                    f"got {type(transformedRankingScore)}"
+                )
+            score = transformedRankingScore
+            self._score = score
+            # This also checks the type of the distribution.
+            self._cdf = score.rankingScore.getCDF(distribution)
+            _checkConstraintOnDistribution(score, distribution)
+
+            transformation = score.transformation
+            self._constant: float | None = None
+            if self._cdf._constant is not None:
+                self._constant = score._transform(self._cdf._constant)
+            elif transformation.isConstant(0.0, 1.0):
+                # The function can be undefined at one point: its pole.
+                self._constant = score._transform(0.5)
+                if math.isnan(self._constant):
+                    self._constant = score._transform(0.25)
+            if self._constant is not None:
+                if math.isnan(self._constant):
+                    raise ValueError(
+                        f"The score '{score.name}' is undefined for all the performances of "
+                        f"the distribution '{distribution.name}'."
+                    )
+            else:
+                self._isIncreasing = transformation.isStrictlyIncreasing(0.0, 1.0)
+                if not (
+                    transformation.isContinuous(0.0, 1.0)
+                    and transformation.isStrictlyMonotonic(0.0, 1.0)
+                ):
+                    raise NotImplementedError(
+                        "The cumulative distribution function is implemented only when the "
+                        "transformation is either constant, or continuous and strictly "
+                        f"monotonic on (0,1). This is not the case for the score '{score.name}'."
+                    )
+                limits = self._getLimit(0.0), self._getLimit(1.0)
+                self._min, self._max = min(limits), max(limits)
+
+            AbstractFunction.__init__(
+                self,
+                f"CDF of the score '{score.name}' for the distribution "
+                f"'{distribution.name}'",
+            )
+
+        def _getLimit(self, bound: float) -> float:
+            """
+            Gives the limit of the transformation at 0 (from the right) or 1 (from the left).
+            """
+            value = self._score._transform(bound)
+            if math.isnan(value):
+                # We assume that the transformation is undefined there because it is unbounded.
+                # This is the case for linear fractional transformations and for logarithms.
+                return math.inf if self._isIncreasing == (bound == 1.0) else -math.inf
+            # The transformation can be discontinuous at the bound.
+            near = self._score._transform(abs(bound - 1e-15))
+            if math.isclose(value, near, rel_tol=1e-6, abs_tol=1e-6):
+                return value
+            return near
+
+        @property
+        def transformedRankingScore(self) -> "TransformedRankingScore":
+            """
+            The score.
+            """
+            return self._score
+
+        @property
+        def distribution(
+            self,
+        ) -> AbstractDistributionOfTwoClassClassificationPerformances:
+            """
+            The distribution of the performances.
+            """
+            return self._cdf.distribution
+
+        def __call__(self, x: float) -> float:
+            """
+            Computes the probability that the value taken by the score is less than or equal to a
+            threshold.
+
+            Args:
+                x (float): The threshold. It can be infinite.
+
+            Returns:
+                float: The probability, or NaN if the threshold is NaN.
+            """
+            assert isinstance(x, float)
+            if math.isnan(x):
+                return math.nan
+            if self._constant is not None:
+                return 1.0 if x >= self._constant else 0.0
+            # The probability that the score takes any given value is zero.
+            if x <= self._min:
+                return 0.0
+            if x >= self._max:
+                return 1.0
+
+            # We need the value of the ranking score for which the score is x. We look for it by
+            # bisection, as this works for all transformations that are continuous and strictly
+            # monotonic. After 53 iterations, the precision is the one of the floats close to 1.
+            low, hi = 0.0, 1.0
+            for _ in range(53):
+                middle = 0.5 * (low + hi)
+                if (self._score._transform(middle) <= x) == self._isIncreasing:
+                    low = middle
+                else:
+                    hi = middle
+            probability = self._cdf(0.5 * (low + hi))
+            return probability if self._isIncreasing else 1.0 - probability
+
+        def isIncreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+            """
+            Tests if the function is increasing on an open interval. This is always the case for a
+            cumulative distribution function. See
+            :meth:`sorbetto.math.AbstractFunction.isIncreasing`.
+            """
+            self._checkInterval(low, hi)
+            return True
+
+        def isDecreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+            """
+            Tests if the function is decreasing on an open interval. This is the case only when it is
+            constant there, for example below the lowest value that the score can take. See
+            :meth:`sorbetto.math.AbstractFunction.isDecreasing`. The assumption about the distribution
+            is the same as for :class:`sorbetto.ranking.RankingScore.CDF`.
+            """
+            self._checkInterval(low, hi)
+            if self._constant is not None:
+                # There is a step at the value of the score.
+                return not (low < self._constant < hi)
+            return hi <= self._min or low >= self._max
+
+        def isStrictlyIncreasing(
+            self, low: float = -math.inf, hi: float = math.inf
+        ) -> bool:
+            r"""
+            Tests if the function is strictly increasing on the open interval :math:`(low,hi)`.
+            This is the case when the score is not constant and can take all the values in this
+            interval. See :meth:`sorbetto.math.AbstractFunction.isStrictlyIncreasing`. The
+            assumption about the distribution is the same as for
+            :class:`sorbetto.ranking.RankingScore.CDF`.
+            """
+            self._checkInterval(low, hi)
+            if self._constant is not None:
+                return False
+            return low >= self._min and hi <= self._max
+
+        def isStrictlyDecreasing(
+            self, low: float = -math.inf, hi: float = math.inf
+        ) -> bool:
+            """
+            Tests if the function is strictly decreasing on an open interval. This is never the
+            case for a cumulative distribution function. See
+            :meth:`sorbetto.math.AbstractFunction.isStrictlyDecreasing`.
+            """
+            self._checkInterval(low, hi)
+            return False
+
+        def isContinuous(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+            """
+            Tests if the function is continuous on an open interval. This is the case, unless the
+            score is constant: there is a step at its value. See
+            :meth:`sorbetto.math.AbstractFunction.isContinuous`. The assumption about the
+            distribution is the same as for :class:`sorbetto.ranking.RankingScore.CDF`.
+            """
+            self._checkInterval(low, hi)
+            return self._constant is None or not (low < self._constant < hi)
 
     def __init__(
         self,
@@ -317,6 +536,28 @@ class TransformedRankingScore(AbstractScore):
         return TransformedRankingScore(
             RankingScore(importance, constraint), transformation, name=name
         )
+
+    def getCDF(
+        self, distribution: AbstractDistributionOfTwoClassClassificationPerformances
+    ) -> "TransformedRankingScore.CDF":
+        """
+        Returns the cumulative distribution function of this score, for the performances that
+        follow a given distribution. See :class:`TransformedRankingScore.CDF`.
+
+        Args:
+            distribution (AbstractDistributionOfTwoClassClassificationPerformances): The
+                distribution of the performances.
+
+        Raises:
+            ValueError: if this score is undefined for all the performances of the distribution,
+                or has a constraint that they do not satisfy.
+            NotImplementedError: if the transformation is neither constant, nor continuous and
+                strictly monotonic on the open interval (0,1).
+
+        Returns:
+            TransformedRankingScore.CDF: The cumulative distribution function.
+        """
+        return TransformedRankingScore.CDF(self, distribution)
 
     # How to draw the values in ROC. The children classes can change this.
     _COLORMAP_IN_ROC = "bone"

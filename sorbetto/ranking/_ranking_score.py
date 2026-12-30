@@ -78,6 +78,40 @@ def _getMessageConstraintNotSatisfied(
     )
 
 
+def _checkConstraintOnDistribution(
+    score: "RankingScore | TransformedRankingScore",
+    distribution: AbstractDistributionOfTwoClassClassificationPerformances,
+) -> None:
+    """
+    Raises a ValueError if a score is only for fixed class priors, or for fixed prediction rates,
+    that are not those of the performances of a distribution. The constraints of other types are
+    not checked.
+    """
+    constraint = score.constraint
+    if isinstance(constraint, ConstraintFixedClassPriors):
+        coefficients = (0.0, 0.0, 1.0, 1.0)
+        expected = constraint.getPriorPos()
+    elif isinstance(constraint, ConstraintFixedPredictionRates):
+        coefficients = (0.0, 1.0, 0.0, 1.0)
+        expected = constraint.getRatePos()
+    else:
+        return
+    # The constraint has to be satisfied with a probability of 1. The tolerance is the same as in
+    # the constraints.
+    tol = 1e-8
+    probability = distribution.getProbabilityBelowHyperplane
+    if not math.isclose(
+        probability(*coefficients, -(expected + tol))
+        - probability(*coefficients, -(expected - tol)),
+        1.0,
+    ):
+        raise ValueError(
+            f"The score '{score.name}' cannot be used with the distribution "
+            f"'{distribution.name}', because the performances do not satisfy the constraint of "
+            f"the score ({constraint})."
+        )
+
+
 class RankingScore(AbstractScore):
     r"""
     Implementation of the family of scores named *ranking scores* (:math:`R_I`),
@@ -152,7 +186,7 @@ class RankingScore(AbstractScore):
                 )
             self._rankingScore = rankingScore
             self._distribution = distribution
-            self._checkConstraint()
+            _checkConstraintOnDistribution(rankingScore, distribution)
 
             # The score is undefined when E_P[I] = 0. As E_P[I] >= 0, this is E_P[I] <= 0.
             importance = rankingScore.importance
@@ -186,31 +220,6 @@ class RankingScore(AbstractScore):
                 f"CDF of the score '{rankingScore.name}' for the distribution "
                 f"'{distribution.name}'",
             )
-
-        def _checkConstraint(self) -> None:
-            constraint = self._rankingScore.constraint
-            if isinstance(constraint, ConstraintFixedClassPriors):
-                coefficients = (0.0, 0.0, 1.0, 1.0)
-                expected = constraint.getPriorPos()
-            elif isinstance(constraint, ConstraintFixedPredictionRates):
-                coefficients = (0.0, 1.0, 0.0, 1.0)
-                expected = constraint.getRatePos()
-            else:
-                return
-            # The constraint has to be satisfied with a probability of 1. The tolerance is the
-            # same as in the constraints.
-            tol = 1e-8
-            probability = self._distribution.getProbabilityBelowHyperplane
-            if not math.isclose(
-                probability(*coefficients, -(expected + tol))
-                - probability(*coefficients, -(expected - tol)),
-                1.0,
-            ):
-                raise ValueError(
-                    f"The score '{self._rankingScore.name}' cannot be used with the "
-                    f"distribution '{self._distribution.name}', because the performances do not "
-                    f"satisfy the constraint of the score ({constraint})."
-                )
 
         @property
         def rankingScore(self) -> "RankingScore":
@@ -260,6 +269,28 @@ class RankingScore(AbstractScore):
             )
             undefined = self._probabilityUndefined
             return max(probability - undefined, 0.0) / (1.0 - undefined)
+
+        def isIncreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+            """
+            Tests if the function is increasing on an open interval. This is always the case for a
+            cumulative distribution function. See
+            :meth:`sorbetto.math.AbstractFunction.isIncreasing`.
+            """
+            self._checkInterval(low, hi)
+            return True
+
+        def isDecreasing(self, low: float = -math.inf, hi: float = math.inf) -> bool:
+            """
+            Tests if the function is decreasing on an open interval. This is the case only when it is
+            constant there, for example below the lowest value that the score can take. See
+            :meth:`sorbetto.math.AbstractFunction.isDecreasing`. The assumption about the distribution
+            is the same as for :meth:`isStrictlyIncreasing`.
+            """
+            self._checkInterval(low, hi)
+            if self._constant is not None:
+                # There is a step at the value of the score.
+                return not (low < self._constant < hi)
+            return hi <= 0.0 or low >= 1.0
 
         def isStrictlyIncreasing(
             self, low: float = -math.inf, hi: float = math.inf
