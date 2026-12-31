@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2026, Sebastien Pierard et al.
+# Copyright (c) 2025-2027, Sébastien Piérard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 # Configuration file for the Sphinx documentation builder.
@@ -6,12 +6,14 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
+from datetime import date
+
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
 project = "Sorbetto"
-copyright = "2025-2026, Sebastien Pierard et al."
-author = "Sebastien Pierard et al."
+copyright = f"2025-{date.today().year}, Sébastien Piérard et al."
+author = "Sébastien Piérard et al."
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration

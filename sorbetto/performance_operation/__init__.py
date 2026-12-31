@@ -1,4 +1,4 @@
-# Copyright (c) 2026-2026, Sebastien Pierard et al.
+# Copyright (c) 2026-2027, Sébastien Piérard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from ._abstract_operation_on_two_class_classification_performances import (

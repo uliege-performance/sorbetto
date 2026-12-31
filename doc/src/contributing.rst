@@ -74,7 +74,7 @@ Licensing
 All code files must include the Sorbetto license header at the top of the file.
 The header is as follows::
 
-    Copyright (c) {year_start}-{year_end}, Sebastien Pierard et al.
+    Copyright (c) {year_start}-{year_end}, Sébastien Piérard et al.
     SPDX-License-Identifier: Apache-2.0
 
 If you configured the pre-commit hooks (see `Setting up the development

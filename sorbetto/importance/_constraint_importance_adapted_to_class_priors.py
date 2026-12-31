@@ -1,4 +1,4 @@
-# Copyright (c) 2025-2026, Sebastien Pierard et al.
+# Copyright (c) 2025-2027, Sébastien Piérard et al.
 # SPDX-License-Identifier: Apache-2.0
 
 from sorbetto.importance._constraint_linear_homogeneous_on_importance import (
