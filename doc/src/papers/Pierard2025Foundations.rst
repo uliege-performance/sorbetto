@@ -135,7 +135,7 @@ returns ``True`` or ``False``.
    * - Worse, :math:`<`
      - :attr:`~sorbetto.performance.PerformanceOrdering.isWorseThan`
      -
-   * - Incomparable, :math:`\not\lesseqqgtr`
+   * - Incomparable, :math:`\mathrel{\rlap{\kern.15em\raise.1ex{\big/}}{\lesseqqgtr}}`
      - :attr:`~sorbetto.performance.PerformanceOrdering.areIncomparable`
      -
 

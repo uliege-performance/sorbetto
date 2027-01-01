@@ -104,13 +104,16 @@ class PerformanceOrdering(Named):
         """
         return self._relation_equivalent
 
+    # In LaTeX, the symbol is \not\lesseqqgtr. But, MathJax does not put the bar at the right
+    # place for this symbol. So, we draw it explicitly in the documentation.
+
     @property
     def areIncomparable(self) -> AbstractHomogeneousBinaryRelation:
         r"""
-        The relation "incomparable to", :math:`\not\lesseqqgtr`:
+        The relation "incomparable to", :math:`\mathrel{\rlap{\kern.15em\raise.1ex{\big/}}{\lesseqqgtr}}`:
 
         .. math::
-            P_1 \not\lesseqqgtr P_2 \Leftrightarrow
+            P_1 \mathrel{\rlap{\kern.15em\raise.1ex{\big/}}{\lesseqqgtr}} P_2 \Leftrightarrow
             \neg ( P_1 \lesssim P_2 ) \wedge \neg ( P_2 \lesssim P_1 )
 
         Returns:
@@ -145,8 +148,11 @@ class PerformanceOrdering(Named):
     @property
     def areComparable(self) -> AbstractHomogeneousBinaryRelation:
         r"""
-        The relation "comparable to", that is "worse than, better than, or equivalent to". It is
-        the complement of the relation "incomparable to".
+        The relation "comparable to", :math:`\lesseqqgtr`, that is "worse than, better than, or
+        equivalent to". It is the complement of the relation "incomparable to":
+
+        .. math::
+            P_1 \lesseqqgtr P_2 \Leftrightarrow P_1 \lesssim P_2 \vee P_2 \lesssim P_1
 
         Returns:
             AbstractHomogeneousBinaryRelation: the relation, which is reflexive and
