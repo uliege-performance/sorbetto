@@ -3,7 +3,9 @@
 
 import pytest
 
+from sorbetto.math import AbstractHomogeneousBinaryRelation
 from sorbetto.performance import (
+    PerformanceOrdering,
     PerformanceOrderingInducedByOneScore,
     TwoClassClassificationPerformance,
 )
@@ -47,20 +49,56 @@ def test_properties_of_relations():
     assert ordering.getRelationBetterOrEquivalent().isPreorder()
 
 
-def test_ordering_is_a_preorder_but_neither_an_equivalence_nor_an_order():
+def test_relation_is_a_preorder_but_neither_an_equivalence_nor_an_order():
     ordering = PerformanceOrderingInducedByOneScore(RankingScore.getAccuracy())
-    assert ordering.isPreorder()
+    preorder = ordering.getRelationWorseOrEquivalent()
+    assert preorder.isPreorder()
 
     # Not symmetric, so not an equivalence.
-    assert ordering(LOW, HIGH) and not ordering(HIGH, LOW)
-    assert not ordering.isEquivalence()
+    assert preorder(LOW, HIGH) and not preorder(HIGH, LOW)
+    assert not preorder.isEquivalence()
 
     # Reflexive, so not a strict order.
-    assert ordering(LOW, LOW)
-    assert not ordering.isStrictOrder()
+    assert preorder(LOW, LOW)
+    assert not preorder.isStrictOrder()
 
     # Not antisymmetric, so not a non-strict order, neither partial nor total.
-    assert ordering(HIGH, HIGH_BIS) and ordering(HIGH_BIS, HIGH) and HIGH != HIGH_BIS
-    assert not ordering.isNonStrictOrder()
-    assert not ordering.isPartialOrder()
-    assert not ordering.isTotalOrder()
+    assert preorder(HIGH, HIGH_BIS) and preorder(HIGH_BIS, HIGH) and HIGH != HIGH_BIS
+    assert not preorder.isNonStrictOrder()
+    assert not preorder.isPartialOrder()
+    assert not preorder.isTotalOrder()
+
+
+def test_interface():
+    score = RankingScore.getAccuracy()
+    ordering = PerformanceOrderingInducedByOneScore(score)
+    assert isinstance(ordering, PerformanceOrdering)
+    assert ordering.score is score
+    assert ordering.name == "performance ordering induced by " + score.name
+    assert PerformanceOrderingInducedByOneScore(score, "my name").name == "my name"
+
+    # The ordering is a group of relations. It is not a relation itself.
+    assert not isinstance(ordering, AbstractHomogeneousBinaryRelation)
+    assert not callable(ordering)
+
+    preorder = ordering.getRelationWorseOrEquivalent()
+    assert isinstance(preorder, PerformanceOrderingInducedByOneScore.Preorder)
+    assert preorder is ordering.getRelationWorseOrEquivalent()
+    assert preorder.score is score
+
+    with pytest.raises(AssertionError):
+        PerformanceOrderingInducedByOneScore("accuracy")
+    with pytest.raises(AssertionError):
+        PerformanceOrderingInducedByOneScore.Preorder("accuracy")
+
+
+def test_undefined_score():
+    ordering = PerformanceOrderingInducedByOneScore(
+        RankingScore.getPositivePredictiveValue()
+    )
+    undefined = TwoClassClassificationPerformance(0.5, 0.0, 0.5, 0.0)
+    undefined_bis = TwoClassClassificationPerformance(0.25, 0.0, 0.75, 0.0)
+    for other in (LOW, undefined_bis):
+        assert ordering.getRelationIncomparable()(undefined, other)
+        assert not ordering.getRelationComparable()(undefined, other)
+    assert ordering.getRelationEquivalent()(undefined, undefined)

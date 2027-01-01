@@ -4,6 +4,7 @@
 import pytest
 
 from sorbetto.performance import (
+    PerformanceOrdering,
     PerformanceOrderingInducedByOneScore,
     TwoClassClassificationPerformance,
 )
@@ -24,22 +25,16 @@ class _Ranking(AbstractRanking):
     def getEntitiesAtRank(self, rank): ...
 
 
-def test_performance_ordering_must_be_a_preorder():
+def test_performance_ordering():
     entities = [Entity(TwoClassClassificationPerformance(0.4, 0.1, 0.2, 0.3), "A")]
     score = RankingScore.getAccuracy()
     ordering = PerformanceOrderingInducedByOneScore(score)
+    reversed_ordering = PerformanceOrdering(ordering.getRelationBetterOrEquivalent())
 
-    for preorder in (ordering, ordering.getConverse()):
-        assert _Ranking(entities, preorder).performance_ordering is preorder
+    for valid in (ordering, reversed_ordering):
+        assert _Ranking(entities, valid).performance_ordering is valid
 
-    for not_preorder in (
-        ordering.getRelationBetter(),
-        ordering.getRelationWorse(),
-        ordering.getRelationIncomparable(),
-    ):
+    # Neither the score nor the preorder is the performance ordering.
+    for not_ordering in (score, ordering.getRelationWorseOrEquivalent()):
         with pytest.raises(AssertionError):
-            _Ranking(entities, not_preorder)
-
-    # The score is not the performance ordering that it induces.
-    with pytest.raises(AssertionError):
-        _Ranking(entities, score)
+            _Ranking(entities, not_ordering)

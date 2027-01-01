@@ -50,7 +50,8 @@ def test_ordering_of_almost_equal_performances():
     are consecutive, but not all of them: the ordering would not be transitive.
     """
     ordering = PerformanceOrderingInducedByOneScore(RankingScore.getAccuracy())
+    preorder = ordering.getRelationWorseOrEquivalent()
     performances = [_getPerformance(i * 1e-6) for i in range(10)]
     for i, p1 in enumerate(performances):
         for j, p2 in enumerate(performances):
-            assert ordering(p1, p2) == (i <= j)
+            assert preorder(p1, p2) == (i <= j)

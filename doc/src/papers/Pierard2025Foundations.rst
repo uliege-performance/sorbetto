@@ -96,9 +96,9 @@ Performance orderings (Sections 3.2 and A.3)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 All the binary relations between performances derive from the relation "worse or
-equivalent", :math:`\lesssim`. In Sorbetto, one gets them from an object
-representing this relation. All of them can be called with two performances, and
-return ``True`` or ``False``.
+equivalent", :math:`\lesssim`. In Sorbetto, a performance ordering is an object that
+gives all these relations. Each relation can be called with two performances, and
+returns ``True`` or ``False``.
 
 .. list-table::
    :header-rows: 1
@@ -116,23 +116,27 @@ return ``True`` or ``False``.
        such as :meth:`~sorbetto.math.AbstractHomogeneousBinaryRelation.isPreorder`
      - What the paper calls an "order" is called a "non-strict order", to
        distinguish it from a strict order.
+   * - Performance ordering
+     - :class:`~sorbetto.performance.PerformanceOrdering`
+     - Built from any preorder :math:`\lesssim`. For the orderings induced by a score, see
+       Theorem 1 below.
    * - Worse or equivalent, :math:`\lesssim`
-     - :class:`~sorbetto.performance.PerformanceOrderingInducedByOneScore`
-     - Always induced by a score, see Theorem 1 below.
+     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationWorseOrEquivalent`
+     - A preorder.
    * - Better or equivalent, :math:`\gtrsim`
-     - :meth:`~sorbetto.performance.PerformanceOrderingInducedByOneScore.getRelationBetterOrEquivalent`
+     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationBetterOrEquivalent`
      - The converse of :math:`\lesssim`.
    * - Equivalent, :math:`\sim`
-     - :meth:`~sorbetto.performance.PerformanceOrderingInducedByOneScore.getRelationEquivalent`
+     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationEquivalent`
      -
    * - Better, :math:`>`
-     - :meth:`~sorbetto.performance.PerformanceOrderingInducedByOneScore.getRelationBetter`
+     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationBetter`
      -
    * - Worse, :math:`<`
-     - :meth:`~sorbetto.performance.PerformanceOrderingInducedByOneScore.getRelationWorse`
+     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationWorse`
      -
    * - Incomparable, :math:`\not\lesseqqgtr`
-     - :meth:`~sorbetto.performance.PerformanceOrderingInducedByOneScore.getRelationIncomparable`
+     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationIncomparable`
      -
 
 Task, evaluation, scores, and preferences (Sections 3.3 to 3.6)

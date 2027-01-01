@@ -10,7 +10,7 @@ from matplotlib.axes import Axes
 from matplotlib.figure import Figure
 
 from sorbetto.core import Named
-from sorbetto.math import AbstractHomogeneousBinaryRelation
+from sorbetto.performance import PerformanceOrdering
 
 from ._entity import Entity
 
@@ -23,7 +23,7 @@ class AbstractRanking(ABC, Named):
     def __init__(
         self,
         entities: Sequence[Entity],
-        performance_ordering: AbstractHomogeneousBinaryRelation,
+        performance_ordering: PerformanceOrdering,
         name: str | None = None,
     ):
         # A sequence is needed (not a set, nor a generator), because the entities are
@@ -35,9 +35,9 @@ class AbstractRanking(ABC, Named):
 
         self._entities = entities
 
-        # Axiom 1 requires the performance ordering to be a preorder.
-        assert isinstance(performance_ordering, AbstractHomogeneousBinaryRelation)
-        assert performance_ordering.isPreorder()
+        # Axiom 1 requires the relation "worse or equivalent" to be a preorder. This is
+        # checked by the constructor of PerformanceOrdering.
+        assert isinstance(performance_ordering, PerformanceOrdering)
         self._performance_ordering = performance_ordering
 
         ABC.__init__(self)
@@ -49,7 +49,7 @@ class AbstractRanking(ABC, Named):
         return self._entities
 
     @property
-    def performance_ordering(self) -> AbstractHomogeneousBinaryRelation:
+    def performance_ordering(self) -> PerformanceOrdering:
         return self._performance_ordering
 
     @property

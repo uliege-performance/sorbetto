@@ -126,6 +126,7 @@ def test_axiom_1_with_undefined_scores(seed):
     rng = np.random.default_rng(seed)
     score = RankingScore.getPositivePredictiveValue()
     ordering = PerformanceOrderingInducedByOneScore(score)
+    preorder = ordering.getRelationWorseOrEquivalent()
     entities = []
     for i in range(12):
         # Small integers, in order to have equal values and equal performances.
@@ -144,16 +145,16 @@ def test_axiom_1_with_undefined_scores(seed):
         p1 = e1.performance
         performances = [e2.performance for e2 in entities]
         min_rank = 1 + sum(
-            ordering(p1, p2) and not ordering(p2, p1) for p2 in performances
+            preorder(p1, p2) and not preorder(p2, p1) for p2 in performances
         )
-        max_rank = sum(ordering(p1, p2) for p2 in performances)
+        max_rank = sum(preorder(p1, p2) for p2 in performances)
         assert ranking.getMinRank(e1) == ranking.getAllMinRanks()[i] == min_rank
         assert ranking.getMaxRank(e1) == ranking.getAllMaxRanks()[i] == max_rank
         assert ranking.getStableRank(e1) == stable_ranks[i]
         assert min_rank <= stable_ranks[i] <= max_rank
         # Equivalent entities have different stable ranks.
         for j, p2 in enumerate(performances):
-            if i != j and ordering(p1, p2) and ordering(p2, p1):
+            if i != j and preorder(p1, p2) and preorder(p2, p1):
                 assert stable_ranks[i] != stable_ranks[j]
 
     # The other entities are ranked as if those with undefined scores were not there.
