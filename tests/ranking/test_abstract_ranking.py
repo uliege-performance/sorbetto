@@ -29,12 +29,12 @@ def test_performance_ordering():
     entities = [Entity(TwoClassClassificationPerformance(0.4, 0.1, 0.2, 0.3), "A")]
     score = RankingScore.getAccuracy()
     ordering = PerformanceOrderingInducedByScores(score)
-    reversed_ordering = PerformanceOrdering(ordering.getRelationBetterOrEquivalent())
+    reversed_ordering = PerformanceOrdering(ordering.isBetterThanOrEquivalentTo)
 
     for valid in (ordering, reversed_ordering):
         assert _Ranking(entities, valid).performance_ordering is valid
 
     # Neither the score nor the preorder is the performance ordering.
-    for not_ordering in (score, ordering.getRelationWorseOrEquivalent()):
+    for not_ordering in (score, ordering.isWorseThanOrEquivalentTo):
         with pytest.raises(AssertionError):
             _Ranking(entities, not_ordering)

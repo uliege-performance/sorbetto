@@ -121,22 +121,22 @@ returns ``True`` or ``False``.
      - Built from any preorder :math:`\lesssim`. For the orderings induced by a score, see
        Theorem 1 below.
    * - Worse or equivalent, :math:`\lesssim`
-     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationWorseOrEquivalent`
+     - :attr:`~sorbetto.performance.PerformanceOrdering.isWorseThanOrEquivalentTo`
      - A preorder.
    * - Better or equivalent, :math:`\gtrsim`
-     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationBetterOrEquivalent`
+     - :attr:`~sorbetto.performance.PerformanceOrdering.isBetterThanOrEquivalentTo`
      - The converse of :math:`\lesssim`.
    * - Equivalent, :math:`\sim`
-     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationEquivalent`
+     - :attr:`~sorbetto.performance.PerformanceOrdering.areEquivalent`
      -
    * - Better, :math:`>`
-     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationBetter`
+     - :attr:`~sorbetto.performance.PerformanceOrdering.isBetterThan`
      -
    * - Worse, :math:`<`
-     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationWorse`
+     - :attr:`~sorbetto.performance.PerformanceOrdering.isWorseThan`
      -
    * - Incomparable, :math:`\not\lesseqqgtr`
-     - :meth:`~sorbetto.performance.PerformanceOrdering.getRelationIncomparable`
+     - :attr:`~sorbetto.performance.PerformanceOrdering.areIncomparable`
      -
 
 Task, evaluation, scores, and preferences (Sections 3.3 to 3.6)

@@ -126,7 +126,7 @@ def test_axiom_1_with_undefined_scores(seed):
     rng = np.random.default_rng(seed)
     score = RankingScore.getPositivePredictiveValue()
     ordering = PerformanceOrderingInducedByScores(score)
-    preorder = ordering.getRelationWorseOrEquivalent()
+    preorder = ordering.isWorseThanOrEquivalentTo
     entities = []
     for i in range(12):
         # Small integers, in order to have equal values and equal performances.

@@ -15,6 +15,10 @@ class PerformanceOrdering(Named):
     All the relations derive from only one of them, "worse or equivalent",
     :math:`\lesssim`, which has to be a preorder. This is what guarantees their coherence.
 
+    Each relation is given by a property, and can be called with two performances. For
+    example, `ordering.isBetterThan(p1, p2)` tells if the performance `p1` is better than the
+    performance `p2`. The relation itself is `ordering.isBetterThan`.
+
     See Sections 3.2 and A.3 of :cite:t:`Pierard2025Foundations`.
     """
 
@@ -45,50 +49,26 @@ class PerformanceOrdering(Named):
         )
         super().__init__(default_name, name)
 
-    def getRelationWorseOrEquivalent(self) -> AbstractHomogeneousBinaryRelation:
+        # We have four cases depending on the results of R(p1, p2) and R(p2, p1), where R is
+        # the relation "worse or equivalent".
+        # A.3.2
+        relation = relation_worse_or_equivalent
+        converse = relation.getConverse()
+        self._relation_equivalent = relation & converse
+        self._relation_better = (~relation) & converse
+        self._relation_worse = relation & (~converse)
+        self._relation_incomparable = (~relation) & (~converse)
+
+        # equivalent or better
+        # <=> (R and converse) or (not R and converse)
+        # <=> converse
+        self._relation_better_or_equivalent = converse
+        self._relation_comparable = ~self._relation_incomparable
+
+    @property
+    def isWorseThan(self) -> AbstractHomogeneousBinaryRelation:
         r"""
-        Returns the relation "worse than or equivalent to", :math:`\lesssim`, from which all
-        the others derive.
-
-        Returns:
-            AbstractHomogeneousBinaryRelation: the relation given to the constructor, which
-            is a preorder.
-        """
-        return self._relation_worse_or_equivalent
-
-    # We have four cases depending on the results of R(p1, p2) and R(p2, p1), where R is
-    # the relation "worse or equivalent".
-    # A.3.2
-
-    def getRelationEquivalent(self) -> AbstractHomogeneousBinaryRelation:
-        r"""
-        Returns the relation "equivalent to", :math:`\sim`:
-
-        .. math::
-            P_1 \sim P_2 \Leftrightarrow P_1 \lesssim P_2 \wedge P_2 \lesssim P_1
-
-        Returns:
-            AbstractHomogeneousBinaryRelation: the relation, which is an equivalence.
-        """
-        relation = self._relation_worse_or_equivalent
-        return relation & relation.getConverse()
-
-    def getRelationBetter(self) -> AbstractHomogeneousBinaryRelation:
-        r"""
-        Returns the relation "better than", :math:`>`:
-
-        .. math::
-            P_1 > P_2 \Leftrightarrow \neg ( P_1 \lesssim P_2 ) \wedge P_2 \lesssim P_1
-
-        Returns:
-            AbstractHomogeneousBinaryRelation: the relation, which is a strict order.
-        """
-        relation = self._relation_worse_or_equivalent
-        return (~relation) & relation.getConverse()
-
-    def getRelationWorse(self) -> AbstractHomogeneousBinaryRelation:
-        r"""
-        Returns the relation "worse than", :math:`<`:
+        The relation "worse than", :math:`<`:
 
         .. math::
             P_1 < P_2 \Leftrightarrow P_1 \lesssim P_2 \wedge \neg ( P_2 \lesssim P_1 )
@@ -96,12 +76,38 @@ class PerformanceOrdering(Named):
         Returns:
             AbstractHomogeneousBinaryRelation: the relation, which is a strict order.
         """
-        relation = self._relation_worse_or_equivalent
-        return relation & (~relation.getConverse())
+        return self._relation_worse
 
-    def getRelationIncomparable(self) -> AbstractHomogeneousBinaryRelation:
+    @property
+    def isBetterThan(self) -> AbstractHomogeneousBinaryRelation:
         r"""
-        Returns the relation "incomparable to", :math:`\not\lesseqqgtr`:
+        The relation "better than", :math:`>`:
+
+        .. math::
+            P_1 > P_2 \Leftrightarrow \neg ( P_1 \lesssim P_2 ) \wedge P_2 \lesssim P_1
+
+        Returns:
+            AbstractHomogeneousBinaryRelation: the relation, which is a strict order.
+        """
+        return self._relation_better
+
+    @property
+    def areEquivalent(self) -> AbstractHomogeneousBinaryRelation:
+        r"""
+        The relation "equivalent to", :math:`\sim`:
+
+        .. math::
+            P_1 \sim P_2 \Leftrightarrow P_1 \lesssim P_2 \wedge P_2 \lesssim P_1
+
+        Returns:
+            AbstractHomogeneousBinaryRelation: the relation, which is an equivalence.
+        """
+        return self._relation_equivalent
+
+    @property
+    def areIncomparable(self) -> AbstractHomogeneousBinaryRelation:
+        r"""
+        The relation "incomparable to", :math:`\not\lesseqqgtr`:
 
         .. math::
             P_1 \not\lesseqqgtr P_2 \Leftrightarrow
@@ -111,42 +117,42 @@ class PerformanceOrdering(Named):
             AbstractHomogeneousBinaryRelation: the relation, which is irreflexive and
             symmetric.
         """
-        relation = self._relation_worse_or_equivalent
-        return (~relation) & (~relation.getConverse())
+        return self._relation_incomparable
 
-    # TODO: do we want the 10 relationships?
-    # - we can choose if we accept equivalent
-    # - we can choose if we accept better
-    # - we can choose if we accept worse
-    # - we can choose if we accept incomparable
-    # There are 10, and not 2^4=16 interesting relationships because:
-    # - we need to accept at least one;
-    # - we need to not accept at least one;
-    # - and accepting only one is already in the four above methods.
-
-    def getRelationBetterOrEquivalent(self) -> AbstractHomogeneousBinaryRelation:
+    @property
+    def isWorseThanOrEquivalentTo(self) -> AbstractHomogeneousBinaryRelation:
         r"""
-        Returns the relation "better than or equivalent to", :math:`\gtrsim`. It is the
-        converse of the relation "worse than or equivalent to".
+        The relation "worse than or equivalent to", :math:`\lesssim`, from which all the others
+        derive.
+
+        Returns:
+            AbstractHomogeneousBinaryRelation: the relation given to the constructor, which
+            is a preorder.
+        """
+        return self._relation_worse_or_equivalent
+
+    @property
+    def isBetterThanOrEquivalentTo(self) -> AbstractHomogeneousBinaryRelation:
+        r"""
+        The relation "better than or equivalent to", :math:`\gtrsim`. It is the converse of the
+        relation "worse than or equivalent to".
 
         Returns:
             AbstractHomogeneousBinaryRelation: the relation, which is a preorder.
         """
-        # equivalent or better
-        # <=> (R and converse) or (not R and converse)
-        # <=> converse
-        return self._relation_worse_or_equivalent.getConverse()
+        return self._relation_better_or_equivalent
 
-    def getRelationComparable(self) -> AbstractHomogeneousBinaryRelation:
-        """
-        Returns the relation "comparable to", that is "worse than, better than, or
-        equivalent to". It is the complement of the relation "incomparable to".
+    @property
+    def areComparable(self) -> AbstractHomogeneousBinaryRelation:
+        r"""
+        The relation "comparable to", that is "worse than, better than, or equivalent to". It is
+        the complement of the relation "incomparable to".
 
         Returns:
             AbstractHomogeneousBinaryRelation: the relation, which is reflexive and
             symmetric.
         """
-        return ~self.getRelationIncomparable()
+        return self._relation_comparable
 
     def __str__(self) -> str:
         """

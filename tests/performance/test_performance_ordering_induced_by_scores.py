@@ -28,31 +28,31 @@ HIGH_BIS = TwoClassClassificationPerformance(0.25, 0.125, 0.125, 0.5)
 )
 def test_relations(p1, p2, worse, equivalent, better):
     ordering = PerformanceOrderingInducedByScores(RankingScore.getAccuracy())
-    assert ordering.getRelationWorse()(p1, p2) == worse
-    assert ordering.getRelationEquivalent()(p1, p2) == equivalent
-    assert ordering.getRelationBetter()(p1, p2) == better
-    assert ordering.getRelationWorseOrEquivalent()(p1, p2) == (worse or equivalent)
-    assert ordering.getRelationBetterOrEquivalent()(p1, p2) == (better or equivalent)
-    assert ordering.getRelationComparable()(p1, p2)
-    assert not ordering.getRelationIncomparable()(p1, p2)
+    assert ordering.isWorseThan(p1, p2) == worse
+    assert ordering.areEquivalent(p1, p2) == equivalent
+    assert ordering.isBetterThan(p1, p2) == better
+    assert ordering.isWorseThanOrEquivalentTo(p1, p2) == (worse or equivalent)
+    assert ordering.isBetterThanOrEquivalentTo(p1, p2) == (better or equivalent)
+    assert ordering.areComparable(p1, p2)
+    assert not ordering.areIncomparable(p1, p2)
 
 
 def test_properties_of_relations():
     ordering = PerformanceOrderingInducedByScores(RankingScore.getAccuracy())
-    assert ordering.getRelationEquivalent().isEquivalence()
-    assert ordering.getRelationWorse().isStrictOrder()
-    assert ordering.getRelationBetter().isStrictOrder()
-    assert ordering.getRelationIncomparable().isIrreflexive()
-    assert ordering.getRelationIncomparable().isSymmetric()
-    assert ordering.getRelationComparable().isReflexive()
-    assert ordering.getRelationComparable().isSymmetric()
-    assert ordering.getRelationWorseOrEquivalent().isPreorder()
-    assert ordering.getRelationBetterOrEquivalent().isPreorder()
+    assert ordering.areEquivalent.isEquivalence()
+    assert ordering.isWorseThan.isStrictOrder()
+    assert ordering.isBetterThan.isStrictOrder()
+    assert ordering.areIncomparable.isIrreflexive()
+    assert ordering.areIncomparable.isSymmetric()
+    assert ordering.areComparable.isReflexive()
+    assert ordering.areComparable.isSymmetric()
+    assert ordering.isWorseThanOrEquivalentTo.isPreorder()
+    assert ordering.isBetterThanOrEquivalentTo.isPreorder()
 
 
 def test_relation_is_a_preorder_but_neither_an_equivalence_nor_an_order():
     ordering = PerformanceOrderingInducedByScores(RankingScore.getAccuracy())
-    preorder = ordering.getRelationWorseOrEquivalent()
+    preorder = ordering.isWorseThanOrEquivalentTo
     assert preorder.isPreorder()
 
     # Not symmetric, so not an equivalence.
@@ -83,9 +83,9 @@ def test_interface():
     assert not isinstance(ordering, AbstractHomogeneousBinaryRelation)
     assert not callable(ordering)
 
-    preorder = ordering.getRelationWorseOrEquivalent()
+    preorder = ordering.isWorseThanOrEquivalentTo
     assert isinstance(preorder, PerformanceOrderingInducedByScores.Preorder)
-    assert preorder is ordering.getRelationWorseOrEquivalent()
+    assert preorder is ordering.isWorseThanOrEquivalentTo
     assert preorder.score is score
 
     with pytest.raises(AssertionError):
@@ -101,9 +101,9 @@ def test_undefined_score():
     undefined = TwoClassClassificationPerformance(0.5, 0.0, 0.5, 0.0)
     undefined_bis = TwoClassClassificationPerformance(0.25, 0.0, 0.75, 0.0)
     for other in (LOW, undefined_bis):
-        assert ordering.getRelationIncomparable()(undefined, other)
-        assert not ordering.getRelationComparable()(undefined, other)
-    assert ordering.getRelationEquivalent()(undefined, undefined)
+        assert ordering.areIncomparable(undefined, other)
+        assert not ordering.areComparable(undefined, other)
+    assert ordering.areEquivalent(undefined, undefined)
 
 
 def test_several_scores():
@@ -125,16 +125,16 @@ def test_several_scores():
     }
     # The same rates as p[2, 3], with other class priors.
     same_rates = TwoClassClassificationPerformance(0.125, 0.125, 0.1875, 0.5625)
-    assert ordering.getRelationWorse()(p[2, 2], p[3, 3])
-    assert ordering.getRelationWorse()(p[2, 2], p[2, 3])
-    assert ordering.getRelationBetter()(p[3, 3], p[3, 2])
-    assert ordering.getRelationIncomparable()(p[2, 3], p[3, 2])
-    assert ordering.getRelationEquivalent()(p[2, 3], same_rates)
+    assert ordering.isWorseThan(p[2, 2], p[3, 3])
+    assert ordering.isWorseThan(p[2, 2], p[2, 3])
+    assert ordering.isBetterThan(p[3, 3], p[3, 2])
+    assert ordering.areIncomparable(p[2, 3], p[3, 2])
+    assert ordering.areEquivalent(p[2, 3], same_rates)
 
-    assert ordering.getRelationWorseOrEquivalent().isPreorder()
-    assert ordering.getRelationEquivalent().isEquivalence()
-    assert ordering.getRelationWorse().isStrictOrder()
-    assert ordering.getRelationBetter().isStrictOrder()
+    assert ordering.isWorseThanOrEquivalentTo.isPreorder()
+    assert ordering.areEquivalent.isEquivalence()
+    assert ordering.isWorseThan.isStrictOrder()
+    assert ordering.isBetterThan.isStrictOrder()
 
 
 def test_coherence_with_the_orderings_of_each_score():
@@ -145,7 +145,7 @@ def test_coherence_with_the_orderings_of_each_score():
         RankingScore.getTruePositiveRate(),
     )
     ordering = PerformanceOrderingInducedByScores(scores)
-    preorder = ordering.getRelationWorseOrEquivalent()
+    preorder = ordering.isWorseThanOrEquivalentTo
     others = [PerformanceOrderingInducedByScores(score) for score in scores]
     performances = []
     for _ in range(25):
@@ -157,14 +157,14 @@ def test_coherence_with_the_orderings_of_each_score():
             )
         )
     relations = (
-        ordering.getRelationWorse(),
-        ordering.getRelationBetter(),
-        ordering.getRelationEquivalent(),
-        ordering.getRelationIncomparable(),
+        ordering.isWorseThan,
+        ordering.isBetterThan,
+        ordering.areEquivalent,
+        ordering.areIncomparable,
     )
     for p1 in performances:
         for p2 in performances:
-            expected = all(o.getRelationWorseOrEquivalent()(p1, p2) for o in others)
+            expected = all(o.isWorseThanOrEquivalentTo(p1, p2) for o in others)
             assert preorder(p1, p2) == expected
             assert sum(relation(p1, p2) for relation in relations) == 1
 
@@ -185,7 +185,7 @@ def test_opposite_scores():
             TransformedRankingScore.getFalsePositiveRate(),
         ]
     )
-    preorder = ordering.getRelationWorseOrEquivalent()
+    preorder = ordering.isWorseThanOrEquivalentTo
     assert preorder.isPreorder()
     assert not preorder(LOW, HIGH) and not preorder(HIGH, LOW)
     with pytest.raises(NotImplementedError):

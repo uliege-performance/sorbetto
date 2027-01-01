@@ -3,6 +3,7 @@
 
 import pytest
 
+from sorbetto.math import AbstractHomogeneousBinaryRelation
 from sorbetto.performance import (
     PerformanceOrdering,
     PerformanceOrderingInducedByScores,
@@ -18,49 +19,66 @@ TPR = PerformanceOrderingInducedByScores(RankingScore.getTruePositiveRate())
 
 
 def test_constructor():
-    preorder = ACCURACY.getRelationWorseOrEquivalent()
+    preorder = ACCURACY.isWorseThanOrEquivalentTo
     ordering = PerformanceOrdering(preorder)
-    assert ordering.getRelationWorseOrEquivalent() is preorder
+    assert ordering.isWorseThanOrEquivalentTo is preorder
     assert ordering.name == "performance ordering based on " + preorder.name
     assert PerformanceOrdering(preorder, "my name").name == "my name"
 
 
 def test_reversed_ordering():
-    ordering = PerformanceOrdering(ACCURACY.getRelationBetterOrEquivalent())
-    assert ordering.getRelationBetter()(LOW, HIGH)
-    assert ordering.getRelationWorse()(HIGH, LOW)
-    assert ordering.getRelationEquivalent()(LOW, LOW)
-    assert ordering.getRelationEquivalent().isEquivalence()
-    assert ordering.getRelationWorse().isStrictOrder()
+    ordering = PerformanceOrdering(ACCURACY.isBetterThanOrEquivalentTo)
+    assert ordering.isBetterThan(LOW, HIGH)
+    assert ordering.isWorseThan(HIGH, LOW)
+    assert ordering.areEquivalent(LOW, LOW)
+    assert ordering.areEquivalent.isEquivalence()
+    assert ordering.isWorseThan.isStrictOrder()
 
 
 def test_intersection_of_two_preorders():
     # Worse or equivalent for both scores. The intersection of two preorders is a preorder.
     ordering = PerformanceOrdering(
-        ACCURACY.getRelationWorseOrEquivalent() & TPR.getRelationWorseOrEquivalent()
+        ACCURACY.isWorseThanOrEquivalentTo & TPR.isWorseThanOrEquivalentTo
     )
     # The accuracy is higher than for LOW, but TPR is lower.
     other = TwoClassClassificationPerformance(0.75, 0.0, 0.25, 0.0)
-    assert ordering.getRelationWorse()(LOW, HIGH)
-    assert ordering.getRelationBetter()(HIGH, LOW)
-    assert ordering.getRelationIncomparable()(LOW, other)
-    assert not ordering.getRelationComparable()(LOW, other)
+    assert ordering.isWorseThan(LOW, HIGH)
+    assert ordering.isBetterThan(HIGH, LOW)
+    assert ordering.areIncomparable(LOW, other)
+    assert not ordering.areComparable(LOW, other)
 
 
 def test_relation_must_be_a_preorder():
     for not_preorder in (
-        ACCURACY.getRelationBetter(),
-        ACCURACY.getRelationWorse(),
-        ACCURACY.getRelationIncomparable(),
+        ACCURACY.isBetterThan,
+        ACCURACY.isWorseThan,
+        ACCURACY.areIncomparable,
     ):
         with pytest.raises(AssertionError):
             PerformanceOrdering(not_preorder)
 
     # It is not known if the union of two preorders is transitive.
-    union = ACCURACY.getRelationWorseOrEquivalent() | TPR.getRelationWorseOrEquivalent()
+    union = ACCURACY.isWorseThanOrEquivalentTo | TPR.isWorseThanOrEquivalentTo
     with pytest.raises(NotImplementedError):
         PerformanceOrdering(union)
 
     for not_relation in (ACCURACY, RankingScore.getAccuracy(), None):
         with pytest.raises(AssertionError):
             PerformanceOrdering(not_relation)
+
+
+def test_relations_are_precomputed_and_read_only():
+    for name in (
+        "isWorseThan",
+        "isBetterThan",
+        "areEquivalent",
+        "areIncomparable",
+        "isWorseThanOrEquivalentTo",
+        "isBetterThanOrEquivalentTo",
+        "areComparable",
+    ):
+        relation = getattr(ACCURACY, name)
+        assert isinstance(relation, AbstractHomogeneousBinaryRelation)
+        assert getattr(ACCURACY, name) is relation
+        with pytest.raises(AttributeError):
+            setattr(ACCURACY, name, relation)
