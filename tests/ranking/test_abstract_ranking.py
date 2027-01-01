@@ -5,7 +5,7 @@ import pytest
 
 from sorbetto.performance import (
     PerformanceOrdering,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
     TwoClassClassificationPerformance,
 )
 from sorbetto.ranking import AbstractRanking, Entity, RankingScore
@@ -28,7 +28,7 @@ class _Ranking(AbstractRanking):
 def test_performance_ordering():
     entities = [Entity(TwoClassClassificationPerformance(0.4, 0.1, 0.2, 0.3), "A")]
     score = RankingScore.getAccuracy()
-    ordering = PerformanceOrderingInducedByOneScore(score)
+    ordering = PerformanceOrderingInducedByScores(score)
     reversed_ordering = PerformanceOrdering(ordering.getRelationBetterOrEquivalent())
 
     for valid in (ordering, reversed_ordering):

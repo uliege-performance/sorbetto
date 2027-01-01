@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from sorbetto.performance import (
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
     TwoClassClassificationPerformance,
 )
 from sorbetto.ranking import Entity, RankingInducedByScore, RankingScore
@@ -125,7 +125,7 @@ def test_axiom_1_with_undefined_scores(seed):
     """
     rng = np.random.default_rng(seed)
     score = RankingScore.getPositivePredictiveValue()
-    ordering = PerformanceOrderingInducedByOneScore(score)
+    ordering = PerformanceOrderingInducedByScores(score)
     preorder = ordering.getRelationWorseOrEquivalent()
     entities = []
     for i in range(12):

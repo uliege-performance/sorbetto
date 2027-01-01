@@ -39,7 +39,7 @@ At a glance
    * - Ranking score :math:`R_I`
      - :class:`~sorbetto.ranking.RankingScore`
    * - Performance ordering :math:`\lesssim_X` induced by a score
-     - :class:`~sorbetto.performance.PerformanceOrderingInducedByOneScore`
+     - :class:`~sorbetto.performance.PerformanceOrderingInducedByScores`
    * - Ranking of entities :math:`rank_\mathbb{E}`
      - :class:`~sorbetto.ranking.RankingInducedByScore`
 
@@ -199,8 +199,9 @@ Axioms and theorems (Sections 4.1 and 4.2)
      - Not checked
      - They are satisfied with all ranking scores (Section A.6.1).
    * - Theorem 1: ordering :math:`\lesssim_X` induced by a score
-     - :class:`~sorbetto.performance.PerformanceOrderingInducedByOneScore`
-     - The equality :math:`P_1=P_2` is tested without any tolerance.
+     - :class:`~sorbetto.performance.PerformanceOrderingInducedByScores`
+     - The equality :math:`P_1=P_2` is tested without any tolerance. Sorbetto also
+       accepts several scores: the ordering is then the intersection of theirs.
    * - Theorems 2 and 3
      - Not checked
      - They are satisfied with all ranking scores (Section A.6.1).

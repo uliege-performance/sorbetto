@@ -5,7 +5,7 @@ import pytest
 
 from sorbetto.performance import (
     PerformanceOrdering,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
     TwoClassClassificationPerformance,
 )
 from sorbetto.ranking import RankingScore
@@ -13,8 +13,8 @@ from sorbetto.ranking import RankingScore
 LOW = TwoClassClassificationPerformance(0.25, 0.25, 0.25, 0.25)
 HIGH = TwoClassClassificationPerformance(0.5, 0.125, 0.125, 0.25)
 
-ACCURACY = PerformanceOrderingInducedByOneScore(RankingScore.getAccuracy())
-TPR = PerformanceOrderingInducedByOneScore(RankingScore.getTruePositiveRate())
+ACCURACY = PerformanceOrderingInducedByScores(RankingScore.getAccuracy())
+TPR = PerformanceOrderingInducedByScores(RankingScore.getTruePositiveRate())
 
 
 def test_constructor():

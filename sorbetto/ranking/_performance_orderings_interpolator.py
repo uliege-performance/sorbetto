@@ -28,8 +28,8 @@ from sorbetto.performance._constraint_fixed_prediction_rates import (
 from sorbetto.performance._finite_set_of_two_class_classification_performances import (
     FiniteSetOfTwoClassClassificationPerformances,
 )
-from sorbetto.performance._performance_ordering_induced_by_one_score import (
-    PerformanceOrderingInducedByOneScore,
+from sorbetto.performance._performance_ordering_induced_by_scores import (
+    PerformanceOrderingInducedByScores,
 )
 from sorbetto.performance._two_class_classification_performance import (
     TwoClassClassificationPerformance,
@@ -115,8 +115,8 @@ class PerformanceOrderingsInterpolator:
 
     def __init__(
         self,
-        ordering_1: PerformanceOrderingInducedByOneScore,
-        ordering_2: PerformanceOrderingInducedByOneScore,
+        ordering_1: PerformanceOrderingInducedByScores,
+        ordering_2: PerformanceOrderingInducedByScores,
         constraint_on_performances: ConstraintFixedClassPriors
         | ConstraintFixedPredictionRates
         | None,
@@ -156,13 +156,13 @@ class PerformanceOrderingsInterpolator:
 
     def _precomputeImportanceSatisfyingTheConstraint(
         self,
-        ordering: PerformanceOrderingInducedByOneScore,
+        ordering: PerformanceOrderingInducedByScores,
     ) -> Importance:
         """
         Returns the importances corresponding to the given ordering and constraint.
         """
         constraint_on_performances = self._constraint_on_performances
-        assert isinstance(ordering, PerformanceOrderingInducedByOneScore)
+        assert isinstance(ordering, PerformanceOrderingInducedByScores)
         score = ordering.score
         assert isinstance(score, RankingScore)
         importance = score.importance
@@ -328,25 +328,25 @@ class PerformanceOrderingsInterpolator:
         assert self._constraint_on_importances(importance)
         return importance
 
-    def getPerformanceOrdering1(self) -> PerformanceOrderingInducedByOneScore:
+    def getPerformanceOrdering1(self) -> PerformanceOrderingInducedByScores:
         """
         Returns the first performance ordering.
         """
         score = RankingScore(self._importance_1)
-        ordering = PerformanceOrderingInducedByOneScore(score)
+        ordering = PerformanceOrderingInducedByScores(score)
         return ordering
 
-    def getPerformanceOrdering2(self) -> PerformanceOrderingInducedByOneScore:
+    def getPerformanceOrdering2(self) -> PerformanceOrderingInducedByScores:
         """
         Returns the second performance ordering.
         """
         score = RankingScore(self._importance_2)
-        ordering = PerformanceOrderingInducedByOneScore(score)
+        ordering = PerformanceOrderingInducedByScores(score)
         return ordering
 
     def getInterpolatedPerformanceOrdering(
         self, weight: float
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the interpolated performance ordering between the two orderings, with the given weight.
 
@@ -358,7 +358,7 @@ class PerformanceOrderingsInterpolator:
         """
         importance = self.getInterpolatedImportance(weight)
         score = RankingScore(importance)
-        ordering = PerformanceOrderingInducedByOneScore(score)
+        ordering = PerformanceOrderingInducedByScores(score)
         return ordering
 
     def getMeanGenerator(self) -> LinearFractionalTransformation:

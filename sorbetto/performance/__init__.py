@@ -13,8 +13,8 @@ from ._finite_set_of_two_class_classification_performances import (
 )
 from ._maximum_skill_score import MaximumSkillScore
 from ._performance_ordering import PerformanceOrdering
-from ._performance_ordering_induced_by_one_score import (
-    PerformanceOrderingInducedByOneScore,
+from ._performance_ordering_induced_by_scores import (
+    PerformanceOrderingInducedByScores,
 )
 from ._two_class_classification_performance import TwoClassClassificationPerformance
 
@@ -27,6 +27,6 @@ __all__ = [
     "FiniteSetOfTwoClassClassificationPerformances",
     "MaximumSkillScore",
     "PerformanceOrdering",
-    "PerformanceOrderingInducedByOneScore",
+    "PerformanceOrderingInducedByScores",
     "TwoClassClassificationPerformance",
 ]

@@ -13,8 +13,8 @@ from sorbetto.performance._constraint_fixed_class_priors import (
 from sorbetto.performance._constraint_fixed_prediction_rates import (
     ConstraintFixedPredictionRates,
 )
-from sorbetto.performance._performance_ordering_induced_by_one_score import (
-    PerformanceOrderingInducedByOneScore,
+from sorbetto.performance._performance_ordering_induced_by_scores import (
+    PerformanceOrderingInducedByScores,
 )
 from sorbetto.performance_distribution._uniform_distribution_of_two_class_classification_performances import (
     UniformDistributionOfTwoClassClassificationPerformances,
@@ -62,8 +62,8 @@ def test_weight_0_no_constraint():
     importance_1 = Importance(itn, ifp, ifn, itp, name="Importance1")
     itn, ifp, ifn, itp = c_2 * (1 - a_2), (1 - c_2) * (1 - b), (1 - c_2) * b, c_2 * a_2
     importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
-    ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-    ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+    ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+    ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
@@ -80,8 +80,8 @@ def test_weight_0_no_constraint():
     importance_1 = Importance(itn, ifp, ifn, itp, name="Importance1")
     itn, ifp, ifn, itp = c_2 * (1 - a), (1 - c_2) * (1 - b_2), (1 - c_2) * b_2, c_2 * a
     importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
-    ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-    ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+    ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+    ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
@@ -99,8 +99,8 @@ def test_weight_0_with_constraints():
         [1.0, 1.0, 1.0, 1.0]
     )  # uniform distribution
     importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
-    ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-    ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+    ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+    ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
     constraint = ConstraintFixedClassPriors(0.7)
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
@@ -125,8 +125,8 @@ def test_weight_1_no_constraint():
     importance_1 = Importance(itn, ifp, ifn, itp, name="Importance1")
     itn, ifp, ifn, itp = c_2 * (1 - a_2), (1 - c_2) * (1 - b), (1 - c_2) * b, c_2 * a_2
     importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
-    ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-    ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+    ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+    ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
@@ -143,8 +143,8 @@ def test_weight_1_no_constraint():
     importance_1 = Importance(itn, ifp, ifn, itp, name="Importance1")
     itn, ifp, ifn, itp = c_2 * (1 - a), (1 - c_2) * (1 - b_2), (1 - c_2) * b_2, c_2 * a
     importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
-    ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-    ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+    ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+    ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
@@ -162,8 +162,8 @@ def test_weight_1_with_constraints():
         [1.0, 1.0, 1.0, 1.0]
     )  # uniform distribution
     importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
-    ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-    ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+    ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+    ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
     constraint = ConstraintFixedClassPriors(0.7)
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
@@ -180,39 +180,39 @@ def test_weight_1_with_constraints():
 
 def test_tpr_ppv():
     tpr = RankingScore.getTruePositiveRate()
-    ordering_1 = PerformanceOrderingInducedByOneScore(tpr)
+    ordering_1 = PerformanceOrderingInducedByScores(tpr)
     ppv = RankingScore.getPositivePredictiveValue()
-    ordering_2 = PerformanceOrderingInducedByOneScore(ppv)
+    ordering_2 = PerformanceOrderingInducedByScores(ppv)
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
     weight = 0.5
     ordering = interpolator.getInterpolatedPerformanceOrdering(weight)
     f1 = RankingScore.getF()
-    expected_ordering = PerformanceOrderingInducedByOneScore(f1)
+    expected_ordering = PerformanceOrderingInducedByScores(f1)
     _assert_same_performance_ordering(ordering, expected_ordering)
 
 
 def test_tnr_npv():
     tnr = RankingScore.getTrueNegativeRate()
-    ordering_1 = PerformanceOrderingInducedByOneScore(tnr)
+    ordering_1 = PerformanceOrderingInducedByScores(tnr)
     npv = RankingScore.getNegativePredictiveValue()
-    ordering_2 = PerformanceOrderingInducedByOneScore(npv)
+    ordering_2 = PerformanceOrderingInducedByScores(npv)
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
     weight = 0.5
     ordering = interpolator.getInterpolatedPerformanceOrdering(weight)
     invf1 = RankingScore.getInverseF()
-    expected_ordering = PerformanceOrderingInducedByOneScore(invf1)
+    expected_ordering = PerformanceOrderingInducedByScores(invf1)
     _assert_same_performance_ordering(ordering, expected_ordering)
 
 
 def test_npv_ppv():
     npv = RankingScore.getNegativePredictiveValue()
-    ordering_1 = PerformanceOrderingInducedByOneScore(npv)
+    ordering_1 = PerformanceOrderingInducedByScores(npv)
     ppv = RankingScore.getPositivePredictiveValue()
-    ordering_2 = PerformanceOrderingInducedByOneScore(ppv)
+    ordering_2 = PerformanceOrderingInducedByScores(ppv)
 
     prior_pos = np.random.random()
     constraint = ConstraintFixedClassPriors(prior_pos)
@@ -220,7 +220,7 @@ def test_npv_ppv():
     weight = 0.5
     ordering = interpolator.getInterpolatedPerformanceOrdering(weight)
     ba = RankingScore.getBalancedAccuracy(prior_pos)
-    expected_ordering = PerformanceOrderingInducedByOneScore(ba)
+    expected_ordering = PerformanceOrderingInducedByScores(ba)
     _assert_same_performance_ordering(ordering, expected_ordering)
 
     weight = 1.0 - prior_pos
@@ -233,24 +233,24 @@ def test_npv_ppv():
 
 def test_fone_invfone():
     f1 = RankingScore.getF()
-    ordering_1 = PerformanceOrderingInducedByOneScore(f1)
+    ordering_1 = PerformanceOrderingInducedByScores(f1)
     invf1 = RankingScore.getInverseF()
-    ordering_2 = PerformanceOrderingInducedByOneScore(invf1)
+    ordering_2 = PerformanceOrderingInducedByScores(invf1)
 
     constraint = None
     interpolator = PerformanceOrderingsInterpolator(ordering_1, ordering_2, constraint)
     weight = 0.5
     ordering = interpolator.getInterpolatedPerformanceOrdering(weight)
     a = RankingScore.getAccuracy()
-    expected_ordering = PerformanceOrderingInducedByOneScore(a)
+    expected_ordering = PerformanceOrderingInducedByScores(a)
     _assert_same_performance_ordering(ordering, expected_ordering)
 
 
 def test_tnr_tpr():
     tnr = RankingScore.getTrueNegativeRate()
-    ordering_1 = PerformanceOrderingInducedByOneScore(tnr)
+    ordering_1 = PerformanceOrderingInducedByScores(tnr)
     tpr = RankingScore.getTruePositiveRate()
-    ordering_2 = PerformanceOrderingInducedByOneScore(tpr)
+    ordering_2 = PerformanceOrderingInducedByScores(tpr)
 
     prior_pos = np.random.random()
     constraint = ConstraintFixedClassPriors(prior_pos)
@@ -295,8 +295,8 @@ def test_generator_without_constraint_horizontal():
         )
         importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
 
-        ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-        ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+        ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+        ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
         constraint = None
         interpolator = PerformanceOrderingsInterpolator(
@@ -343,8 +343,8 @@ def test_generator_without_constraint_vertical():
         )
         importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
 
-        ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-        ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+        ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+        ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
         constraint = None
         interpolator = PerformanceOrderingsInterpolator(
@@ -382,8 +382,8 @@ def test_generator_with_constraint_fixed_class_priors():
         )  # uniform distribution
         importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
 
-        ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-        ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+        ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+        ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
         constraint = ConstraintFixedClassPriors(prior_pos)
         interpolator = PerformanceOrderingsInterpolator(
@@ -424,8 +424,8 @@ def test_generator_with_constraint_fixed_prediction_rates():
         )  # uniform distribution
         importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
 
-        ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-        ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+        ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+        ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
         constraint = ConstraintFixedPredictionRates(rate_pos)
         interpolator = PerformanceOrderingsInterpolator(
@@ -467,8 +467,8 @@ def test_get_weight_for_equivalence():
         )  # uniform distribution
         importance_2 = Importance(itn, ifp, ifn, itp, name="Importance2")
 
-        ordering_1 = PerformanceOrderingInducedByOneScore(RankingScore(importance_1))
-        ordering_2 = PerformanceOrderingInducedByOneScore(RankingScore(importance_2))
+        ordering_1 = PerformanceOrderingInducedByScores(RankingScore(importance_1))
+        ordering_2 = PerformanceOrderingInducedByScores(RankingScore(importance_2))
 
         constraint = ConstraintFixedClassPriors(prior_pos)
         interpolator = PerformanceOrderingsInterpolator(
@@ -506,8 +506,8 @@ def test_optimal_tradeoff():
         score_1 = RankingScore(importance_1)
         score_2 = RankingScore(importance_2)
 
-        ordering_1 = PerformanceOrderingInducedByOneScore(score_1)
-        ordering_2 = PerformanceOrderingInducedByOneScore(score_2)
+        ordering_1 = PerformanceOrderingInducedByScores(score_1)
+        ordering_2 = PerformanceOrderingInducedByScores(score_2)
 
         constraint = ConstraintFixedClassPriors(prior_pos)
         interpolator = PerformanceOrderingsInterpolator(

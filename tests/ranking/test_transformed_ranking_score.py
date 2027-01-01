@@ -17,7 +17,7 @@ from sorbetto.performance import (
     AbstractScore,
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
     TwoClassClassificationPerformance,
 )
 from sorbetto.performance_distribution import (
@@ -423,10 +423,10 @@ def test_performance_ordering(key):
         TwoClassClassificationPerformance(a / 2, (1 - a) / 2, (1 - a) / 2, a / 2)
         for a in (0.0, 0.1, 0.3, 0.4, 0.6, 0.7, 0.9, 1.0)
     ]
-    original = PerformanceOrderingInducedByOneScore(
+    original = PerformanceOrderingInducedByScores(
         accuracy
     ).getRelationWorseOrEquivalent()
-    transformed = PerformanceOrderingInducedByOneScore(
+    transformed = PerformanceOrderingInducedByScores(
         score
     ).getRelationWorseOrEquivalent()
     pairs = [(p1, p2) for p1 in performances for p2 in performances]

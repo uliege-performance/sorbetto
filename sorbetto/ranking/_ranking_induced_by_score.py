@@ -9,7 +9,7 @@ from matplotlib.figure import Figure
 
 from sorbetto.performance import (
     AbstractScore,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
 )
 
 from ._abstract_ranking import AbstractRanking
@@ -133,7 +133,7 @@ class RankingInducedByScore(AbstractRanking):
             # As for equal values, the rank decreases with the position in the list.
             self._stable_ranks[i] = sum(j >= i for j in same)
 
-        performance_ordering = PerformanceOrderingInducedByOneScore(score)
+        performance_ordering = PerformanceOrderingInducedByScores(score)
 
         if name is None:
             name = "ranking of {} entities induced by the score {}".format(

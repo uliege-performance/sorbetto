@@ -1,6 +1,10 @@
 # Copyright (c) 2025-2027, Sébastien Piérard et al.
 # SPDX-License-Identifier: Apache-2.0
 
+from collections.abc import Iterable
+from functools import reduce
+from operator import and_
+
 import numpy as np
 
 from sorbetto.math import AbstractHomogeneousBinaryRelation
@@ -12,19 +16,35 @@ from ._two_class_classification_performance import (
 )
 
 
-class PerformanceOrderingInducedByOneScore(PerformanceOrdering):
+class PerformanceOrderingInducedByScores(PerformanceOrdering):
     r"""
-    The performance ordering :math:`\lesssim_X` induced by a score :math:`X`: the higher the
-    value of the score, the better the performance. The performances for which the score
-    is undefined are equivalent to themselves, and incomparable to all others.
+    The performance ordering induced by one or several scores.
 
-    See Theorem 1 of :cite:t:`Pierard2025Foundations`.
+    With one score :math:`X`, this is the ordering :math:`\lesssim_X` of Theorem 1 of
+    :cite:t:`Pierard2025Foundations`: the higher the value of the score, the better the
+    performance. The performances for which the score is undefined are equivalent to
+    themselves, and incomparable to all others.
+
+    With several scores :math:`X_1, \ldots, X_n`, a performance is worse than or equivalent
+    to another one when this is the case for all the scores:
+
+    .. math::
+        P_1 \lesssim P_2 \Leftrightarrow
+        P_1 \lesssim_{X_1} P_2 \wedge \ldots \wedge P_1 \lesssim_{X_n} P_2
+
+    This is also a preorder, as the intersection of preorders is always a preorder. So,
+
+    - two performances are equivalent when they are equivalent for all the scores;
+    - a performance is better than another one when it is better for at least one score,
+      and better or equivalent for all the others (this is the Pareto dominance);
+    - two performances are incomparable when the scores disagree, or when they are
+      incomparable for at least one score.
     """
 
     class Preorder(AbstractHomogeneousBinaryRelation):
         r"""
         The relation "worse than or equivalent to", :math:`\lesssim_X`, for the performance
-        ordering induced by a score :math:`X`. It is a preorder.
+        ordering induced by only one score :math:`X`. It is a preorder.
         """
 
         def __init__(self, score: AbstractScore, name: str | None = None):
@@ -166,26 +186,63 @@ class PerformanceOrderingInducedByOneScore(PerformanceOrdering):
             else:
                 return v1 <= v2
 
-    def __init__(self, score: AbstractScore, name: str | None = None):
+    def __init__(
+        self,
+        scores: AbstractScore | Iterable[AbstractScore],
+        name: str | None = None,
+    ):
         """
-        Initializes the performance ordering induced by a score.
+        Initializes the performance ordering induced by one or several scores.
 
         Args:
-            score (AbstractScore): the score.
+            scores (AbstractScore | Iterable[AbstractScore]): the scores, at least one. Their
+                order has an effect only on the names. Lists and tuples are accepted, and
+                not only sets, because some scores are not hashable. A score can also be
+                given directly, when there is only one.
             name (str | None, optional): the name of the ordering. Defaults to None.
         """
-        assert isinstance(score, AbstractScore)
-        self._score = score
+        if isinstance(scores, AbstractScore):
+            scores = (scores,)
+        scores = tuple(scores)
+        assert len(scores) > 0
+        for score in scores:
+            assert isinstance(score, AbstractScore)
+        self._scores = scores
+        # The intersection of preorders is a preorder.
+        preorder = reduce(
+            and_,
+            (PerformanceOrderingInducedByScores.Preorder(score) for score in scores),
+        )
         if name is None:
-            name = "performance ordering induced by {}".format(score.name)
-        preorder = PerformanceOrderingInducedByOneScore.Preorder(score)
+            names = ", ".join(score.name for score in scores)
+            name = "performance ordering induced by {}".format(names)
         super().__init__(preorder, name)
 
     # TODO add a warning when the score is not a RankingScore. But how can we do that? The class RankingScore is at a higher level in the modules, and thus unknown here :-(
 
     @property
+    def scores(self) -> tuple[AbstractScore, ...]:
+        """
+        The scores that induce this performance ordering.
+        """
+        return self._scores
+
+    @property
     def score(self) -> AbstractScore:
-        return self._score
+        """
+        The score that induces this performance ordering, when there is only one.
+
+        Raises:
+            ValueError: if there are several scores.
+        """
+        if len(self._scores) != 1:
+            raise ValueError(
+                f'The "{self.name}" is induced by {len(self._scores)} scores, not by only one.'
+            )
+        return self._scores[0]
 
     def __str__(self) -> str:
-        return f"PerformanceOrderingInducedByOneScore(name={self.name}, score={self._score})"
+        scores = ", ".join(str(score) for score in self._scores)
+        return (
+            f"PerformanceOrderingInducedByScores(name={self.name}, scores=[{scores}])"
+        )

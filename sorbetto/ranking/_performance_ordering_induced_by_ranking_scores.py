@@ -7,13 +7,13 @@ from sorbetto.importance._importance import Importance
 from sorbetto.importance._linear_interpolation_of_importances import (
     LinearInterpolationOfImportances,
 )
-from sorbetto.performance._performance_ordering_induced_by_one_score import (
-    PerformanceOrderingInducedByOneScore,
+from sorbetto.performance._performance_ordering_induced_by_scores import (
+    PerformanceOrderingInducedByScores,
 )
 from sorbetto.ranking._ranking_score import RankingScore
 
 
-class PerformanceOrderingInducedByRankingScores(PerformanceOrderingInducedByOneScore):
+class PerformanceOrderingInducedByRankingScores(PerformanceOrderingInducedByScores):
     """
     This class represents the performance ordering induced by all the ranking
     scores :math:`R_I` sharing the same values for :math:`a(I)=\\frac{I(tp)}{I(tn)+I(tp)}`
@@ -60,7 +60,7 @@ class PerformanceOrderingInducedByRankingScores(PerformanceOrderingInducedByOneS
         self._b = b
         score = self.getCanonicalRankingScore()
         name = "performance ordering for (a,b)=({:g},{:g})".format(a, b)
-        PerformanceOrderingInducedByOneScore.__init__(self, score, name)
+        PerformanceOrderingInducedByScores.__init__(self, score, name)
 
     def getCanonicalRankingScore(self) -> RankingScore:
         """

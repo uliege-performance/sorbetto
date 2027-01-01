@@ -4,7 +4,7 @@
 import pytest
 
 from sorbetto.performance import (
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
     TwoClassClassificationPerformance,
 )
 from sorbetto.ranking import RankingScore
@@ -49,7 +49,7 @@ def test_ordering_of_almost_equal_performances():
     With a tolerance in the equality, these performances would be equivalent when they
     are consecutive, but not all of them: the ordering would not be transitive.
     """
-    ordering = PerformanceOrderingInducedByOneScore(RankingScore.getAccuracy())
+    ordering = PerformanceOrderingInducedByScores(RankingScore.getAccuracy())
     preorder = ordering.getRelationWorseOrEquivalent()
     performances = [_getPerformance(i * 1e-6) for i in range(10)]
     for i, p1 in enumerate(performances):

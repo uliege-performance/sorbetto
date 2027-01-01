@@ -15,7 +15,7 @@ from sorbetto.importance import (
     LinearInterpolationOfImportances,
 )
 from sorbetto.performance import (
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
 )
 from sorbetto.performance._constraint_fixed_class_priors import (
     ConstraintFixedClassPriors,
@@ -226,8 +226,8 @@ class AbstractParameterization(ABC, Named):
         else:
             return Point(param1, param2)
 
-    def locateOrdering(self, ordering: PerformanceOrderingInducedByOneScore) -> Point:
-        assert isinstance(ordering, PerformanceOrderingInducedByOneScore)
+    def locateOrdering(self, ordering: PerformanceOrderingInducedByScores) -> Point:
+        assert isinstance(ordering, PerformanceOrderingInducedByScores)
         score = ordering.score
         assert isinstance(score, RankingScore)
         param1 = self.getValueParameter1(score)

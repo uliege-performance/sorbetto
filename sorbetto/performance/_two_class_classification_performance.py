@@ -308,7 +308,7 @@ class TwoClassClassificationPerformance(AbstractPerformance):
         induced by a score :math:`X` is defined with the help of the equality between
         performances: :math:`P_1 \lesssim_X P_2` when either :math:`P_1 = P_2`, or
         :math:`X(P_1) \le X(P_2)` with both values defined. This is what
-        :class:`sorbetto.performance.PerformanceOrderingInducedByOneScore` implements.
+        :class:`sorbetto.performance.PerformanceOrderingInducedByScores` implements.
 
         Adding a tolerance, no matter how small it is, would break the following.
 

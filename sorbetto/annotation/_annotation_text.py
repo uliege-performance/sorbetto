@@ -19,7 +19,7 @@ from sorbetto.importance import (
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
 )
 from sorbetto.ranking import RankingScore, TransformedRankingScore
 
@@ -40,6 +40,11 @@ class AnnotationText(AbstractAnnotation):
     increasing on :math:`(0,1)`. The text is then placed where the performance ordering induced
     by :math:`R_I` is, because :math:`X` ranks in the same way. Be careful, the value shown by a
     :class:`~sorbetto.tile.ValueTile` at this point is not the value of :math:`X`.
+
+    The performance orderings on Tiles are those induced by a single ranking score, or by a
+    strictly increasing transformation of it. So, the location can be given by a
+    :class:`~sorbetto.performance.PerformanceOrderingInducedByScores` only if it is induced by
+    a single score, for which the conditions are the same as here above.
     """
 
     def __init__(
@@ -47,7 +52,7 @@ class AnnotationText(AbstractAnnotation):
         location: Importance
         | RankingScore
         | TransformedRankingScore
-        | PerformanceOrderingInducedByOneScore
+        | PerformanceOrderingInducedByScores
         | Point,
         label: str | None = None,
         **plt_kwargs,
@@ -56,7 +61,7 @@ class AnnotationText(AbstractAnnotation):
         Initializes a new annotation for a text object.
 
         Args:
-            location (Importance | RankingScore | TransformedRankingScore | PerformanceOrderingInducedByOneScore | Point): where to write the label
+            location (Importance | RankingScore | TransformedRankingScore | PerformanceOrderingInducedByScores | Point): where to write the label
             label (str | None, optional): what text to write (if None, will
                 attempt to use the shortName of the location). Defaults to None.
 
@@ -64,8 +69,10 @@ class AnnotationText(AbstractAnnotation):
         override the marker color using 'markerfacecolor' and 'markeredgecolor'.
 
         Raises:
-            ValueError: if the location is a TransformedRankingScore whose transformation is
-                not strictly increasing on the open interval (0, 1).
+            ValueError: if the location is a performance ordering induced by several scores.
+            ValueError: if the location is, or is the performance ordering induced by, a
+                TransformedRankingScore whose transformation is not strictly increasing on the
+                open interval (0, 1).
         """
 
         assert isinstance(
@@ -74,19 +81,27 @@ class AnnotationText(AbstractAnnotation):
                 Importance,
                 RankingScore,
                 TransformedRankingScore,
-                PerformanceOrderingInducedByOneScore,
+                PerformanceOrderingInducedByScores,
                 Point,
             ),
         )
-        if isinstance(location, PerformanceOrderingInducedByOneScore):
-            assert isinstance(location.score, RankingScore)
-        if isinstance(location, TransformedRankingScore):
-            # We do not use location.inducesSamePerformanceOrdering(), as it also requires the
+        if isinstance(location, PerformanceOrderingInducedByScores):
+            if len(location.scores) != 1:
+                raise ValueError(
+                    f'The "{location.name}" cannot be placed on a Tile, because it is induced '
+                    f"by {len(location.scores)} scores, and not by a single one."
+                )
+            score = location.score
+            assert isinstance(score, (RankingScore, TransformedRankingScore))
+        else:
+            score = location
+        if isinstance(score, TransformedRankingScore):
+            # We do not use score.inducesSamePerformanceOrdering(), as it also requires the
             # transformation to be defined at 0 and 1. This would exclude the positive
             # likelihood ratio, although it ranks as PPV wherever it is defined.
-            if not location.transformation.isStrictlyIncreasing(0.0, 1.0):
+            if not score.transformation.isStrictlyIncreasing(0.0, 1.0):
                 raise ValueError(
-                    f'The score "{location.name}" cannot be placed on a Tile, because its '
+                    f'The score "{score.name}" cannot be placed on a Tile, because its '
                     "transformation is not strictly increasing on (0, 1)."
                 )
         self._location = location
@@ -100,7 +115,7 @@ class AnnotationText(AbstractAnnotation):
         elif isinstance(location, (RankingScore, TransformedRankingScore)):
             score = location
             label = score.shortLabel
-        elif isinstance(location, PerformanceOrderingInducedByOneScore):
+        elif isinstance(location, PerformanceOrderingInducedByScores):
             ordering = location
             score = ordering.score
             label = "≲[" + score.shortLabel + "]"
@@ -115,7 +130,7 @@ class AnnotationText(AbstractAnnotation):
         parameterization = tile.parameterization
         location = self._location
 
-        if isinstance(location, PerformanceOrderingInducedByOneScore):
+        if isinstance(location, PerformanceOrderingInducedByScores):
             location = location.score
 
         if isinstance(location, Importance):
@@ -216,7 +231,7 @@ class AnnotationText(AbstractAnnotation):
         Checks if this Annotation is compatible with the given constraint on importances. There
         are compatibility issues to be checked when the annotation is placed at a location that
         is either an Importance object or a RankingScore object. Note, however, that there is
-        no compatibility issue when the location is PerformanceOrderingInducedByOneScore object,
+        no compatibility issue when the location is PerformanceOrderingInducedByScores object,
         as the ordering is the same for a whole bunch of importances. This is also the case for
         a TransformedRankingScore object, as only its ordering determines the location. A Point
         object is compatible, unless it has been computed for a different constraint.
@@ -237,7 +252,7 @@ class AnnotationText(AbstractAnnotation):
             importance = rankingScore.importance
             return constraint(importance)
         elif isinstance(
-            location, (TransformedRankingScore, PerformanceOrderingInducedByOneScore)
+            location, (TransformedRankingScore, PerformanceOrderingInducedByScores)
         ):
             return True
         elif isinstance(location, Point):
@@ -322,13 +337,11 @@ class AnnotationText(AbstractAnnotation):
             constraint = score.constraint
             if isinstance(constraint, ConstraintFixedClassPriors):
                 return constraint
-        elif isinstance(self._location, PerformanceOrderingInducedByOneScore):
+        elif isinstance(self._location, PerformanceOrderingInducedByScores):
             ordering = self._location
-            score = ordering.score
-            if isinstance(score, RankingScore):
-                constraint = score.constraint
-                if isinstance(constraint, ConstraintFixedClassPriors):
-                    return constraint
+            constraint = ordering.score.constraint
+            if isinstance(constraint, ConstraintFixedClassPriors):
+                return constraint
         elif isinstance(self._location, Point):
             point = self._location
             constraint = None
@@ -347,13 +360,11 @@ class AnnotationText(AbstractAnnotation):
             constraint = score.constraint
             if isinstance(constraint, ConstraintFixedPredictionRates):
                 return constraint
-        elif isinstance(self._location, PerformanceOrderingInducedByOneScore):
+        elif isinstance(self._location, PerformanceOrderingInducedByScores):
             ordering = self._location
-            score = ordering.score
-            if isinstance(score, RankingScore):
-                constraint = score.constraint
-                if isinstance(constraint, ConstraintFixedPredictionRates):
-                    return constraint
+            constraint = ordering.score.constraint
+            if isinstance(constraint, ConstraintFixedPredictionRates):
+                return constraint
         elif isinstance(self._location, Point):
             point = self._location
             constraint = None

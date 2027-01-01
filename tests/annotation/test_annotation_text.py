@@ -14,7 +14,10 @@ from sorbetto.parameterization import (
     ParameterizationAdaptedToClassPriors,
     ParameterizationDefault,
 )
-from sorbetto.performance import TwoClassClassificationPerformance
+from sorbetto.performance import (
+    PerformanceOrderingInducedByScores,
+    TwoClassClassificationPerformance,
+)
 from sorbetto.ranking import RankingScore, SkillScore, TransformedRankingScore
 from sorbetto.tile import Tile, ValueTile
 
@@ -91,6 +94,39 @@ def test_location_of_varkappa():
 def test_not_increasing_transformation(score):
     with pytest.raises(ValueError):
         AnnotationText(score)
+    with pytest.raises(ValueError):
+        AnnotationText(PerformanceOrderingInducedByScores(score))
+
+
+@pytest.mark.parametrize(
+    "score", [RankingScore.getAccuracy(), *INCREASING], ids=lambda score: score.name
+)
+def test_ordering_induced_by_a_single_score(score):
+    annotation = AnnotationText(PerformanceOrderingInducedByScores(score))
+    expected = AnnotationText(score)
+    assert annotation.getLabel() == "≲[" + score.shortLabel + "]"
+
+    tile = _getTile()
+    tile.appendAnnotation(annotation)
+    assert list(tile.genAnnotations()) == [annotation]
+    point = annotation.getLocationAsPoint(tile)
+    expected_point = expected.getLocationAsPoint(tile)
+    assert (point.x, point.y) == (expected_point.x, expected_point.y)
+
+    constraint = annotation.getConstraintOnClassPriors()
+    assert constraint == expected.getConstraintOnClassPriors()
+    constraint = annotation.getConstraintOnPredictionRates()
+    assert constraint == expected.getConstraintOnPredictionRates()
+
+
+def test_ordering_induced_by_several_scores():
+    ordering = PerformanceOrderingInducedByScores(
+        [RankingScore.getTrueNegativeRate(), RankingScore.getTruePositiveRate()]
+    )
+    with pytest.raises(ValueError, match="by 2 scores"):
+        AnnotationText(ordering)
+    with pytest.raises(ValueError, match="by 2 scores"):
+        AnnotationText(ordering, "my label")
 
 
 def test_constraints():

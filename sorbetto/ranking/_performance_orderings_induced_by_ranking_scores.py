@@ -8,7 +8,7 @@ from sorbetto.importance import Importance
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
 )
 
 from ._ranking_score import RankingScore
@@ -23,19 +23,19 @@ from ._ranking_score import RankingScore
 # .      that can be implemented by comparing the values of "a" and "b". There is also the fact that it is
 # .      a point on the manifold that we studied in our paper. And last but not least, we need to have
 # .      the possibility to have a constraint on performances associated to the performance ordering,
-# .      which is not (yet?) in PerformanceOrderingInducedByOneScore
+# .      which is not (yet?) in PerformanceOrderingInducedByScores
 
 
 class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def _copyPerformanceOrdering(
-        to_mimic: PerformanceOrderingInducedByOneScore | RankingScore,
+        to_mimic: PerformanceOrderingInducedByScores | RankingScore,
         name: str | None,
         abbreviation: str | None,
         symbol: str | None,
         additional_constraint: Any = None,
-    ) -> PerformanceOrderingInducedByOneScore:
-        if isinstance(to_mimic, PerformanceOrderingInducedByOneScore):
+    ) -> PerformanceOrderingInducedByScores:
+        if isinstance(to_mimic, PerformanceOrderingInducedByScores):
             score = to_mimic.score
         elif isinstance(to_mimic, RankingScore):
             score = to_mimic
@@ -59,226 +59,226 @@ class PerformanceOrderingsInducedByRankingScores:
         # and rename the ranking score. This is risky because the library user can
         # retrieve this score: he would then be mistaken if he used it to obtain values!
         new_score.rename(name, abbreviation, symbol)
-        return PerformanceOrderingInducedByOneScore(new_score)
+        return PerformanceOrderingInducedByScores(new_score)
 
     @staticmethod
-    def getTrueNegativeRate() -> PerformanceOrderingInducedByOneScore:
+    def getTrueNegativeRate() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *True Negative Rate*.
         See :meth:`sorbetto.ranking.RankingScore.getTrueNegativeRate`
         """
         score = RankingScore.getTrueNegativeRate()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getTruePositiveRate() -> PerformanceOrderingInducedByOneScore:
+    def getTruePositiveRate() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *True Positive Rate*.
         See :meth:`sorbetto.ranking.RankingScore.getTruePositiveRate`
         """
         score = RankingScore.getTruePositiveRate()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getSpecificity() -> PerformanceOrderingInducedByOneScore:
+    def getSpecificity() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Specificity*.
         See :meth:`sorbetto.ranking.RankingScore.getSpecificity`
         """
         score = RankingScore.getSpecificity()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getSelectivity() -> PerformanceOrderingInducedByOneScore:
+    def getSelectivity() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Selectivity*.
         See :meth:`sorbetto.ranking.RankingScore.getSelectivity`
         """
         score = RankingScore.getSelectivity()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getSensitivity() -> PerformanceOrderingInducedByOneScore:
+    def getSensitivity() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Sensitivity*.
         See :meth:`sorbetto.ranking.RankingScore.getSensitivity`
         """
         score = RankingScore.getSensitivity()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getNegativePredictiveValue() -> PerformanceOrderingInducedByOneScore:
+    def getNegativePredictiveValue() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Negative Predictive Value*.
         See :meth:`sorbetto.ranking.RankingScore.getNegativePredictiveValue`
         """
         score = RankingScore.getNegativePredictiveValue()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getPositivePredictiveValue() -> PerformanceOrderingInducedByOneScore:
+    def getPositivePredictiveValue() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Positive Predictive Value*.
         See :meth:`sorbetto.ranking.RankingScore.getPositivePredictiveValue`
         """
         score = RankingScore.getPositivePredictiveValue()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getPrecision() -> PerformanceOrderingInducedByOneScore:
+    def getPrecision() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Precision*.
         See :meth:`sorbetto.ranking.RankingScore.getPrecision`
         """
         score = RankingScore.getPrecision()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getInversePrecision() -> PerformanceOrderingInducedByOneScore:
+    def getInversePrecision() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Inverse Precision*.
         See :meth:`sorbetto.ranking.RankingScore.getInversePrecision`
         """
         score = RankingScore.getInversePrecision()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getRecall() -> PerformanceOrderingInducedByOneScore:
+    def getRecall() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Recall*.
         See :meth:`sorbetto.ranking.RankingScore.getRecall`
         """
         score = RankingScore.getRecall()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getInverseRecall() -> PerformanceOrderingInducedByOneScore:
+    def getInverseRecall() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Inverse Recall*.
         See :meth:`sorbetto.ranking.RankingScore.getInverseRecall`
         """
         score = RankingScore.getInverseRecall()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getIntersectionOverUnion() -> PerformanceOrderingInducedByOneScore:
+    def getIntersectionOverUnion() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Intersection over Union*.
         See :meth:`sorbetto.ranking.RankingScore.getIntersectionOverUnion`
         """
         score = RankingScore.getIntersectionOverUnion()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getInverseIntersectionOverUnion() -> PerformanceOrderingInducedByOneScore:
+    def getInverseIntersectionOverUnion() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Inverse Intersection over Union*.
         See :meth:`sorbetto.ranking.RankingScore.getInverseIntersectionOverUnion`
         """
         score = RankingScore.getInverseIntersectionOverUnion()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getJaccard() -> PerformanceOrderingInducedByOneScore:
+    def getJaccard() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Jaccard*.
         See :meth:`sorbetto.ranking.RankingScore.getJaccard`
         """
         score = RankingScore.getJaccard()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getInverseJaccard() -> PerformanceOrderingInducedByOneScore:
+    def getInverseJaccard() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Inverse Jaccard*.
         See :meth:`sorbetto.ranking.RankingScore.getInverseJaccard`
         """
         score = RankingScore.getInverseJaccard()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getTanimotoCoefficient() -> PerformanceOrderingInducedByOneScore:
+    def getTanimotoCoefficient() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Tanimoto Coefficient*.
         See :meth:`sorbetto.ranking.RankingScore.getTanimotoCoefficient`
         """
         score = RankingScore.getTanimotoCoefficient()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getSimilarity() -> PerformanceOrderingInducedByOneScore:
+    def getSimilarity() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Similarity*.
         See :meth:`sorbetto.ranking.RankingScore.getSimilarity`
         """
         score = RankingScore.getSimilarity()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getCriticalSuccessIndex() -> PerformanceOrderingInducedByOneScore:
+    def getCriticalSuccessIndex() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Critical Success Index*.
         See :meth:`sorbetto.ranking.RankingScore.getCriticalSuccessIndex`
         """
         score = RankingScore.getCriticalSuccessIndex()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getF(beta=1.0) -> PerformanceOrderingInducedByOneScore:
+    def getF(beta=1.0) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *F*.
         See :meth:`sorbetto.ranking.RankingScore.getF`
         """
         score = RankingScore.getF(beta=beta)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getInverseF(beta=1.0) -> PerformanceOrderingInducedByOneScore:
+    def getInverseF(beta=1.0) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Inverse F*.
         See :meth:`sorbetto.ranking.RankingScore.getInverseF`
         """
         score = RankingScore.getInverseF(beta=beta)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getDiceSorensenCoefficient() -> PerformanceOrderingInducedByOneScore:
+    def getDiceSorensenCoefficient() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Dice-Sørensen Coefficient*.
         See :meth:`sorbetto.ranking.RankingScore.getDiceSorensenCoefficient`
         """
         score = RankingScore.getDiceSorensenCoefficient()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getZijdenbosSimilarityIndex() -> PerformanceOrderingInducedByOneScore:
+    def getZijdenbosSimilarityIndex() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Zijdenbos Similarity Index*.
         See :meth:`sorbetto.ranking.RankingScore.getZijdenbosSimilarityIndex`
         """
         score = RankingScore.getZijdenbosSimilarityIndex()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getCzekanowskiBinaryIndex() -> PerformanceOrderingInducedByOneScore:
+    def getCzekanowskiBinaryIndex() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Czekanowski Binary Index*.
         See :meth:`sorbetto.ranking.RankingScore.getCzekanowskiBinaryIndex`
         """
         score = RankingScore.getCzekanowskiBinaryIndex()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getAccuracy() -> PerformanceOrderingInducedByOneScore:
+    def getAccuracy() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Accuracy*.
         See :meth:`sorbetto.ranking.RankingScore.getAccuracy`
         """
         score = RankingScore.getAccuracy()
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getBennettS() -> PerformanceOrderingInducedByOneScore:
+    def getBennettS() -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score Bennett's :math:`S`.
         This score is related to the accuracy :math:`A` by :math:`S=2A-1`.
@@ -294,7 +294,7 @@ class PerformanceOrderingsInducedByRankingScores:
         )
 
     @staticmethod
-    def getSimilarityCoefficientsS() -> PerformanceOrderingInducedByOneScore:
+    def getSimilarityCoefficientsS() -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by all the scores *Similarity Coefficients S*.
         Similarity coefficients of the family :math:`S_\theta`, as defined in :cite:t:`Gower1986Metric`.
@@ -309,7 +309,7 @@ class PerformanceOrderingsInducedByRankingScores:
         )
 
     @staticmethod
-    def getSimilarityCoefficientsT() -> PerformanceOrderingInducedByOneScore:
+    def getSimilarityCoefficientsT() -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by all the scores *Similarity Coefficients T*.
         Similarity coefficients of the family :math:`T_\theta`, as defined in :cite:t:`Gower1986Metric`.
@@ -335,7 +335,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getStandardizedNegativePredictiveValue(
         priorPos,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score *Standardized Negative Predictive Value*.
         The Standardized Negative Predictive Value (SNPV) is defined in :cite:t:`Heston2011Standardizing` as
@@ -346,12 +346,12 @@ class PerformanceOrderingsInducedByRankingScores:
         See :cite:t:`Pierard2024TheTile-arxiv`, Section A.3.5.
         """
         score = RankingScore.getStandardizedNegativePredictiveValue(priorPos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
     def getStandardizedPositivePredictiveValue(
         priorPos,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score *Standardized Positive Predictive Value*.
         Standardized Positive Predictive Value (SPPV) is defined in :cite:t:`Heston2011Standardizing` as
@@ -362,12 +362,12 @@ class PerformanceOrderingsInducedByRankingScores:
         See :cite:t:`Pierard2024TheTile-arxiv`, Section A.3.5.
         """
         score = RankingScore.getStandardizedPositivePredictiveValue(priorPos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
     def getNegativeLikelihoodRatioComplement(
         priorPos,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Negative Likelihood Ratio Complement*.
         Negative Likelihood Ratio.
@@ -394,7 +394,7 @@ class PerformanceOrderingsInducedByRankingScores:
         # we do not have yet any mechanism to encode it in the library ...
 
     @staticmethod
-    def getPositiveLikelihoodRatio(priorPos) -> PerformanceOrderingInducedByOneScore:
+    def getPositiveLikelihoodRatio(priorPos) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Positive Likelihood Ratio*.
         Positive Likelihood Ratio.
@@ -427,7 +427,7 @@ class PerformanceOrderingsInducedByRankingScores:
         # we do not have yet any mechanism to encode it in the library ...
 
     @staticmethod
-    def getRelativeRisk() -> PerformanceOrderingInducedByOneScore:
+    def getRelativeRisk() -> PerformanceOrderingInducedByScores:
         """
         See getPositiveLikelihoodRatio
         """
@@ -445,48 +445,48 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getSkewInsensitiveVersionOfF1(
         priorPos,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Skew-Insensitive Version of F1*.
         The skew-insensitive version of :math:`F_1`.
         Defined in :cite:t:`Flach2003TheGeometry`.
         """
         score = RankingScore.getSkewInsensitiveVersionOfF1(priorPos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
     def getWeightedAccuracy(
         priorPos: float, weightPos: float
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Weighted Accuracy*.
         See :meth:`sorbetto.ranking.RankingScore.getWeightedAccuracy`
         """
         score = RankingScore.getWeightedAccuracy(priorPos, weightPos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
     def getMacroAveragedRecall(
         priorPos: float,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *(Arithmetically) Macro-Averaged Recall*.
         See :meth:`sorbetto.ranking.RankingScore.getMacroAveragedRecall`
         """
         score = RankingScore.getMacroAveragedRecall(priorPos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getBalancedAccuracy(priorPos: float) -> PerformanceOrderingInducedByOneScore:
+    def getBalancedAccuracy(priorPos: float) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Balanced Accuracy*.
         See :meth:`sorbetto.ranking.RankingScore.getBalancedAccuracy`
         """
         score = RankingScore.getBalancedAccuracy(priorPos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getYoudenJ(priorPos: float) -> PerformanceOrderingInducedByOneScore:
+    def getYoudenJ(priorPos: float) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Youden*.
         Youden's index or Youden's :math:`Y_J` statistic.
@@ -507,7 +507,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getTrueSkillStatistic(
         priorPos: float,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *True Skill Statistic*.
         See :cite:t:`Armistead2013Wagner`.
@@ -521,7 +521,7 @@ class PerformanceOrderingsInducedByRankingScores:
         )
 
     @staticmethod
-    def getPeirceSkillScore(priorPos: float) -> PerformanceOrderingInducedByOneScore:
+    def getPeirceSkillScore(priorPos: float) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Peirce Skill Score*.
         See :cite:t:`Canbek2017Binary,Wilks2020Statistical`.
@@ -535,7 +535,7 @@ class PerformanceOrderingsInducedByRankingScores:
         )
 
     @staticmethod
-    def getInformedness(priorPos: float) -> PerformanceOrderingInducedByOneScore:
+    def getInformedness(priorPos: float) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *Informedness*.
         See :cite:t:`Pierard2025Foundations`, Section A.7.4
@@ -551,7 +551,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getCohenCorrected(
         rankingScore: RankingScore, priorPos: float
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         When correcting a ranking score :math:`R_I` in the same way as Cohen did with
         the accuracy in :cite:t:`Cohen1960ACoefficient`, we obtain the score
@@ -590,7 +590,7 @@ class PerformanceOrderingsInducedByRankingScores:
             priorPos (float): the prior of the positive class, :math:`\pi_+ \in [0, 1]`
 
         Returns:
-            PerformanceOrderingInducedByOneScore: the performance ordering induced by the Cohen-corrected version of :math:`R_I`, :math:`X`.
+            PerformanceOrderingInducedByScores: the performance ordering induced by the Cohen-corrected version of :math:`R_I`, :math:`X`.
 
         Raises:
             ValueError: if the ranking score is neither canonical nor such that all no-skill
@@ -631,12 +631,12 @@ class PerformanceOrderingsInducedByRankingScores:
         constraint = ConstraintFixedClassPriors(priorPos=priorPos)
         score = RankingScore(importance, constraint=constraint)
 
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
     def getCohenKappa(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score *Cohen Kappa*
         (:math:`\kappa`), also called *Kappa statistic*. It is defined in
@@ -726,7 +726,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getHeidkeSkillScore(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score "Heidke Skill Score".
         See :cite:t:`Canbek2017Binary,Wilks2020Statistical`.
@@ -744,7 +744,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getEquitableThreatScore(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the Equitable Threat Score (ETS).
         :math:`ETS = \frac{\kappa}{2-\kappa}`
@@ -762,7 +762,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getGilbertSkillScore(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Synonym of Equitable Threat Score (ETS).
         """
@@ -779,7 +779,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getProbabilityTrueNegative(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score "Probability of True Negative".
         It is defined as
@@ -803,7 +803,7 @@ class PerformanceOrderingsInducedByRankingScores:
             ratePos (float | None): The prediction rate of the positive class, :math:`\tau_+ = P(\hat{Y}=c_+) \in (0,1)`. Defaults to None.
 
         Returns:
-            PerformanceOrderingInducedByOneScore: the performance ordering induced
+            PerformanceOrderingInducedByScores: the performance ordering induced
                 by the score :math:`PTN` is, when the ordering is restricted to the
                 performances with the specified constraint.
         """
@@ -845,7 +845,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getRejectionRate(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score "Rejection Rate".
         See :meth:`getProbabilityTrueNegative`.
@@ -865,7 +865,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getProbabilityFalsePositiveComplement(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score "Complement of the Probability of False Positive".
         It is defined as
@@ -888,7 +888,7 @@ class PerformanceOrderingsInducedByRankingScores:
             ratePos (float | None): The prediction rate of the positive class, :math:`\tau_+ = P(\hat{Y}=c_+) \in (0,1)`. Defaults to None.
 
         Returns:
-            PerformanceOrderingInducedByOneScore: the performance ordering induced
+            PerformanceOrderingInducedByScores: the performance ordering induced
                 by the score :math:`(1-PFP)` is, when the ordering is restricted to the
                 performances with the specified constraint.
         """
@@ -930,7 +930,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getProbabilityFalseNegativeComplement(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score "Complement of the Probability of False Negative".
         It is defined as
@@ -953,7 +953,7 @@ class PerformanceOrderingsInducedByRankingScores:
             ratePos (float | None): The prediction rate of the positive class, :math:`\tau_+ = P(\hat{Y}=c_+) \in (0,1)`. Defaults to None.
 
         Returns:
-            PerformanceOrderingInducedByOneScore: the performance ordering induced
+            PerformanceOrderingInducedByScores: the performance ordering induced
                 by the score :math:`(1-PFN)` is, when the ordering is restricted to the
                 performances with the specified constraint.
         """
@@ -995,7 +995,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getProbabilityTruePositive(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the score "Probability of True Positive".
         It is defined as
@@ -1019,7 +1019,7 @@ class PerformanceOrderingsInducedByRankingScores:
             ratePos (float | None): The prediction rate of the positive class, :math:`\tau_+ = P(\hat{Y}=c_+) \in (0,1)`. Defaults to None.
 
         Returns:
-            PerformanceOrderingInducedByOneScore: the performance ordering induced
+            PerformanceOrderingInducedByScores: the performance ordering induced
                 by the score :math:`PTP` is, when the ordering is restricted to the
                 performances with the specified constraint.
         """
@@ -1061,7 +1061,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getDetectionRate(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score "Detection Rate".
         See :meth:`getProbabilityTruePositive`.
@@ -1081,16 +1081,16 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getMacroAveragedPrecision(
         ratePos: float,
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score *(Arithmetically) Macro-Averaged Precision*.
         See :meth:`sorbetto.ranking.RankingScore.getMacroAveragedPrecision`
         """
         score = RankingScore.getMacroAveragedPrecision(ratePos)
-        return PerformanceOrderingInducedByOneScore(score)
+        return PerformanceOrderingInducedByScores(score)
 
     @staticmethod
-    def getMarkedness(ratePos: float) -> PerformanceOrderingInducedByOneScore:
+    def getMarkedness(ratePos: float) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score "Markedness".
         See :meth:`sorbetto.ranking.RankingScore.getMacroAveragedPrecision`
@@ -1106,7 +1106,7 @@ class PerformanceOrderingsInducedByRankingScores:
         )
 
     @staticmethod
-    def getClaytonSkillScore(ratePos: float) -> PerformanceOrderingInducedByOneScore:
+    def getClaytonSkillScore(ratePos: float) -> PerformanceOrderingInducedByScores:
         """
         Returns the performance ordering induced by the score "Clayton Skill Score".
         See :meth:`sorbetto.ranking.RankingScore.getMacroAveragedPrecision`
@@ -1122,7 +1122,7 @@ class PerformanceOrderingsInducedByRankingScores:
     @staticmethod
     def getNormalizedConfusionMatrixDeterminant(
         *, priorPos: float | None = None, ratePos: float | None = None
-    ) -> PerformanceOrderingInducedByOneScore:
+    ) -> PerformanceOrderingInducedByScores:
         r"""
         Returns the performance ordering induced by the determinant of the normalized
         confusion matrix.

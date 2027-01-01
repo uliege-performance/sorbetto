@@ -29,7 +29,7 @@ from sorbetto.parameterization import (
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
-    PerformanceOrderingInducedByOneScore,
+    PerformanceOrderingInducedByScores,
 )
 from sorbetto.ranking import RankingScore
 
@@ -78,7 +78,7 @@ def test_assumptions_of_located_points(parameterization, constraint):
     expected = () if constraint is None else (constraint,)
     for point in (
         parameterization.locateRankingScore(score),
-        parameterization.locateOrdering(PerformanceOrderingInducedByOneScore(score)),
+        parameterization.locateOrdering(PerformanceOrderingInducedByScores(score)),
     ):
         assert point.assumptions == expected
         assert point.name == "unnamed geometric object"
