@@ -42,6 +42,7 @@ Contents
    src/examples
    src/demos
    src/papers
+   src/scores
    src/contributing
    src/authors
    src/citing
