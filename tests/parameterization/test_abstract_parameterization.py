@@ -29,9 +29,10 @@ from sorbetto.parameterization import (
 from sorbetto.performance import (
     ConstraintFixedClassPriors,
     ConstraintFixedPredictionRates,
+    MaximumSkillScore,
     PerformanceOrderingInducedByScores,
 )
-from sorbetto.ranking import RankingScore
+from sorbetto.ranking import RankingScore, TransformedRankingScore
 
 PARAMETERIZATIONS = [
     ParameterizationDefault(),
@@ -84,6 +85,35 @@ def test_assumptions_of_located_points(parameterization, constraint):
         assert point.name == "unnamed geometric object"
         assert point.x == parameterization.getValueParameter1(score)
         assert point.y == parameterization.getValueParameter2(score)
+
+
+@pytest.mark.parametrize("parameterization", PARAMETERIZATIONS, ids=str)
+def test_location_of_orderings_induced_by_transformed_scores(parameterization):
+    for score in (
+        TransformedRankingScore.getCohenKappa(priorPos=0.3),
+        TransformedRankingScore.getMarkedness(0.4),
+        # Undefined for R_I = 1.
+        TransformedRankingScore.getPositiveLikelihoodRatio(0.3),
+    ):
+        ordering = PerformanceOrderingInducedByScores(score)
+        point = parameterization.locateOrdering(ordering)
+        expected = parameterization.locateRankingScore(score.rankingScore)
+        assert (point.x, point.y) == (expected.x, expected.y)
+        assert point.assumptions == (score.constraint,)
+
+
+def test_orderings_that_cannot_be_located():
+    tnr = RankingScore.getTrueNegativeRate()
+    tpr = RankingScore.getTruePositiveRate()
+    for parameterization in PARAMETERIZATIONS:
+        for scores in ([tnr, tpr], TransformedRankingScore.getFalsePositiveRate()):
+            ordering = PerformanceOrderingInducedByScores(scores)
+            with pytest.raises(ValueError):
+                parameterization.locateOrdering(ordering)
+        # This score is not a transformed ranking score.
+        ordering = PerformanceOrderingInducedByScores(MaximumSkillScore())
+        with pytest.raises(TypeError):
+            parameterization.locateOrdering(ordering)
 
 
 def _getGrid(parameterization):

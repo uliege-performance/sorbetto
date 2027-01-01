@@ -22,6 +22,10 @@ from sorbetto.performance import (
     PerformanceOrderingInducedByScores,
 )
 from sorbetto.ranking import RankingScore, TransformedRankingScore
+from sorbetto.ranking._ranking_score_inducing_ordering import (
+    getRankingScoreInducingOrdering,
+    getRankingScoreInducingSameOrdering,
+)
 
 from ._abstract_annotation import AbstractAnnotation
 
@@ -85,25 +89,11 @@ class AnnotationText(AbstractAnnotation):
                 Point,
             ),
         )
+        # Check that the location exists on Tiles.
         if isinstance(location, PerformanceOrderingInducedByScores):
-            if len(location.scores) != 1:
-                raise ValueError(
-                    f'The "{location.name}" cannot be placed on a Tile, because it is induced '
-                    f"by {len(location.scores)} scores, and not by a single one."
-                )
-            score = location.score
-            assert isinstance(score, (RankingScore, TransformedRankingScore))
-        else:
-            score = location
-        if isinstance(score, TransformedRankingScore):
-            # We do not use score.inducesSamePerformanceOrdering(), as it also requires the
-            # transformation to be defined at 0 and 1. This would exclude the positive
-            # likelihood ratio, although it ranks as PPV wherever it is defined.
-            if not score.transformation.isStrictlyIncreasing(0.0, 1.0):
-                raise ValueError(
-                    f'The score "{score.name}" cannot be placed on a Tile, because its '
-                    "transformation is not strictly increasing on (0, 1)."
-                )
+            getRankingScoreInducingOrdering(location)
+        elif isinstance(location, TransformedRankingScore):
+            getRankingScoreInducingSameOrdering(location)
         self._location = location
 
         if label is not None:

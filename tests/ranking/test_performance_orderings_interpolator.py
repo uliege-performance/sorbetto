@@ -4,6 +4,7 @@
 import math
 
 import numpy as np
+import pytest
 import scipy as sp
 
 from sorbetto.importance._importance import Importance
@@ -32,6 +33,7 @@ from sorbetto.ranking._performance_orderings_interpolator import (
     PerformanceOrderingsInterpolator,
 )
 from sorbetto.ranking._ranking_score import RankingScore
+from sorbetto.ranking._transformed_ranking_score import TransformedRankingScore
 
 
 def _assert_same_performance_ordering(ordering_1, ordering_2):
@@ -530,3 +532,70 @@ def test_optimal_tradeoff():
         tau_1 = sp.stats.kendalltau(values_1, values).correlation
         tau_2 = sp.stats.kendalltau(values, values_2).correlation
         assert math.isclose(tau_1, tau_2, abs_tol=1e-3)
+
+
+def test_orderings_induced_by_transformed_scores():
+    prior_pos = 0.3
+    constraint = ConstraintFixedClassPriors(prior_pos)
+    score_1 = TransformedRankingScore.getCohenKappa(priorPos=prior_pos)
+    score_2 = TransformedRankingScore.getYoudenJ(prior_pos)
+    interpolator = PerformanceOrderingsInterpolator(
+        PerformanceOrderingInducedByScores(score_1),
+        PerformanceOrderingInducedByScores(score_2),
+        constraint,
+    )
+    expected = PerformanceOrderingsInterpolator(
+        PerformanceOrderingInducedByScores(score_1.rankingScore),
+        PerformanceOrderingInducedByScores(score_2.rankingScore),
+        constraint,
+    )
+    for weight in (0.0, 0.4, 1.0):
+        _assert_same_performance_ordering(
+            interpolator.getInterpolatedPerformanceOrdering(weight),
+            expected.getInterpolatedPerformanceOrdering(weight),
+        )
+
+
+def test_orderings_that_cannot_be_interpolated():
+    tnr = RankingScore.getTrueNegativeRate()
+    tpr = RankingScore.getTruePositiveRate()
+    valid = PerformanceOrderingInducedByScores(tpr)
+    constraint = ConstraintFixedClassPriors(0.3)
+    for scores in ([tnr, tpr], TransformedRankingScore.getFalsePositiveRate()):
+        invalid = PerformanceOrderingInducedByScores(scores)
+        with pytest.raises(ValueError):
+            PerformanceOrderingsInterpolator(valid, invalid, constraint)
+        with pytest.raises(ValueError):
+            PerformanceOrderingsInterpolator(invalid, valid, constraint)
+
+
+@pytest.mark.parametrize(
+    "score",
+    [
+        TransformedRankingScore.getCohenKappa(priorPos=0.3),
+        RankingScore.getBalancedAccuracy(0.3),
+    ],
+    ids=["transformed ranking score", "ranking score"],
+)
+def test_compatibility_of_constraints(score):
+    constrained = PerformanceOrderingInducedByScores(score)
+    assert score.constraint == ConstraintFixedClassPriors(0.3)
+    # No constraint, so always compatible.
+    unconstrained = PerformanceOrderingInducedByScores(RankingScore.getAccuracy())
+
+    for orderings in ((constrained, unconstrained), (unconstrained, constrained)):
+        PerformanceOrderingsInterpolator(*orderings, ConstraintFixedClassPriors(0.3))
+        for constraint in (
+            ConstraintFixedClassPriors(0.5),
+            ConstraintFixedPredictionRates(0.3),
+            None,
+        ):
+            with pytest.raises(ValueError, match="not compatible"):
+                PerformanceOrderingsInterpolator(*orderings, constraint)
+
+    for constraint in (
+        ConstraintFixedClassPriors(0.5),
+        ConstraintFixedPredictionRates(0.3),
+        None,
+    ):
+        PerformanceOrderingsInterpolator(unconstrained, unconstrained, constraint)

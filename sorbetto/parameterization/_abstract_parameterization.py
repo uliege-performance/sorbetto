@@ -24,6 +24,9 @@ from sorbetto.performance._constraint_fixed_prediction_rates import (
     ConstraintFixedPredictionRates,
 )
 from sorbetto.ranking import RankingScore
+from sorbetto.ranking._ranking_score_inducing_ordering import (
+    getRankingScoreInducingOrdering,
+)
 
 
 class AbstractParameterization(ABC, Named):
@@ -227,12 +230,27 @@ class AbstractParameterization(ABC, Named):
             return Point(param1, param2)
 
     def locateOrdering(self, ordering: PerformanceOrderingInducedByScores) -> Point:
-        assert isinstance(ordering, PerformanceOrderingInducedByScores)
-        score = ordering.score
-        assert isinstance(score, RankingScore)
-        param1 = self.getValueParameter1(score)
-        param2 = self.getValueParameter2(score)
-        assumption = score.constraint
+        r"""
+        Locates the performance ordering induced by a single score, which is either a ranking
+        score, :math:`R_I`, or a transformation of it, :math:`f \circ R_I`, such that :math:`f`
+        is strictly increasing on :math:`(0,1)`. In both cases, this is the location of
+        :math:`R_I`.
+
+        Args:
+            ordering (PerformanceOrderingInducedByScores): the performance ordering.
+
+        Returns:
+            Point: the location. The constraint of the score, if any, is an assumption.
+
+        Raises:
+            TypeError: if the score is neither a ranking score nor a transformation of it.
+            ValueError: if the ordering is induced by several scores, or if the transformation
+                is not strictly increasing on the open interval (0, 1).
+        """
+        rankingScore = getRankingScoreInducingOrdering(ordering)
+        param1 = self.getValueParameter1(rankingScore)
+        param2 = self.getValueParameter2(rankingScore)
+        assumption = ordering.score.constraint
         if assumption is not None:
             return Point(param1, param2, None, assumption)
         else:

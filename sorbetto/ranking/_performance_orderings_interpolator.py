@@ -35,6 +35,9 @@ from sorbetto.performance._two_class_classification_performance import (
     TwoClassClassificationPerformance,
 )
 from sorbetto.ranking._ranking_score import RankingScore
+from sorbetto.ranking._ranking_score_inducing_ordering import (
+    getRankingScoreInducingOrdering,
+)
 
 # TODO: add a method to retrieve the weight from a score on the shortest path.
 # TODO: how can we draw it as an annotation? Maybe create a method getShortestPath that
@@ -121,6 +124,30 @@ class PerformanceOrderingsInterpolator:
         | ConstraintFixedPredictionRates
         | None,
     ):
+        r"""
+        Initializes a new interpolator.
+
+        Each performance ordering has to be induced by a single score, which is either a
+        ranking score, :math:`R_I`, or a transformation of it, :math:`f \circ R_I`, such that
+        :math:`f` is strictly increasing on :math:`(0,1)`. In both cases, the interpolation is
+        based on :math:`I`.
+
+        A score without any constraint on the performances can always be used. When a score has
+        a constraint, it has to be the same as `constraint_on_performances`, because the score
+        induces the same ordering as :math:`R_I` only for the performances that satisfy it.
+
+        Args:
+            ordering_1 (PerformanceOrderingInducedByScores): the first performance ordering.
+            ordering_2 (PerformanceOrderingInducedByScores): the second performance ordering.
+            constraint_on_performances (ConstraintFixedClassPriors | ConstraintFixedPredictionRates | None):
+                the constraint on the performances.
+
+        Raises:
+            TypeError: if a score is neither a ranking score nor a transformation of it.
+            ValueError: if an ordering is induced by several scores, if a transformation is not
+                strictly increasing on the open interval (0, 1), or if the constraint of a score
+                is not compatible with `constraint_on_performances`.
+        """
         self._constraint_on_performances = constraint_on_performances
         self._constraint_on_importances = self._precomputeConstraintOnImportances()
         self._importance_1 = self._precomputeImportanceSatisfyingTheConstraint(
@@ -162,10 +189,15 @@ class PerformanceOrderingsInterpolator:
         Returns the importances corresponding to the given ordering and constraint.
         """
         constraint_on_performances = self._constraint_on_performances
-        assert isinstance(ordering, PerformanceOrderingInducedByScores)
+        importance = getRankingScoreInducingOrdering(ordering).importance
         score = ordering.score
-        assert isinstance(score, RankingScore)
-        importance = score.importance
+        if score.constraint is not None:
+            if score.constraint != constraint_on_performances:
+                raise ValueError(
+                    f'The constraint of the score "{score.name}" ({score.constraint}) is not '
+                    "compatible with the constraint on performances of the interpolator "
+                    f"({constraint_on_performances})."
+                )
         itn = importance.itn
         ifp = importance.ifp
         ifn = importance.ifn
